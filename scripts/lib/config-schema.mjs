@@ -105,10 +105,13 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride) {
       : environment === 'production' && !noindex
 
   const theme = isRecord(rawConfig.theme) ? rawConfig.theme : {}
-  const preset = typeof theme.preset === 'string' && theme.preset.trim() ? theme.preset.trim() : 'vercel'
-  if (!SUPPORTED_PRESETS.has(preset)) {
+  const rawPreset = typeof theme.preset === 'string' && theme.preset.trim() ? theme.preset.trim() : 'vercel'
+  if (!SUPPORTED_PRESETS.has(rawPreset)) {
     errors.push(`Config field "theme.preset" must be one of: ${[...SUPPORTED_PRESETS].join(', ')}.`)
   }
+  const rawDesignSlug = typeof theme.designSlug === 'string' && theme.designSlug.trim() ? theme.designSlug.trim() : null
+  const preset = rawPreset === 'designbookmark' || rawDesignSlug ? 'design-md' : rawPreset
+  const designSlug = rawDesignSlug ?? (rawPreset === 'designbookmark' ? 'designbookmark' : null)
   const mode = typeof theme.mode === 'string' && theme.mode.trim() ? theme.mode.trim() : 'light'
   if (!SUPPORTED_THEME_MODES.has(mode)) {
     errors.push(`Config field "theme.mode" must be one of: ${[...SUPPORTED_THEME_MODES].join(', ')}.`)
@@ -244,6 +247,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride) {
     },
     theme: {
       preset,
+      ...(designSlug ? { designSlug } : {}),
       mode,
     },
     seo: {

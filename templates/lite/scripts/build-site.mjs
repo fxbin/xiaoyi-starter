@@ -48,7 +48,12 @@ for (const page of pages) {
 for (const [filename, content] of Object.entries(resources)) {
   const dest = join(outDir, filename)
   mkdirSync(dirname(dest), { recursive: true })
-  writeFileSync(dest, content, 'utf8')
+  if (filename === '_headers' && existsSync(dest)) {
+    const existing = readFileSync(dest, 'utf8')
+    writeFileSync(dest, `${content}\n${existing}`, 'utf8')
+  } else {
+    writeFileSync(dest, content, 'utf8')
+  }
 }
 
 console.log(

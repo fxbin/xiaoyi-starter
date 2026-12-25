@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
+import { assetHeaders } from './scripts/asset-headers.ts'
 import { buildAllLitePages } from './src/render/pages.ts'
 import type { DirectoryDataset } from './src/render/types.ts'
 import type { SiteConfig } from './src/lib/site-config.ts'
@@ -10,6 +11,7 @@ export default defineConfig({
   publicDir: 'public',
   plugins: [
     tailwindcss(),
+    assetHeaders,
     {
       name: 'xiaoyi-lite-dev-server',
       apply: 'serve',

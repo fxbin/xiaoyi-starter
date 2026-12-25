@@ -17,7 +17,7 @@
     "supportedLocales": ["en"]
   },
   "theme": {
-    "preset": "slate",
+    "preset": "vercel",
     "mode": "light"
   },
   "seo": {

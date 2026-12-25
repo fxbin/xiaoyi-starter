@@ -206,3 +206,69 @@ test('clean-room local import preserves all 24 entries and never leaks local fil
     rmSync(base, { recursive: true, force: true })
   }
 })
+
+test('--design designbookmark previews with zero writes and compiles DESIGN.md + skills on create', async () => {
+  const base = makeTempDir()
+  try {
+    const plannedTarget = join(base, 'plan-dbm')
+    const planResult = await planOrCreateSite({
+      template: 'lite',
+      configPath: join(ROOT, 'examples/directory.json'),
+      designSlug: 'designbookmark',
+      targetPath: plannedTarget,
+      plan: true,
+      sampleOnly: true,
+    })
+    assert.equal(planResult.mode, 'plan')
+    assert.equal(planResult.design?.slug, 'designbookmark')
+    assert.equal(planResult.design?.source, 'curated')
+    assert.equal(existsSync(plannedTarget), false)
+
+    const target = join(base, 'real-dbm')
+    await planOrCreateSite({
+      template: 'lite',
+      configPath: join(ROOT, 'examples/directory.json'),
+      designSlug: 'designbookmark',
+      targetPath: target,
+      sampleOnly: true,
+    })
+    assert.equal(existsSync(join(target, 'DESIGN.md')), true)
+    assert.match(readFileSync(join(target, 'src/styles/design-tokens.css'), 'utf8'), /:root\[data-preset="design-md"\]/)
+    assert.equal(existsSync(join(target, '.agents/skills/design-theme/SKILL.md')), true)
+    assert.equal(existsSync(join(target, '.agents/skills/security-scan/scripts/scan.mjs')), true)
+    assert.equal(existsSync(join(target, '.agents/skills/launch-audit/SKILL.md')), true)
+    assert.equal(existsSync(join(target, 'scripts/design.mjs')), true)
+    assert.equal(existsSync(join(target, 'scripts/bundle-budget.mjs')), true)
+    assert.equal(existsSync(join(target, 'scripts/asset-headers.ts')), true)
+    assert.equal(existsSync(join(target, 'scripts/dev-ports.mjs')), true)
+    const siteCfg = JSON.parse(readFileSync(join(target, 'site.config.json'), 'utf8'))
+    assert.equal(siteCfg.theme.preset, 'design-md')
+    assert.equal(siteCfg.theme.designSlug, 'designbookmark')
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('--design apple compiles offline curated Apple tokens into Tool site', async () => {
+  const base = makeTempDir()
+  try {
+    const target = join(base, 'apple-tool')
+    const result = await planOrCreateSite({
+      template: 'tool',
+      configPath: join(ROOT, 'examples/text-tool-rebrand.json'),
+      designSlug: 'apple',
+      targetPath: target,
+    })
+    assert.equal(result.design?.slug, 'apple')
+    assert.equal(result.design?.source, 'curated')
+    const css = readFileSync(join(target, 'src/styles/design-tokens.css'), 'utf8')
+    assert.match(css, /:root\[data-preset="design-md"\]/)
+    const siteCfg = JSON.parse(readFileSync(join(target, 'site.config.json'), 'utf8'))
+    assert.equal(siteCfg.theme.preset, 'design-md')
+    assert.equal(siteCfg.theme.designSlug, 'apple')
+    assert.equal(existsSync(join(target, 'src/components/ui/button.tsx')), true)
+    assert.equal(existsSync(join(target, 'src/components/patterns/EmptyState.tsx')), true)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})

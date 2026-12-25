@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency local static preview server aligned with Cloudflare Workers Static Assets.
+ * - Uses A7s Builder v1.8.0 dev-ports.mjs (IPv4 + IPv6 dual-stack probe) to avoid port collisions
  * - Serves clean URLs (/path -> /path/index.html)
  * - Returns HTTP 404 + 404.html for missing paths
  * - Adds X-Robots-Tag: noindex, nofollow in preview mode
@@ -9,6 +10,7 @@
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, normalize, resolve } from 'node:path'
+import { findAvailablePort, isPortFree } from './dev-ports.mjs'
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -36,8 +38,9 @@ function getArg(name, fallback) {
 }
 
 const dirArg = getArg('--dir', 'dist')
-const portArg = Number(getArg('--port', '4173'))
+const requestedPort = Number(getArg('--port', '4173'))
 const hostArg = getArg('--host', '127.0.0.1')
+const strictPort = process.argv.includes('--strict-port')
 const mode = getArg('--mode', dirArg.includes('live') ? 'live' : 'preview')
 const rootDir = resolve(process.cwd(), dirArg)
 
@@ -83,45 +86,62 @@ function sendHeaders(res, ext, isPreview) {
   }
 }
 
-const server = createServer((req, res) => {
-  const method = req.method ?? 'GET'
-  if (method !== 'GET' && method !== 'HEAD') {
-    res.statusCode = 405
-    res.end('Method Not Allowed')
-    return
+async function start() {
+  let port = requestedPort
+  if (!(await isPortFree(port, hostArg))) {
+    if (strictPort) {
+      console.error(`[preview] Port ${port} is already in use on ${hostArg} (--strict-port set).`)
+      process.exit(1)
+    }
+    port = await findAvailablePort({ startPort: requestedPort + 1, host: hostArg })
+    console.warn(`[preview] Port ${requestedPort} is busy; using free port ${port}.`)
   }
-  const urlPath = req.url ?? '/'
-  const resolved = resolveCandidate(urlPath)
-  const isPreview = mode !== 'live'
 
-  if (!resolved) {
-    const notFoundPath = join(rootDir, '404.html')
-    res.statusCode = 404
-    sendHeaders(res, '.html', isPreview)
+  const server = createServer((req, res) => {
+    const method = req.method ?? 'GET'
+    if (method !== 'GET' && method !== 'HEAD') {
+      res.statusCode = 405
+      res.end('Method Not Allowed')
+      return
+    }
+    const urlPath = req.url ?? '/'
+    const resolved = resolveCandidate(urlPath)
+    const isPreview = mode !== 'live'
+
+    if (!resolved) {
+      const notFoundPath = join(rootDir, '404.html')
+      res.statusCode = 404
+      sendHeaders(res, '.html', isPreview)
+      if (method === 'HEAD') {
+        res.end()
+        return
+      }
+      res.end(existsSync(notFoundPath) ? readFileSync(notFoundPath) : 'Not Found')
+      return
+    }
+
+    const ext = extname(resolved).toLowerCase()
+    res.statusCode = 200
+    sendHeaders(res, ext, isPreview)
     if (method === 'HEAD') {
       res.end()
       return
     }
-    res.end(existsSync(notFoundPath) ? readFileSync(notFoundPath) : 'Not Found')
-    return
-  }
-
-  const ext = extname(resolved).toLowerCase()
-  res.statusCode = 200
-  sendHeaders(res, ext, isPreview)
-  if (method === 'HEAD') {
-    res.end()
-    return
-  }
-  res.end(readFileSync(resolved))
-})
-
-server.listen(portArg, hostArg, () => {
-  console.log(`[preview] Serving ${rootDir} (${mode}) at http://${hostArg}:${portArg}/`)
-})
-
-for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.on(signal, () => {
-    server.close(() => process.exit(0))
+    res.end(readFileSync(resolved))
   })
+
+  server.listen(port, hostArg, () => {
+    console.log(`[preview] Serving ${rootDir} (${mode}) at http://${hostArg}:${port}/`)
+  })
+
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+      server.close(() => process.exit(0))
+    })
+  }
 }
+
+start().catch((error) => {
+  console.error(`[preview] ${error instanceof Error ? error.message : String(error)}`)
+  process.exit(1)
+})

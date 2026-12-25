@@ -17,7 +17,8 @@
     "supportedLocales": ["en"]
   },
   "theme": {
-    "preset": "vercel",
+    "preset": "design-md",
+    "designSlug": "designbookmark",
     "mode": "light"
   },
   "seo": {
@@ -44,7 +45,7 @@
     "heroEyebrow": "Agent skills directory",
     "heroTitle": "Find a skill by the task you need to finish",
     "heroDescription": "Search and compare catalogued entries by outcome, category, repository provenance, and license signal. Untested entries are labeled honestly.",
-    "searchPlaceholder": "Search tasks, skill names, repositories, or categories...",
+    "searchPlaceholder": "Search tasks, skills, or repos...",
     "sourceLabel": "Original source",
     "sampleNotice": "Metadata-only catalog. Skills are not executed or mirrored here, and every card preserves its original untested status."
   }

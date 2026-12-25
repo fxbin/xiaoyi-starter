@@ -9,7 +9,10 @@ import {
 } from './constants.mjs'
 import { validateAndNormalizeConfig } from './config-schema.mjs'
 import { renderFaviconSvg, renderOgCardSvg } from './favicon.mjs'
+import { suggestInstallRegistry } from './install-source.mjs'
 import { loadDirectoryDataset } from './skills-loader.mjs'
+import { compileDesignMarkdown } from '../../templates/shared/scripts/design-compiler.mjs'
+import { resolveDesignMarkdown } from '../../templates/shared/scripts/design.mjs'
 
 const ROOT_DIR = fileURLToPath(new URL('../../', import.meta.url))
 const SHARED_DIR = join(ROOT_DIR, 'templates', 'shared')
@@ -28,6 +31,8 @@ function isInsideDir(candidate, parent) {
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
 }
 
+const ALLOWED_DOT_DIRS = new Set(['.agents'])
+
 async function listTemplateFiles(dir, prefix = '') {
   const entries = await readdir(dir, { withFileTypes: true })
   const results = []
@@ -38,6 +43,7 @@ async function listTemplateFiles(dir, prefix = '') {
       entry.name === 'dist-live' ||
       entry.name === '.DS_Store' ||
       entry.name === '.git' ||
+      (entry.isDirectory() && entry.name.startsWith('.') && !ALLOWED_DOT_DIRS.has(entry.name)) ||
       entry.name.startsWith('.env') ||
       entry.name.startsWith('.dev.vars') ||
       entry.name.endsWith('.secrets.json')
@@ -72,9 +78,12 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
     'pnpm lint             # Biome 静态检查',
     'pnpm typecheck        # TypeScript 类型检查',
     'pnpm test             # 自动化测试',
+    'pnpm security:scan    # A7s 确定性安全与密钥扫描',
     'pnpm build            # 预览构建（dist/，默认 noindex）',
+    'pnpm budget:check     # 客户端首页闭包 gzip 预算校验',
     'pnpm deploy:check     # 发布前检查（preview 模式）',
-    'pnpm preview          # 本地静态预览（默认 http://127.0.0.1:4173/）',
+    'pnpm preview          # 本地静态预览（端口占用自动顺延）',
+    'pnpm design:use -- --list --curated  # 查看 11 套离线纯 MIT 设计预设',
     '```',
     '',
     '## 修改品牌与业务的位置',
@@ -163,6 +172,7 @@ export async function planOrCreateSite({
   plan = false,
   dataPath = null,
   sampleOnly = false,
+  designSlug = null,
 }) {
   if (!configPath) throw new Error('Missing required flag: --config <path>')
   if (!targetPath) throw new Error('Missing required flag: --target <path>')
@@ -231,6 +241,35 @@ export async function planOrCreateSite({
     outputs.set('src/data/items.json', Buffer.from(JSON.stringify(dataset, null, 2) + '\n', 'utf8'))
   }
 
+  // 3b. Optional DESIGN.md compilation (--design <slug> or config theme.designSlug)
+  let designSummary = null
+  const requestedDesign = (designSlug?.trim() || siteConfig.theme.designSlug || '').trim()
+  if (requestedDesign) {
+    const resolvedDesign = await resolveDesignMarkdown(requestedDesign, {
+      offline: false,
+      preferCurated: true,
+    })
+    const compiledDesign = compileDesignMarkdown(resolvedDesign.markdown, {
+      slug: requestedDesign,
+      presetId: 'design-md',
+    })
+    siteConfig.theme = {
+      preset: 'design-md',
+      designSlug: requestedDesign,
+      mode: siteConfig.theme.mode || compiledDesign.defaultMode,
+    }
+    outputs.set('DESIGN.md', Buffer.from(resolvedDesign.markdown, 'utf8'))
+    outputs.set('src/styles/design-tokens.css', Buffer.from(compiledDesign.css, 'utf8'))
+    designSummary = {
+      slug: requestedDesign,
+      name: resolvedDesign.entry.name,
+      source: resolvedDesign.source,
+      radius: `${compiledDesign.radius}px`,
+      mode: siteConfig.theme.mode,
+      audit: compiledDesign.audit,
+    }
+  }
+
   // 4. Generate clean-room metadata, config, brand assets, README, AGENTS, .gitignore
   const starterMeta = {
     generator: STARTER_NAME,
@@ -280,6 +319,8 @@ export async function planOrCreateSite({
 
   const fileList = [...outputs.keys()].sort()
 
+  const installRegistry = suggestInstallRegistry({ target: resolvedTarget })
+
   if (plan) {
     return {
       mode: 'plan',
@@ -292,6 +333,8 @@ export async function planOrCreateSite({
       wouldWriteCount: fileList.length,
       files: fileList,
       dataset: datasetMeta,
+      ...(designSummary ? { design: designSummary } : {}),
+      ...(installRegistry ? { installRegistry } : {}),
       upstream: UPSTREAM_A7S,
     }
   }
@@ -321,6 +364,8 @@ export async function planOrCreateSite({
     noindex: siteConfig.noindex,
     writtenCount: written,
     dataset: datasetMeta,
+    ...(designSummary ? { design: designSummary } : {}),
+    ...(installRegistry ? { installRegistry } : {}),
     upstream: UPSTREAM_A7S,
   }
 }

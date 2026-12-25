@@ -7,7 +7,17 @@
       "!**/dist",
       "!**/dist-live",
       "!**/.cloudflare",
-      "!**/scripts/submit-indexnow-core.mjs"
+      "!**/scripts/submit-indexnow-core.mjs",
+      "!**/scripts/design.mjs",
+      "!**/scripts/design-compiler.mjs",
+      "!**/scripts/dev-ports.mjs",
+      "!**/scripts/asset-headers.ts",
+      "!**/.agents",
+      "!**/src/lib/theme.ts",
+      "!**/src/styles/tokens.css",
+      "!**/src/styles/presets.css",
+      "!**/src/styles/globals.css",
+      "!**/src/styles/fonts.css"
     ]
   },
   "assist": {

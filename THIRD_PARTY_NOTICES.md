@@ -1,32 +1,36 @@
 # Third-Party Notices & Attributions
 
-**XiaoYi Starter** is derived from **A7s Builder v1.8.0** (`88de6702858e4d7497622851ee4fbb059d715b75`), licensed under the [MIT License](LICENSE).
-
-This repository and generated sites include or reference the following third-party open-source assets and dependencies.
+**XiaoYi Starter** (`0.2.0`) is derived from **A7s Builder v1.8.0** (`88de6702858e4d7497622851ee4fbb059d715b75`), licensed under the [MIT License](LICENSE).
 
 ## Upstream Project (MIT License)
 
 - **A7s Builder** (`https://github.com/A7s-AI/a7s-builder`, MIT License, `Copyright (c) 2026 A7s AI`).
-  - Reused and adapted artifacts: `LICENSE`, OKLCH semantic token design (`tokens.css`), base typography/accessibility stylesheet (`globals.css`), SEO metadata/robots/sitemap/llms helper logic (`seo.ts`), Biome lint rules (`biome.json`), CLI generator safety guardrails (`create-impl.mjs` concepts), `starter.json` provenance metadata, and Cloudflare Workers Static Assets configuration pattern (`cloudflare.config.ts`).
-  - See [UPSTREAM.md](UPSTREAM.md) for the exact file-by-file mapping and trim list.
+  - See [UPSTREAM.md](UPSTREAM.md) for the complete file-by-file reuse and trim inventory.
+
+## Design System Catalog & Curated `DESIGN.md` Specifications (MIT License)
+
+- **VoltAgent `awesome-design-md`** (`https://github.com/VoltAgent/awesome-design-md`, MIT License, `Copyright (c) 2026 VoltAgent`) — 82 pure-MIT catalog metadata entries (`templates/shared/scripts/design-catalog.json`) and 10 offline-bundled `DESIGN.md` analyses (`airbnb`, `apple`, `claude`, `clickhouse`, `ibm`, `posthog`, `resend`, `supabase`, `vercel`, `wise`).
+- **Original XiaoYi Preset** (`designbookmark`) — Original MIT-licensed monochrome hairline gallery `DESIGN.md` inspired by public interface curation patterns at `https://designbookmark.com/inspirations`. Contains zero third-party trademarks, logos, or screenshots.
+- Always replace 100% of third-party brand names, logos, domains, and copy referenced in `DESIGN.md` analyses with your own original brand identity.
 
 ## Self-Hosted Fonts (SIL OFL-1.1)
 
-Bundled verbatim under `templates/shared/src/assets/fonts/` from A7s Builder v1.8.0 (`template/src/assets/fonts/`), which redistributes pinned Fontsource Latin-subset WOFF2 binaries with no modifications:
+All 10 Latin-subset WOFF2 binaries are redistributed verbatim under `templates/shared/src/assets/fonts/` from A7s Builder v1.8.0 alongside their original SIL Open Font License 1.1 texts in `templates/shared/src/assets/fonts/LICENSES/`:
 
-- **Inter** — Designed by Rasmus Andersson. License: [Inter-OFL.txt](templates/shared/src/assets/fonts/LICENSES/Inter-OFL.txt) (SIL Open Font License 1.1).
-- **Geist & Geist Mono** — Copyright 2024 The Geist Project Authors (`https://github.com/vercel/geist-font`). Licenses: [Geist-OFL.txt](templates/shared/src/assets/fonts/LICENSES/Geist-OFL.txt), [Geist-Mono-OFL.txt](templates/shared/src/assets/fonts/LICENSES/Geist-Mono-OFL.txt) (SIL Open Font License 1.1).
-- **Newsreader** — Designed by Production Type. License: [Newsreader-OFL.txt](templates/shared/src/assets/fonts/LICENSES/Newsreader-OFL.txt) (SIL Open Font License 1.1).
+- **Inter** — Rasmus Andersson ([Inter-OFL.txt](templates/shared/src/assets/fonts/LICENSES/Inter-OFL.txt))
+- **Geist & Geist Mono** — The Geist Project Authors ([Geist-OFL.txt](templates/shared/src/assets/fonts/LICENSES/Geist-OFL.txt), [Geist-Mono-OFL.txt](templates/shared/src/assets/fonts/LICENSES/Geist-Mono-OFL.txt))
+- **Newsreader** — Production Type ([Newsreader-OFL.txt](templates/shared/src/assets/fonts/LICENSES/Newsreader-OFL.txt))
+- **Plus Jakarta Sans** — The Plus Jakarta Sans Project Authors ([Plus-Jakarta-Sans-OFL.txt](templates/shared/src/assets/fonts/LICENSES/Plus-Jakarta-Sans-OFL.txt))
+- **IBM Plex Sans & IBM Plex Mono** — IBM Corp. ([IBM-Plex-Sans-OFL.txt](templates/shared/src/assets/fonts/LICENSES/IBM-Plex-Sans-OFL.txt), [IBM-Plex-Mono-OFL.txt](templates/shared/src/assets/fonts/LICENSES/IBM-Plex-Mono-OFL.txt))
+- **JetBrains Mono** — The JetBrains Mono Project Authors ([JetBrains-Mono-OFL.txt](templates/shared/src/assets/fonts/LICENSES/JetBrains-Mono-OFL.txt))
 
-## Icons & Libraries (Generated Sites)
+## Libraries & Icons (Generated Sites)
 
-- **Lucide Icons** (`lucide-react`, Tool template) — [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE).
-- **React & React DOM** (Tool template) — MIT License.
-- **Vite & `@vitejs/plugin-react`** — MIT License.
-- **Tailwind CSS & `@tailwindcss/vite`** — MIT License.
+- **Base UI (`@base-ui/react`)** — MIT License (Tool template).
+- **`class-variance-authority`** — Apache-2.0 License (Tool template).
+- **`clsx` & `tailwind-merge`** — MIT License (Tool template).
+- **Lucide Icons (`lucide-react`)** — ISC License (Tool template).
+- **React & React DOM** — MIT License (Tool template).
+- **Vite & `@vitejs/plugin-react` & Tailwind CSS** — MIT License.
 - **TypeScript** — Apache-2.0 License.
-- **Biome** (`@biomejs/biome`) — MIT OR Apache-2.0 License.
-
-## UI Visual Reference
-
-Layout and visual restraint draw inspiration from public interface patterns catalogued at `https://designbookmark.com/inspirations` (high-clarity monochrome chrome, 1px hairline borders, horizontal pill filters, tabular monospace metadata, and single-screen workbench ergonomics). No third-party trademarks, logos, screenshots, or copyrighted copy from featured works are bundled or redistributed.
+- **Biome (`@biomejs/biome`)** — MIT OR Apache-2.0 License.

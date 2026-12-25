@@ -1,7 +1,10 @@
-/* Lite Directory Template Styles (DesignBookmark-inspired monochrome precision & hairline hierarchy) */
+/* Lite Directory Template Styles (A7s Builder v1.8.0 6-layer token architecture + DesignBookmark gallery rhythm) */
 @import "./tokens.css";
+@import "./presets.css";
 @import "./fonts.css";
+@import "./design-tokens.css";
 @import "./globals.css";
+@import "./compat.css";
 
 .shell {
   width: min(1180px, calc(100% - 2rem));
@@ -103,9 +106,9 @@
 .page-title {
   font-family: var(--font-display-stack);
   font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.35rem);
-  font-weight: 600;
+  font-weight: var(--heading-weight, 600);
   line-height: 1.12;
-  letter-spacing: -0.035em;
+  letter-spacing: var(--heading-tracking, -0.035em);
   color: var(--foreground);
 }
 
@@ -125,9 +128,9 @@
   padding: 1rem;
   margin-bottom: 1.5rem;
   background: var(--card);
-  border: 1px solid var(--border);
+  border: var(--card-border-width, 1px) solid var(--card-border-color, var(--border));
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--card-shadow);
 }
 
 .search-row {
@@ -198,6 +201,7 @@
 .btn-primary {
   background: var(--primary);
   color: var(--primary-foreground);
+  box-shadow: var(--button-primary-shadow, none);
 }
 
 .btn-primary:hover {
@@ -319,9 +323,9 @@
   flex-direction: column;
   padding: 1.15rem;
   background: var(--card);
-  border: 1px solid var(--border);
+  border: var(--card-border-width, 1px) solid var(--card-border-color, var(--border));
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--card-shadow);
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
@@ -520,10 +524,10 @@
 
 .panel {
   background: var(--card);
-  border: 1px solid var(--border);
+  border: var(--card-border-width, 1px) solid var(--card-border-color, var(--border));
   border-radius: var(--radius-card);
   padding: 1.35rem;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--card-shadow);
 }
 
 .panel h2 {

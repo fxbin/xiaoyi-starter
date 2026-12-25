@@ -14,7 +14,13 @@
       "!**/.cloudflare",
       "!**/docs/verification",
       "!**/templates/shared/scripts/submit-indexnow.mjs",
-      "!**/templates/shared/scripts/submit-indexnow-core.mjs"
+      "!**/templates/shared/scripts/submit-indexnow-core.mjs",
+      "!**/templates/shared/scripts/design.mjs",
+      "!**/templates/shared/scripts/design-compiler.mjs",
+      "!**/templates/shared/scripts/dev-ports.mjs",
+      "!**/templates/shared/scripts/asset-headers.ts",
+      "!**/templates/shared/.agents",
+      "!**/scripts/lib/install-source.mjs"
     ]
   },
   "assist": {

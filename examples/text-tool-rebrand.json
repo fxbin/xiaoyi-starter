@@ -17,7 +17,8 @@
     "supportedLocales": ["en"]
   },
   "theme": {
-    "preset": "vercel",
+    "preset": "design-md",
+    "designSlug": "apple",
     "mode": "light"
   },
   "seo": {

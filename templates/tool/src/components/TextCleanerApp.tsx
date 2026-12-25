@@ -1,4 +1,4 @@
-import { ClipboardPaste, Copy, Download, RotateCcw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
+import { ClipboardPaste, Copy, Download, FileText, RotateCcw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { trackLocalEvent } from '../lib/analytics.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
@@ -6,9 +6,24 @@ import {
   type CleanOptions,
   cleanTextList,
   DEFAULT_CLEAN_OPTIONS,
+  type DiffStatus,
   formatVisibleWhitespace,
   SAMPLE_TEXT,
 } from '../lib/text-cleaner.ts'
+import { EmptyState } from './patterns/EmptyState.tsx'
+import {
+  Badge,
+  Button,
+  Card,
+  CardFooter,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Textarea,
+} from './ui/index.ts'
 
 interface FeedbackState {
   tone: 'success' | 'warning' | 'error'
@@ -16,7 +31,7 @@ interface FeedbackState {
   showManualCopy?: boolean
 }
 
-function statusLabel(status: string, firstSeenLine?: number): string {
+function statusLabel(status: DiffStatus, firstSeenLine?: number): string {
   switch (status) {
     case 'trimmed':
       return 'Trimmed & kept'
@@ -27,6 +42,12 @@ function statusLabel(status: string, firstSeenLine?: number): string {
     default:
       return 'Kept'
   }
+}
+
+function statusBadgeVariant(status: DiffStatus): 'secondary' | 'success' | 'destructive' {
+  if (status === 'trimmed') return 'success'
+  if (status === 'removed-empty' || status === 'removed-duplicate') return 'destructive'
+  return 'secondary'
 }
 
 export function TextCleanerApp({ site }: { site: SiteConfig }) {
@@ -204,7 +225,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
         </div>
       </section>
 
-      <section className="workbench-options" aria-label="Cleaning options">
+      <Card className="workbench-options" aria-label="Cleaning options">
         <div className="toggle-group">
           <label className="toggle-chip" data-active={options.trimLines}>
             <input
@@ -248,92 +269,92 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
           </label>
         </div>
         <div className="option-actions">
-          <button type="button" className="btn btn-secondary" onClick={handleLoadSample} data-action="load-sample">
-            <Sparkles size={14} aria-hidden="true" />
+          <Button variant="outline" onClick={handleLoadSample} data-action="load-sample">
+            <Sparkles aria-hidden="true" />
             <span>Load sample</span>
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={handleResetOptions} data-action="reset-options">
-            <RotateCcw size={14} aria-hidden="true" />
+          </Button>
+          <Button variant="ghost" onClick={handleResetOptions} data-action="reset-options">
+            <RotateCcw aria-hidden="true" />
             <span>Reset options</span>
-          </button>
+          </Button>
         </div>
-      </section>
+      </Card>
 
       <section className="panes" aria-label="Text list editor and cleaned result">
-        <div className="pane">
-          <div className="pane-header">
+        <Card className="pane-card">
+          <div className="pane-head">
             <div className="pane-title-group">
               <label className="pane-title" htmlFor="list-input">
                 Input
               </label>
-              <span className="metric-pill" data-input-count>
+              <Badge variant="secondary" data-input-count>
                 {result.stats.inputLines} {result.stats.inputLines === 1 ? 'line' : 'lines'}
-              </span>
+              </Badge>
             </div>
             <div className="pane-actions">
-              <button type="button" className="btn btn-secondary" onClick={handlePaste} data-action="paste">
-                <ClipboardPaste size={14} aria-hidden="true" />
+              <Button variant="outline" size="sm" onClick={handlePaste} data-action="paste">
+                <ClipboardPaste aria-hidden="true" />
                 <span>Paste</span>
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={handleClear} data-action="clear">
-                <Trash2 size={14} aria-hidden="true" />
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleClear} data-action="clear">
+                <Trash2 aria-hidden="true" />
                 <span>Clear</span>
-              </button>
+              </Button>
             </div>
           </div>
-          <textarea
+          <Textarea
             ref={inputRef}
             id="list-input"
-            className="editor-textarea"
+            className="workbench-textarea"
             value={inputText}
             onChange={(event) => handleInputChange(event.target.value)}
             placeholder={'Paste one item per line…\nExample:\n Apple \n\n梨\nApple\napple'}
             spellCheck={false}
             data-input-textarea
           />
-          <div className="pane-footer">
+          <CardFooter className="pane-foot">
             <span>Supports UTF-8, Chinese, and emoji</span>
             <span>Default: case-sensitive</span>
-          </div>
-        </div>
+          </CardFooter>
+        </Card>
 
-        <div className="pane">
-          <div className="pane-header">
+        <Card className="pane-card">
+          <div className="pane-head">
             <div className="pane-title-group">
               <label className="pane-title" htmlFor="list-output">
                 Cleaned result
               </label>
-              <span className={`metric-pill${removedTotal > 0 ? ' metric-pill-delta' : ''}`} data-output-count>
+              <Badge variant={removedTotal > 0 ? 'success' : 'secondary'} data-output-count>
                 {result.stats.outputLines} {result.stats.outputLines === 1 ? 'line' : 'lines'}
                 {removedTotal > 0 ? ` · ${removedTotal} removed` : ''}
-              </span>
+              </Badge>
             </div>
             <div className="pane-actions">
-              <button type="button" className="btn btn-primary" onClick={handleCopy} data-action="copy">
-                <Copy size={14} aria-hidden="true" />
+              <Button variant="default" size="sm" onClick={handleCopy} data-action="copy">
+                <Copy aria-hidden="true" />
                 <span>Copy result</span>
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={handleDownload} data-action="download">
-                <Download size={14} aria-hidden="true" />
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleDownload} data-action="download">
+                <Download aria-hidden="true" />
                 <span>Download .txt</span>
-              </button>
+              </Button>
             </div>
           </div>
-          <textarea
+          <Textarea
             ref={outputRef}
             id="list-output"
-            className="editor-textarea"
+            className="workbench-textarea"
             value={result.outputText}
             readOnly
             placeholder="Cleaned lines appear here automatically as you type or paste."
             spellCheck={false}
             data-output-textarea
           />
-          <div className="pane-footer">
+          <CardFooter className="pane-foot">
             <span>Line-for-line match with downloaded UTF-8 file</span>
             <span>{toolConfig.downloadFilename}</span>
-          </div>
-        </div>
+          </CardFooter>
+        </Card>
       </section>
 
       {feedback && (
@@ -347,89 +368,92 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
           <span>{feedback.message}</span>
           {feedback.showManualCopy && (
             <div className="feedback-actions">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={selectResultManually}
-                data-action="select-manual"
-              >
+              <Button variant="outline" size="sm" onClick={selectResultManually} data-action="select-manual">
                 Select result text
-              </button>
-              <button type="button" className="btn btn-primary" onClick={handleCopy} data-action="retry-copy">
+              </Button>
+              <Button variant="default" size="sm" onClick={handleCopy} data-action="retry-copy">
                 Try copy again
-              </button>
+              </Button>
             </div>
           )}
         </div>
       )}
 
       <section className="stats-strip" aria-label="Processing summary">
-        <div className="stat-card">
+        <Card className="stat-card">
           <div className="stat-label">Lines before</div>
           <div className="stat-value" data-stat-before>
             {result.stats.inputLines}
           </div>
-        </div>
-        <div className="stat-card">
+        </Card>
+        <Card className="stat-card">
           <div className="stat-label">Lines after</div>
           <div className="stat-value" data-stat-after>
             {result.stats.outputLines}
           </div>
-        </div>
-        <div className="stat-card">
+        </Card>
+        <Card className="stat-card">
           <div className="stat-label">Trimmed / Empty</div>
           <div className="stat-value" data-stat-trimmed-empty>
             {result.stats.trimmedCount} / {result.stats.removedEmptyCount}
           </div>
-        </div>
-        <div className="stat-card">
+        </Card>
+        <Card className="stat-card">
           <div className="stat-label">Duplicates removed</div>
           <div className="stat-value" data-stat-dupes>
             {result.stats.removedDuplicateCount}
           </div>
-        </div>
+        </Card>
       </section>
 
-      <section className="diff-panel" aria-label="Before and after line diff">
-        <div className="diff-header">
+      <Card className="diff-card" aria-label="Before and after line diff">
+        <div className="diff-card-head">
           <h2>Before &amp; after diff</h2>
-          <span className="metric-pill">Leading/trailing spaces shown as ·</span>
+          <Badge variant="outline">Leading/trailing spaces shown as ·</Badge>
         </div>
         {result.diffRows.length === 0 ? (
-          <p className="empty-diff">
-            Paste text above or click <strong>Load sample</strong> to inspect how each line is trimmed, kept, or removed.
-          </p>
-        ) : (
-          <div className="table-scroll">
-            <table className="diff-table">
-              <thead>
-                <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">Input line</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Result line</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.diffRows.map((row) => (
-                  <tr key={row.lineNumber} data-diff-status={row.status}>
-                    <td className="diff-mono tabular-nums">{row.lineNumber}</td>
-                    <td className="diff-mono">{formatVisibleWhitespace(row.raw)}</td>
-                    <td>
-                      <span className={`status-tag status-${row.status}`}>
-                        {statusLabel(row.status, row.firstSeenLine)}
-                      </span>
-                    </td>
-                    <td className="diff-mono">
-                      {row.processed === null ? '—' : formatVisibleWhitespace(row.processed)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="diff-empty-wrap">
+            <EmptyState
+              icon={FileText}
+              title="No lines to compare yet"
+              description="Paste text above or load the 5-line sample list to inspect how each row is trimmed, kept, or removed."
+              action={
+                <Button variant="outline" size="sm" onClick={handleLoadSample}>
+                  <Sparkles aria-hidden="true" />
+                  <span>Load sample</span>
+                </Button>
+              }
+            />
           </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>#</TableHead>
+                <TableHead>Input line</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Result line</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {result.diffRows.map((row) => (
+                <TableRow key={row.lineNumber} data-diff-status={row.status}>
+                  <TableCell className="diff-mono tabular-nums">{row.lineNumber}</TableCell>
+                  <TableCell className="diff-mono">{formatVisibleWhitespace(row.raw)}</TableCell>
+                  <TableCell>
+                    <Badge variant={statusBadgeVariant(row.status)}>
+                      {statusLabel(row.status, row.firstSeenLine)}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="diff-mono">
+                    {row.processed === null ? '—' : formatVisibleWhitespace(row.processed)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
-      </section>
+      </Card>
     </div>
   )
 }
