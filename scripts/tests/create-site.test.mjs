@@ -319,7 +319,7 @@ test('generates valid raster PNG OG/touch icons, manifest, CI workflow, and mana
     assert.equal(siteCfg.seo.ogImage, '/og-card.png')
 
     const starter = JSON.parse(readFileSync(join(target, 'starter.json'), 'utf8'))
-    assert.equal(starter.xiaoyiStarterVersion, '0.6.0')
+    assert.equal(starter.xiaoyiStarterVersion, '0.7.0')
     assert.ok(starter.managedFiles['src/lib/seo.ts'])
     assert.ok(starter.managedFiles['scripts/verify-live.mjs'])
     assert.equal('src/styles/design-tokens.css' in starter.managedFiles, false)
@@ -560,6 +560,48 @@ test('opt-in payments kit stays excluded by default and scaffolds Waffo/Dodo cle
     assert.equal('@waffo/pancake-ts' in (dodoPkg.dependencies ?? {}), false)
     assert.equal(existsSync(join(dodoTool, 'src/lib/payments/dodo.ts')), true)
     assert.equal(existsSync(join(dodoTool, 'scripts/setup-waffo.mjs')), false)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('--locales flag validates BCP 47 codes and preserves localized site overrides', async () => {
+  const base = makeTempDir()
+  try {
+    const target = join(base, 'i18n-tool')
+    await planOrCreateSite({
+      template: 'tool',
+      configPath: join(ROOT, 'examples/tool-i18n.json'),
+      targetPath: target,
+    })
+    const cfg = JSON.parse(readFileSync(join(target, 'site.config.json'), 'utf8'))
+    assert.deepEqual(cfg.site.supportedLocales, ['en', 'zh-CN', 'ja'])
+    assert.ok(cfg.locales['zh-CN'])
+    assert.ok(cfg.locales.ja)
+
+    const cliTarget = join(base, 'cli-locales')
+    await planOrCreateSite({
+      template: 'lite',
+      configPath: join(ROOT, 'examples/directory.json'),
+      localesOverride: 'en,zh-CN',
+      sampleOnly: true,
+      targetPath: cliTarget,
+    })
+    const cliCfg = JSON.parse(readFileSync(join(cliTarget, 'site.config.json'), 'utf8'))
+    assert.deepEqual(cliCfg.site.supportedLocales, ['en', 'zh-CN'])
+
+    await assert.rejects(
+      () =>
+        planOrCreateSite({
+          template: 'lite',
+          configPath: join(ROOT, 'examples/directory.json'),
+          localesOverride: 'en,bad locale!',
+          sampleOnly: true,
+          targetPath: join(base, 'bad-loc'),
+          plan: true,
+        }),
+      /invalid BCP 47 locale/i,
+    )
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

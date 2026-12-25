@@ -1,4 +1,4 @@
-# XiaoYi Starter (`v0.6.0`)
+# XiaoYi Starter (`v0.7.0`)
 
 我自持源码的海外独立开发建站模板工程，基于 **A7s Builder v1.8.0**（commit `88de6702858e4d7497622851ee4fbb059d715b75`）深度裁剪并整合其成熟设计规范体系。
 
@@ -7,20 +7,27 @@
 > 给后续 AI 的立项需求表见 [docs/new-site-intake.md](docs/new-site-intake.md)。
 > 内部调研与运营复盘类文档（含上线后 GEO 复查手册）仅保留在本机 `docs/internal/`（已加入 `.gitignore`，不提交进 Git，不随新站分发）。
 
-## 1. v0.6.0 核心升级（可选支付套件 + 外链容错 + 本地 HTTP 实测闭环）
+## 1. v0.7.0 核心升级（静态多语言路由、内置三语字典与双向 `hreflang` 门禁）
+
+- **参考 `game-site-starter` 物理目录式多语言路由（`src/lib/i18n.ts`）**：默认语言保留根路径（`/`、`/privacy/`、`/skills/<slug>/`），次语言输出独立物理目录（如 `/zh-CN/`、`/ja/privacy/`、`/zh-CN/rss.xml`）；单语言站保持 0 前缀、0 切换器、0 `hreflang`。
+- **内置 `en` / `zh-CN` / `ja` 等键 UI 字典**：Lite 与 Tool 均自带零依赖多语言字典（含 `translationPending` 诚实提示，Client JS 仅读取当前页面 `data-locale` 与 DOM 模板，不重复打包字典）；支持 `site.config.json` `locales` 覆盖和建站参数 `--locales en,zh-CN,ja`。
+- **双向对称 `hreflang` 与语言级唯一性门禁（`check-site.mjs`）**：按 `<html lang>` 分桶检测标题/描述重复；多语言 `live` 构建自动校验各语言落地页 `<html lang>`、全页 `hreflang` + `x-default`、双向对称互链及 `sitemap.xml` `xhtml:link`。
+- **多语言示例配置**：新增 [examples/directory-i18n.json](examples/directory-i18n.json)（双语生产目录）与 [examples/tool-i18n.json](examples/tool-i18n.json)（中英日三语工具站）。
+
+## 2. v0.6.0 既有升级（可选支付套件 + 外链容错 + 本地 HTTP 实测闭环）
 
 - **按需启用支付套件（`templates/payments/`，默认关闭）**：默认 Lite / Tool 保持零支付依赖；仅当明确传 `--with-payments waffo`（默认首选，基于 `@waffo/pancake-ts@0.29.0` RSA-SHA256 验签）或 `--with-payments dodo`（备选，零依赖 Standard Webhooks HMAC-SHA256 验签）时注入。包含四态订单隔离（`simulation` / `sandbox` / `live_self_test` / `live_customer`）、建表 SQL、`.dev.vars.example`、`pnpm waffo:setup --dry-run` 与零网络真签名演练 `pnpm payment:simulate`；`check-site.mjs` 自动扫描前端产物防止支付私钥标识泄漏。
 - **外链巡检弹性容错（`check-links.mjs`）**：新增 `--transport=auto|fetch|curl`、重试退避与 `curl` 回退，降低并发访问 GitHub 时的 TLS 闪断误报，将确认 4xx/5xx 死链（`broken`）与网络波动（`error`）分开统计。
 - **本地 HTTP 实测套件（`live-scripts.test.mjs`）**：`verify-live.mjs` 支持 `--allow-local-test --origin=...`（默认正式模式仍严格拦截 `localhost`/`http://`），真实起本地 HTTP 服务覆盖 `verify:live`（含 `cf-ray` 检测）与 `submit-indexnow.mjs`（202 JSON 负载与 500 非阻塞告警）。
 
-## 2. v0.5.0 既有升级（三层 GEO 上线前置校验 & IndexNow 完整闭环）
+## 3. v0.5.0 既有升级（三层 GEO 上线前置校验 & IndexNow 完整闭环）
 
 - **机器硬门禁（`check-site.mjs`，零外网）**：新增 `robots.txt` AI 爬虫策略与 IndexNow key 可达性校验、全站 BFS 可达性（**0 孤立页**、点击深度 `> 3` 告警）、全站 `<title>` / `<meta name="description">` 唯一性与长度检查、标题层级与 `<img>` `alt` 检查、无脚本正文最小可读量底线（≥ 120 字符），以及 `WebSite` + `Organization` JSON-LD 品牌实体校验。
 - **配置与实体增强**：支持可选 `brand.sameAs`（仅放行真实官方 `https://` 档案）与 `seo.aiCrawlers`（`"allow"` / `"block"`，公开站默认放行）；Lite `404.html` 提供静态分类恢复入口，Tool `404.html` 提供首页与隐私入口。
 - **IndexNow 全生命周期闭环**：公开生产站建站时自动生成每站唯一 `public/<32-hex>.txt`（preview/noindex/占位域名站禁止生成并拒绝 `indexnow:init`）；`submit-indexnow.mjs` 支持 `--from-dist` / `--sitemap-file` 离线预演；新增 `pnpm verify:live`（上线后校验 `/`、`/robots.txt`、`/sitemap.xml` 与 `/<key>.txt` 返回 200）；CI 参考流已串联 `build:live → deploy → verify:live → indexnow --dry-run → non-blocking submit`。
 - **6 维 `launch-audit` 核查单**：升级为 `responsive -> theme -> seo-geo -> perf -> security -> indexnow-ops`，内置 Cloudflare AI Crawl Control 面板核查提醒与 GSC + Bing Webmaster Tools 登记步骤。
 
-## 3. v0.4.0 既有升级（P0 生产与运营基线）
+## 4. v0.4.0 既有升级（P0 生产与运营基线）
 
 - **静态 PNG 社交分享图与 PWA 基础图标（修复 SVG OG 图盲区）**：内置 `@resvg/resvg-js` 与构建期 OFL-1.1 静态 TTF 字体（位于 `scripts/og-fonts/`，不进入前端包预算），在建站时与站内 `pnpm brand:assets` 中离线生成 `og-card.png`（1200×630）、`apple-touch-icon.png`（180×180）与 `manifest.webmanifest`；补齐 `og:image:type/width/height/alt`、`theme-color`；`live` 模式拒绝 `.svg` 作为 `og:image`。
 - **生成站内置 CI 门禁**：随每个生成站自动下发 `.github/workflows/ci.yml`（push/PR 自动跑 `lint`、`typecheck`、`test`、`security:scan`、`build`、`budget:check`、`deploy:check`），附注释态 Cloudflare 部署与 IndexNow 预演参考。
@@ -28,7 +35,7 @@
 - **生产安全头与静态死内链校验**：`preview` 与 `live` 均输出全局 `/*` 安全响应头（`asset-headers.ts` 预留 1 条规则预算，总规则 ≤ 100）；`check-site.mjs` 新增全站静态内链、资源路径及同源 `hreflang` 目标存在性扫描。
 - **Lite 目录站零后端运营三件套 & 结构化数据**：新增 `pnpm check:links` 死链巡检脚本（支持 `--dry-run` / `--markdown` / `--json`）；支持可选 `directory.submitUrl` / `reportIssueUrl`（仅放行 `https://` / `mailto:`）；自动生成 `/rss.xml` 与 sitemap `lastmod`；补齐 Lite `ItemList`/`BreadcrumbList` 与 Tool `WebApplication` `offers`（`price: "0"`）。
 
-## 4. v0.2.0 / v0.3.0 既有能力（直接复用 A7s Builder v1.8.0）
+## 5. v0.2.0 / v0.3.0 既有能力（直接复用 A7s Builder v1.8.0）
 
 - **`DESIGN.md` 规范化设计系统 & 离线 OKLCH 编译器**：引入 A7s 原版 6 层 CSS 令牌栈、10 套零紫色纯 MIT 内置预设（`vercel`、`apple`、`claude`、`airbnb`、`supabase`、`wise`、`ibm`、`clickhouse`、`posthog`、`resend`）、10 字体全量自托管 OFL-1.1 WOFF2、82 套 MIT 目录，并新增原创 **`designbookmark`** 单色发丝画廊预设（总计 **83 套 / 11 套离线可用**）。
 - **随新站自动下发 `.agents/skills/`**：每个生成站自带 `design-theme`（设计规范手册）、`security-scan`（A7s 原版 410 行零依赖安全扫描 `scan.mjs`）和 `launch-audit`（5 维上线核查清单）。
@@ -36,14 +43,14 @@
 - **工程与性能护栏脚本**：复用 `asset-headers.ts`（自动生成 Cloudflare 不可变缓存 `_headers`，preview 自动前置合并 `X-Robots-Tag: noindex, nofollow`）、`dev-ports.mjs`（IPv4/IPv6 双栈端口顺延）、`bundle-budget.mjs`（静态首页闭包 gzip 预算校验）与 `install-source.mjs`（大陆时区自动提示 npmmirror 加速）。
 - **轻量克制动效层 (`src/styles/motion.css`，v0.3.0)**：提炼自 `https://designbookmark.com/motion` 的 5 项零依赖 CSS + 极轻 DOM 微交互（滑动分类胶囊、复制图标变形与文字纵滚、`/` 快捷键闪按、按压微缩/开关回弹、统计数值变化微脉冲），严格遵循 `prefers-reduced-motion: reduce` 且已写入 `.agents/skills/design-theme/references/design-craft.md`；不引入第三方物理引擎。
 
-## 5. 两种可用模板（及可选支付套件）
+## 6. 两种可用模板（及可选支付套件）
 
 | 模板 | 适用场景 | 打包与交互策略 | 示例配置 |
 | --- | --- | --- | --- |
 | **`lite`** | 内容站、导航站、资源目录站 | 静态预渲染全部 HTML；分类/方法/隐私/404 **0 KB JS**；首页与详情页仅加载极轻原生 TS | [examples/directory.json](examples/directory.json)（`designbookmark`） |
 | **`tool`** | 浏览器端小工具（输入 → 实时处理 → Diff → 复制/下载） | 静态预渲染首屏壳与 5 行示例表；`/privacy/` 与 `/404.html` **0 KB JS**；交互工作台复用 A7s Base UI 原语 + React 19 | [examples/text-tool.json](examples/text-tool.json)（`vercel`） |
 
-## 6. 从零创建下一站的最短命令
+## 7. 从零创建下一站的最短命令
 
 > 运行环境：**Node.js >= 24.0.0**、**pnpm >= 10**（已实测 Node v24.15.0 + pnpm 11.17.0）。
 
@@ -60,13 +67,17 @@ pnpm create:site --template tool --config examples/text-tool.json --target ../xi
 # 3b) 仅在明确需要收款时，按需注入 Waffo Pancake（默认）或 Dodo Payments（备选）
 pnpm create:site --template tool --config examples/tool-paid-waffo.json --target ../xiaoyi-starter-verify/demo-tool-waffo
 
+# 3c) 多语言站示例（Lite 双语 / Tool 三语，也可加 --locales en,zh-CN）
+pnpm create:site --template lite --config examples/directory-i18n.json --sample-only --target ../xiaoyi-starter-verify/demo-directory-i18n
+pnpm create:site --template tool --config examples/tool-i18n.json --target ../xiaoyi-starter-verify/demo-tool-i18n
+
 # 4) 进入任意生成站独立运行全套检查与本地预览
 cd ../xiaoyi-starter-verify/demo-directory
 pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm security:scan && pnpm build && pnpm budget:check && pnpm deploy:check
 pnpm preview -- --port 4181
 ```
 
-## 7. 站点内常用规范命令
+## 8. 站点内常用规范命令
 
 每个生成的独立站都自带以下脚本：
 
@@ -81,7 +92,7 @@ pnpm preview -- --port 4181
 - `pnpm verify:live -- --dry-run`：离线预演生产健康与 IndexNow Key 校验清单（部署后去掉 `--dry-run` 执行真实公网冒烟检查）
 - `pnpm indexnow:init` / `pnpm seo:indexnow -- --dry-run --from-dist`：按站生成独立 Key（仅公开生产站）与部署前离线 URL 预演（preview/noindex 自动跳过）
 
-## 8. 多站同步与母工程自检
+## 9. 多站同步与母工程自检
 
 ```sh
 # 在仓库根目录执行

@@ -1,6 +1,8 @@
 import { Check, ClipboardPaste, Copy, Download, FileText, RotateCcw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackLocalEvent } from '../lib/analytics.ts'
+import { interpolate } from '../lib/i18n.ts'
+import { getToolMessages, type ToolDictionary } from '../lib/messages.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
 import {
   type CleanOptions,
@@ -31,16 +33,18 @@ interface FeedbackState {
   showManualCopy?: boolean
 }
 
-function statusLabel(status: DiffStatus, firstSeenLine?: number): string {
+function statusLabel(msg: ToolDictionary, status: DiffStatus, firstSeenLine?: number): string {
   switch (status) {
     case 'trimmed':
-      return 'Trimmed & kept'
+      return msg['status.trimmed']
     case 'removed-empty':
-      return 'Removed empty'
+      return msg['status.removedEmpty']
     case 'removed-duplicate':
-      return firstSeenLine ? `Duplicate of #${firstSeenLine}` : 'Removed duplicate'
+      return firstSeenLine
+        ? interpolate(msg['status.duplicateOf'], { line: firstSeenLine })
+        : msg['status.removedDuplicate']
     default:
-      return 'Kept'
+      return msg['status.kept']
   }
 }
 
@@ -50,7 +54,9 @@ function statusBadgeVariant(status: DiffStatus): 'secondary' | 'success' | 'dest
   return 'secondary'
 }
 
-export function TextCleanerApp({ site }: { site: SiteConfig }) {
+export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: string }) {
+  const activeLocale = locale ?? site.site.defaultLocale
+  const msg = getToolMessages(activeLocale)
   const toolConfig = site.tool ?? {
     heroEyebrow: 'Local browser utility',
     heroTitle: 'Clean and deduplicate text lists',
@@ -72,6 +78,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
 
   const result = useMemo(() => cleanTextList(inputText, options), [inputText, options])
   const statsSignature = `${result.stats.hasInput}:${result.stats.outputLines}:${result.stats.trimmedCount}:${result.stats.removedEmptyCount}:${result.stats.removedDuplicateCount}`
+  const lineUnit = (count: number) => (count === 1 ? msg['panes.lineSingular'] : msg['panes.linePlural'])
 
   useEffect(() => {
     return () => {
@@ -142,10 +149,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
   function handleLoadSample() {
     setInputText(SAMPLE_TEXT)
     resetCopied()
-    setFeedback({
-      tone: 'success',
-      message: 'Loaded the 5-line sample list (includes spaces, blank line, CJK text, and case variants).',
-    })
+    setFeedback({ tone: 'success', message: msg['feedback.loadedSample'] })
     emitProcessed(SAMPLE_TEXT, options)
     inputRef.current?.focus()
   }
@@ -174,15 +178,12 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
       resetCopied()
       setFeedback(
         pasted.trim().length > 0
-          ? { tone: 'success', message: 'Pasted text from clipboard.' }
-          : { tone: 'warning', message: 'Clipboard was empty. Paste or load the sample list to begin.' },
+          ? { tone: 'success', message: msg['feedback.pasted'] }
+          : { tone: 'warning', message: msg['feedback.clipboardEmpty'] },
       )
       emitProcessed(pasted, options)
     } catch {
-      setFeedback({
-        tone: 'warning',
-        message: 'Clipboard paste was blocked by the browser. Click inside the Input box and press Ctrl+V (or Cmd+V).',
-      })
+      setFeedback({ tone: 'warning', message: msg['feedback.pasteBlocked'] })
       inputRef.current?.focus()
     }
   }
@@ -198,10 +199,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
   async function handleCopy() {
     if (!result.stats.hasInput || !result.stats.hasOutput) {
       resetCopied()
-      setFeedback({
-        tone: 'error',
-        message: 'Nothing to copy yet. Paste text or load the sample list first.',
-      })
+      setFeedback({ tone: 'error', message: msg['feedback.nothingToCopy'] })
       return
     }
     try {
@@ -214,7 +212,10 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
       copyTimerRef.current = window.setTimeout(() => setCopied(false), 1600)
       setFeedback({
         tone: 'success',
-        message: `Copied ${result.stats.outputLines} cleaned ${result.stats.outputLines === 1 ? 'line' : 'lines'} to clipboard.`,
+        message: interpolate(msg['feedback.copiedLines'], {
+          count: result.stats.outputLines,
+          unit: lineUnit(result.stats.outputLines),
+        }),
       })
       trackLocalEvent('copy_succeeded', {
         outputLines: result.stats.outputLines,
@@ -225,8 +226,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
       selectResultManually()
       setFeedback({
         tone: 'warning',
-        message:
-          'Automatic copy failed in this browser context. Use the highlighted Result box below and press Ctrl+C (or Cmd+C) to copy manually.',
+        message: msg['feedback.copyFailed'],
         showManualCopy: true,
       })
     }
@@ -234,10 +234,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
 
   function handleDownload() {
     if (!result.stats.hasInput || !result.stats.hasOutput) {
-      setFeedback({
-        tone: 'error',
-        message: 'Nothing to download yet. Paste text or load the sample list first.',
-      })
+      setFeedback({ tone: 'error', message: msg['feedback.nothingToDownload'] })
       return
     }
     const blob = new Blob([result.outputText], { type: 'text/plain;charset=utf-8' })
@@ -252,7 +249,10 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
 
     setFeedback({
       tone: 'success',
-      message: `Download started for ${toolConfig.downloadFilename} (${result.stats.outputLines} UTF-8 lines). Check your browser downloads to confirm saving.`,
+      message: interpolate(msg['feedback.downloadStarted'], {
+        filename: toolConfig.downloadFilename,
+        count: result.stats.outputLines,
+      }),
     })
     trackLocalEvent('download_initiated', {
       outputLines: result.stats.outputLines,
@@ -276,7 +276,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
         </div>
       </section>
 
-      <Card className="workbench-options" aria-label="Cleaning options">
+      <Card className="workbench-options" aria-label={msg['options.aria']}>
         <div className="toggle-group">
           <label className="toggle-chip motion-press" data-active={options.trimLines}>
             <input
@@ -286,7 +286,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
               data-option="trimLines"
             />
             <span className="toggle-dot" aria-hidden="true" />
-            <span>Trim spaces</span>
+            <span>{msg['options.trimLines']}</span>
           </label>
           <label className="toggle-chip motion-press" data-active={options.removeEmpty}>
             <input
@@ -296,7 +296,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
               data-option="removeEmpty"
             />
             <span className="toggle-dot" aria-hidden="true" />
-            <span>Remove empty lines</span>
+            <span>{msg['options.removeEmpty']}</span>
           </label>
           <label className="toggle-chip motion-press" data-active={options.deduplicate}>
             <input
@@ -306,7 +306,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
               data-option="deduplicate"
             />
             <span className="toggle-dot" aria-hidden="true" />
-            <span>Deduplicate (keep first)</span>
+            <span>{msg['options.deduplicate']}</span>
           </label>
           <label className="toggle-chip motion-press" data-active={options.caseSensitive}>
             <input
@@ -316,40 +316,40 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
               data-option="caseSensitive"
             />
             <span className="toggle-dot" aria-hidden="true" />
-            <span>Case sensitive</span>
+            <span>{msg['options.caseSensitive']}</span>
           </label>
         </div>
         <div className="option-actions">
           <Button className="motion-press" variant="outline" onClick={handleLoadSample} data-action="load-sample">
             <Sparkles aria-hidden="true" />
-            <span>Load sample</span>
+            <span>{msg['options.loadSample']}</span>
           </Button>
           <Button className="motion-press" variant="ghost" onClick={handleResetOptions} data-action="reset-options">
             <RotateCcw aria-hidden="true" />
-            <span>Reset options</span>
+            <span>{msg['options.reset']}</span>
           </Button>
         </div>
       </Card>
 
-      <section className="panes" aria-label="Text list editor and cleaned result">
+      <section className="panes" aria-label={msg['panes.aria']}>
         <Card className="pane-card">
           <div className="pane-head">
             <div className="pane-title-group">
               <label className="pane-title" htmlFor="list-input">
-                Input
+                {msg['panes.inputLabel']}
               </label>
               <Badge variant="secondary" data-input-count>
-                {result.stats.inputLines} {result.stats.inputLines === 1 ? 'line' : 'lines'}
+                {result.stats.inputLines} {lineUnit(result.stats.inputLines)}
               </Badge>
             </div>
             <div className="pane-actions">
               <Button className="motion-press" variant="outline" size="sm" onClick={handlePaste} data-action="paste">
                 <ClipboardPaste aria-hidden="true" />
-                <span>Paste</span>
+                <span>{msg['panes.paste']}</span>
               </Button>
               <Button className="motion-press" variant="ghost" size="sm" onClick={handleClear} data-action="clear">
                 <Trash2 aria-hidden="true" />
-                <span>Clear</span>
+                <span>{msg['panes.clear']}</span>
               </Button>
             </div>
           </div>
@@ -359,13 +359,13 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
             className="workbench-textarea"
             value={inputText}
             onChange={(event) => handleInputChange(event.target.value)}
-            placeholder={'Paste one item per line…\nExample:\n Apple \n\n梨\nApple\napple'}
+            placeholder={msg['panes.inputPlaceholder']}
             spellCheck={false}
             data-input-textarea
           />
           <CardFooter className="pane-foot">
-            <span>Supports UTF-8, Chinese, and emoji</span>
-            <span>Default: case-sensitive</span>
+            <span>{msg['panes.inputFootLeft']}</span>
+            <span>{msg['panes.inputFootRight']}</span>
           </CardFooter>
         </Card>
 
@@ -373,11 +373,11 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
           <div className="pane-head">
             <div className="pane-title-group">
               <label className="pane-title" htmlFor="list-output">
-                Cleaned result
+                {msg['panes.outputLabel']}
               </label>
               <Badge variant={removedTotal > 0 ? 'success' : 'secondary'} data-output-count>
-                {result.stats.outputLines} {result.stats.outputLines === 1 ? 'line' : 'lines'}
-                {removedTotal > 0 ? ` · ${removedTotal} removed` : ''}
+                {result.stats.outputLines} {lineUnit(result.stats.outputLines)}
+                {removedTotal > 0 ? ` · ${interpolate(msg['panes.removedCount'], { count: removedTotal })}` : ''}
               </Badge>
             </div>
             <div className="pane-actions">
@@ -395,14 +395,14 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
                 </span>
                 <span className="copy-label-viewport">
                   <span className="copy-label-track">
-                    <span className="copy-label-item">Copy result</span>
-                    <span className="copy-label-item copy-label-done">Copied</span>
+                    <span className="copy-label-item">{msg['panes.copyResult']}</span>
+                    <span className="copy-label-item copy-label-done">{msg['panes.copied']}</span>
                   </span>
                 </span>
               </Button>
               <Button className="motion-press" variant="outline" size="sm" onClick={handleDownload} data-action="download">
                 <Download aria-hidden="true" />
-                <span>Download .txt</span>
+                <span>{msg['panes.download']}</span>
               </Button>
             </div>
           </div>
@@ -412,12 +412,12 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
             className="workbench-textarea"
             value={result.outputText}
             readOnly
-            placeholder="Cleaned lines appear here automatically as you type or paste."
+            placeholder={msg['panes.outputPlaceholder']}
             spellCheck={false}
             data-output-textarea
           />
           <CardFooter className="pane-foot">
-            <span>Line-for-line match with downloaded UTF-8 file</span>
+            <span>{msg['panes.outputFootLeft']}</span>
             <span>{toolConfig.downloadFilename}</span>
           </CardFooter>
         </Card>
@@ -435,58 +435,58 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
           {feedback.showManualCopy && (
             <div className="feedback-actions">
               <Button className="motion-press" variant="outline" size="sm" onClick={selectResultManually} data-action="select-manual">
-                Select result text
+                {msg['feedback.selectManual']}
               </Button>
               <Button className="motion-press" variant="default" size="sm" onClick={handleCopy} data-action="retry-copy">
-                Try copy again
+                {msg['feedback.retryCopy']}
               </Button>
             </div>
           )}
         </div>
       )}
 
-      <section className="stats-strip" aria-label="Processing summary">
+      <section className="stats-strip" aria-label={msg['stats.aria']}>
         <Card className="stat-card">
-          <div className="stat-label">Lines before</div>
+          <div className="stat-label">{msg['stats.before']}</div>
           <div className="stat-value" data-stat-before>
             {result.stats.inputLines}
           </div>
         </Card>
         <Card className="stat-card" data-pulsing={pulseActive ? 'true' : 'false'}>
-          <div className="stat-label">Lines after</div>
+          <div className="stat-label">{msg['stats.after']}</div>
           <div className="stat-value" data-stat-after>
             {result.stats.outputLines}
           </div>
         </Card>
         <Card className="stat-card" data-pulsing={pulseActive ? 'true' : 'false'}>
-          <div className="stat-label">Trimmed / Empty</div>
+          <div className="stat-label">{msg['stats.trimmedEmpty']}</div>
           <div className="stat-value" data-stat-trimmed-empty>
             {result.stats.trimmedCount} / {result.stats.removedEmptyCount}
           </div>
         </Card>
         <Card className="stat-card" data-pulsing={pulseActive ? 'true' : 'false'}>
-          <div className="stat-label">Duplicates removed</div>
+          <div className="stat-label">{msg['stats.dupes']}</div>
           <div className="stat-value" data-stat-dupes>
             {result.stats.removedDuplicateCount}
           </div>
         </Card>
       </section>
 
-      <Card className="diff-card" aria-label="Before and after line diff">
+      <Card className="diff-card" aria-label={msg['diff.aria']}>
         <div className="diff-card-head">
-          <h2>Before &amp; after diff</h2>
-          <Badge variant="outline">Leading/trailing spaces shown as ·</Badge>
+          <h2>{msg['diff.title']}</h2>
+          <Badge variant="outline">{msg['diff.badge']}</Badge>
         </div>
         {result.diffRows.length === 0 ? (
           <div className="diff-empty-wrap">
             <EmptyState
               icon={FileText}
-              title="No lines to compare yet"
-              description="Paste text above or load the 5-line sample list to inspect how each row is trimmed, kept, or removed."
+              title={msg['diff.emptyTitle']}
+              description={msg['diff.emptyDesc']}
               action={
                 <Button className="motion-press" variant="outline" size="sm" onClick={handleLoadSample}>
                   <Sparkles aria-hidden="true" />
-                  <span>Load sample</span>
+                  <span>{msg['options.loadSample']}</span>
                 </Button>
               }
             />
@@ -495,10 +495,10 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>#</TableHead>
-                <TableHead>Input line</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Result line</TableHead>
+                <TableHead>{msg['diff.colNum']}</TableHead>
+                <TableHead>{msg['diff.colInput']}</TableHead>
+                <TableHead>{msg['diff.colStatus']}</TableHead>
+                <TableHead>{msg['diff.colResult']}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -508,7 +508,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
                   <TableCell className="diff-mono">{formatVisibleWhitespace(row.raw)}</TableCell>
                   <TableCell>
                     <Badge variant={statusBadgeVariant(row.status)}>
-                      {statusLabel(row.status, row.firstSeenLine)}
+                      {statusLabel(msg, row.status, row.firstSeenLine)}
                     </Badge>
                   </TableCell>
                   <TableCell className="diff-mono">

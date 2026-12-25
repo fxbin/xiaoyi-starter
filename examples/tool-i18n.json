@@ -1,0 +1,91 @@
+{
+  "template": "tool",
+  "slug": "listtidy-i18n",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "ListTidy",
+    "shortName": "LT",
+    "tagline": "Trim spaces, drop blank lines, and deduplicate UTF-8 text lists locally in your browser.",
+    "accentColor": "#0f766e",
+    "contactEmail": "hello@listtidy.example"
+  },
+  "site": {
+    "url": "https://listtidy.example",
+    "defaultLocale": "en",
+    "supportedLocales": ["en", "zh-CN", "ja"]
+  },
+  "locales": {
+    "zh-CN": {
+      "brand": {
+        "tagline": "在浏览器本地去除首尾空格、删除空行并按首次出现顺序去重 UTF-8 文本列表。"
+      },
+      "seo": {
+        "titleTemplate": "%s | ListTidy 中文工具",
+        "defaultDescription": "纯前端批量整理文本列表：去除首尾空格、移除空行、区分大小写去重、逐行对比并导出 UTF-8 文本。"
+      },
+      "privacy": {
+        "summary": "所有文本处理均在浏览器内存中完成，输入内容绝不上传、不写日志、不进统计。"
+      },
+      "tool": {
+        "heroEyebrow": "本地文本整理工具",
+        "heroTitle": "批量整理与去重文本列表",
+        "heroDescription": "每行粘贴一条内容，实时去空格、删空行、按首次顺序去重并导出 UTF-8 文本。",
+        "privacyBadge": "纯本地处理 · 零上传零记录",
+        "downloadFilename": "listtidy-cleaned-list.txt"
+      }
+    },
+    "ja": {
+      "brand": {
+        "tagline": "ブラウザ内で空白除去・空行削除・初出順の重複除去をローカル実行する UTF-8 テキスト整理ツール。"
+      },
+      "seo": {
+        "titleTemplate": "%s | ListTidy 日本語版",
+        "defaultDescription": "ブラウザ上でテキストリストを整理：前後空白の除去、空行削除、大文字小文字を区別した重複除去、差分確認と UTF-8 出力。"
+      },
+      "privacy": {
+        "summary": "すべてのテキスト処理はブラウザメモリ内で完結し、入力内容は送信・記録されません。"
+      },
+      "tool": {
+        "heroEyebrow": "ローカルテキスト整理",
+        "heroTitle": "テキストリストを整理・重複除去",
+        "heroDescription": "1 行 1 項目で貼り付けるだけで、空白除去・空行削除・初出順重複除去と UTF-8 書き出しを即時に行えます。",
+        "privacyBadge": "ローカル実行 · 送信・記録ゼロ",
+        "downloadFilename": "listtidy-cleaned-list.txt"
+      }
+    }
+  },
+  "theme": {
+    "preset": "vercel",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | ListTidy",
+    "defaultDescription": "Clean messy text lists locally in English, Simplified Chinese, and Japanese with zero uploads.",
+    "twitterCard": "summary_large_image",
+    "aiCrawlers": "allow",
+    "indexNow": {
+      "enabled": false
+    }
+  },
+  "privacy": {
+    "summary": "All text cleaning runs in your browser memory. Input text is never uploaded, stored on a server, logged, or sent to any analytics endpoint.",
+    "dataStaysLocal": true,
+    "analyticsNote": "Third-party analytics are disabled by default. Local test events record only line counts and toggle flags—never your text."
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "tool": {
+    "heroEyebrow": "Browser list cleaner",
+    "heroTitle": "Clean and deduplicate text lists",
+    "heroDescription": "Paste one item per line to trim spaces, drop blank rows, keep first occurrences, inspect every change, and export clean UTF-8 text.",
+    "privacyBadge": "Local only · Zero uploads or input logging",
+    "downloadFilename": "listtidy-cleaned-list.txt"
+  }
+}

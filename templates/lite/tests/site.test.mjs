@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import test from 'node:test'
 import { buildAllLitePages } from '../src/render/pages.ts'
 import { detectTrafficChannel, filterProductionEvents, sanitizeEventPayload } from '../src/lib/analytics.ts'
+import { LITE_MESSAGE_KEYS, LITE_MESSAGES } from '../src/lib/messages.ts'
 import { isPlaceholderDomain } from '../src/lib/site-config.ts'
 
 const site = JSON.parse(readFileSync(resolve('site.config.json'), 'utf8'))
@@ -200,4 +201,52 @@ test('emits WebSite/Organization entity JSON-LD, AI crawler robots policy, and 4
   )
   assert.match(blocked.resources['robots.txt'], /User-agent:\s*GPTBot[\s\S]*Disallow:\s*\//)
   assert.match(blocked.resources['robots.txt'], /User-agent:\s*ClaudeBot[\s\S]*Disallow:\s*\//)
+})
+
+test('LITE_MESSAGES maintains exact key parity across en, zh-CN, and ja', () => {
+  for (const loc of ['en', 'zh-CN', 'ja']) {
+    const keys = Object.keys(LITE_MESSAGES[loc]).sort()
+    assert.deepEqual(keys, [...LITE_MESSAGE_KEYS].sort(), `Key mismatch in LITE_MESSAGES.${loc}`)
+  }
+})
+
+test('multi-locale lite site emits literal locale folders, symmetric hreflang, og:locale:alternate, and localized RSS', () => {
+  const bilingualSite = {
+    ...site,
+    environment: 'production',
+    noindex: false,
+    allowIndexingInProduction: true,
+    site: { url: 'https://bilingual-dir.org', defaultLocale: 'en', supportedLocales: ['en', 'zh-CN'] },
+    locales: {
+      'zh-CN': {
+        directory: {
+          heroTitle: '按任务查找可复用工作流',
+        },
+      },
+    },
+  }
+  const { pages, resources } = buildAllLitePages(bilingualSite, dataset, 'live', {
+    cssHref: '/assets/app.css',
+    directoryScript: '/assets/dir.js',
+    detailScript: '/assets/detail.js',
+  })
+
+  const enHome = pages.find((p) => p.outputFile === 'index.html')
+  const zhHome = pages.find((p) => p.outputFile === 'zh-CN/index.html')
+  const zhPrivacy = pages.find((p) => p.outputFile === 'zh-CN/privacy/index.html')
+  const zhDetail = pages.find((p) => p.outputFile.startsWith('zh-CN/skills/'))
+  assert.ok(enHome && zhHome && zhPrivacy && zhDetail)
+
+  assert.match(enHome.html, /<html lang="en"/)
+  assert.match(zhHome.html, /<html lang="zh-CN"/)
+  assert.match(zhHome.html, /按任务查找可复用工作流/)
+  assert.match(enHome.html, /hreflang="zh-CN" href="https:\/\/bilingual-dir\.org\/zh-CN\/"/)
+  assert.match(zhHome.html, /hreflang="en" href="https:\/\/bilingual-dir\.org\/"/)
+  assert.match(zhHome.html, /hreflang="x-default" href="https:\/\/bilingual-dir\.org\/"/)
+  assert.match(enHome.html, /property="og:locale:alternate" content="zh_CN"/)
+  assert.doesNotMatch(zhPrivacy.html, /<script\s+type="module"/i)
+  assert.match(zhDetail.html, /暂未提供 简体中文 翻译/)
+  assert.match(resources['zh-CN/rss.xml'], /<language>zh-CN<\/language>/)
+  assert.match(resources['sitemap.xml'], /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/)
+  assert.match(resources['sitemap.xml'], /<xhtml:link rel="alternate" hreflang="zh-CN"/)
 })

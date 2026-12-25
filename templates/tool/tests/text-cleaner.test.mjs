@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
 import { detectTrafficChannel, filterProductionEvents, sanitizeEventPayload } from '../src/lib/analytics.ts'
+import { TOOL_MESSAGE_KEYS, TOOL_MESSAGES } from '../src/lib/messages.ts'
 import { isPlaceholderDomain } from '../src/lib/site-config.ts'
 import { cleanTextList, DEFAULT_CLEAN_OPTIONS, SAMPLE_TEXT } from '../src/lib/text-cleaner.ts'
 import { buildAllToolPages } from '../src/render/static-pages.ts'
@@ -148,4 +149,45 @@ test('emits WebApplication free offer JSON-LD, PNG OG metadata, and mode-aware s
   const notFound = blocked.pages.find((p) => p.route === '/404.html')
   assert.ok(notFound)
   assert.match(notFound.html, /href="\/privacy\/"/)
+})
+
+test('TOOL_MESSAGES maintains exact key parity across en, zh-CN, and ja', () => {
+  for (const loc of ['en', 'zh-CN', 'ja']) {
+    const keys = Object.keys(TOOL_MESSAGES[loc]).sort()
+    assert.deepEqual(keys, [...TOOL_MESSAGE_KEYS].sort(), `Key mismatch in TOOL_MESSAGES.${loc}`)
+  }
+})
+
+test('multi-locale tool site emits literal /zh-CN/ and /ja/ folders with 0-JS privacy pages and symmetric hreflang', () => {
+  const multiToolSite = {
+    ...site,
+    environment: 'production',
+    noindex: false,
+    allowIndexingInProduction: true,
+    site: { url: 'https://multi-tool.org', defaultLocale: 'en', supportedLocales: ['en', 'zh-CN', 'ja'] },
+    locales: {
+      'zh-CN': { tool: { heroTitle: '批量整理与去重文本列表' } },
+      ja: { tool: { heroTitle: 'テキストリストを整理・重複除去' } },
+    },
+  }
+  const { pages, resources } = buildAllToolPages(multiToolSite, 'live', {
+    cssHref: '/assets/app.css',
+    appScript: '/assets/app.js',
+  })
+  const enHome = pages.find((p) => p.outputFile === 'index.html')
+  const zhHome = pages.find((p) => p.outputFile === 'zh-CN/index.html')
+  const jaHome = pages.find((p) => p.outputFile === 'ja/index.html')
+  const zhPrivacy = pages.find((p) => p.outputFile === 'zh-CN/privacy/index.html')
+  const jaPrivacy = pages.find((p) => p.outputFile === 'ja/privacy/index.html')
+  assert.ok(enHome && zhHome && jaHome && zhPrivacy && jaPrivacy)
+
+  assert.match(zhHome.html, /批量整理与去重文本列表/)
+  assert.match(jaHome.html, /テキストリストを整理・重複除去/)
+  assert.match(enHome.html, /hreflang="zh-CN" href="https:\/\/multi-tool\.org\/zh-CN\/"/)
+  assert.match(enHome.html, /hreflang="ja" href="https:\/\/multi-tool\.org\/ja\/"/)
+  assert.match(zhHome.html, /hreflang="en" href="https:\/\/multi-tool\.org\/"/)
+  assert.match(jaHome.html, /property="og:locale:alternate" content="zh_CN"/)
+  assert.doesNotMatch(zhPrivacy.html, /<script\s+type="module"/i)
+  assert.doesNotMatch(jaPrivacy.html, /<script\s+type="module"/i)
+  assert.match(resources['sitemap.xml'], /<xhtml:link rel="alternate" hreflang="ja"/)
 })

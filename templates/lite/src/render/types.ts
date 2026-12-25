@@ -20,6 +20,7 @@ export interface DirectoryItem {
   summary: string
   check: string
   isSample?: boolean
+  translations?: Record<string, { title?: string; summary?: string; check?: string }>
 }
 
 export interface DirectoryDataset {

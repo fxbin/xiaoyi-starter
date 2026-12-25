@@ -114,7 +114,7 @@ function slugifyPackageName(raw) {
 }
 
 export function validateAndNormalizeConfig(rawConfig, templateOverride, options = {}) {
-  const { withPayments = null } = options
+  const { withPayments = null, localesOverride = null } = options
   const errors = []
   if (!isRecord(rawConfig)) {
     throw new Error('Config JSON must be an object.')
@@ -161,12 +161,48 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
 
   const defaultLocale =
     typeof site.defaultLocale === 'string' && site.defaultLocale.trim() ? site.defaultLocale.trim() : 'en'
-  const supportedLocales =
-    Array.isArray(site.supportedLocales) && site.supportedLocales.length > 0
-      ? [...new Set(site.supportedLocales.map((v) => String(v).trim()).filter(Boolean))]
+  const bcp47Re = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/
+  const rawLocalesList = localesOverride
+    ? String(localesOverride)
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean)
+    : Array.isArray(site.supportedLocales) && site.supportedLocales.length > 0
+      ? site.supportedLocales.map((v) => String(v).trim()).filter(Boolean)
       : [defaultLocale]
+  const supportedLocales = [...new Set(rawLocalesList)]
+  for (const loc of supportedLocales) {
+    if (!bcp47Re.test(loc)) {
+      errors.push(`Config field "site.supportedLocales" contains invalid BCP 47 locale "${loc}".`)
+    }
+  }
   if (!supportedLocales.includes(defaultLocale)) {
-    errors.push(`Config field "site.supportedLocales" must include defaultLocale "${defaultLocale}".`)
+    if (localesOverride) {
+      supportedLocales.unshift(defaultLocale)
+    } else {
+      errors.push(`Config field "site.supportedLocales" must include defaultLocale "${defaultLocale}".`)
+    }
+  }
+
+  let localesOverrides
+  if (rawConfig.locales !== undefined) {
+    if (!isRecord(rawConfig.locales)) {
+      errors.push('Config field "locales" must be an object keyed by locale code.')
+    } else {
+      const normalized = {}
+      for (const [loc, block] of Object.entries(rawConfig.locales)) {
+        if (!isRecord(block)) {
+          errors.push(`Config field "locales.${loc}" must be an object.`)
+          continue
+        }
+        if (supportedLocales.includes(loc)) {
+          normalized[loc] = block
+        }
+      }
+      if (Object.keys(normalized).length > 0) {
+        localesOverrides = normalized
+      }
+    }
   }
 
   const environment =
@@ -430,6 +466,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
       defaultLocale,
       supportedLocales,
     },
+    ...(localesOverrides ? { locales: localesOverrides } : {}),
     theme: {
       preset,
       ...(designSlug ? { designSlug } : {}),

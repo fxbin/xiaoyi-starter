@@ -1,0 +1,75 @@
+{
+  "template": "lite",
+  "slug": "benchcraft-i18n",
+  "environment": "production",
+  "noindex": false,
+  "allowIndexingInProduction": true,
+  "brand": {
+    "name": "BenchCraft",
+    "shortName": "BC",
+    "tagline": "Task-oriented catalog with explicit metadata provenance and honest verification labels.",
+    "accentColor": "#171717",
+    "contactEmail": "team@benchcraft.tools"
+  },
+  "site": {
+    "url": "https://benchcraft.tools",
+    "defaultLocale": "en",
+    "supportedLocales": ["en", "zh-CN"]
+  },
+  "locales": {
+    "zh-CN": {
+      "brand": {
+        "tagline": "按任务对比复用资源，保留完整仓库来源、许可信号与诚实测试状态。"
+      },
+      "seo": {
+        "titleTemplate": "%s | BenchCraft 中文目录",
+        "defaultDescription": "支持英文与简体中文的双语任务目录，包含完整仓库来源、唯一 ID、对称 hreflang 与诚实状态标注。"
+      },
+      "privacy": {
+        "summary": "本静态目录无账号、无 Cookie、无广告、无第三方追踪器，外链直达原仓库。"
+      },
+      "directory": {
+        "heroEyebrow": "双语任务目录",
+        "heroTitle": "按你想完成的任务查找可复用工作流",
+        "heroDescription": "对比结构化元数据、唯一 ID、许可信号与真实测试状态，切换语言保持当前路径。",
+        "searchPlaceholder": "搜索任务、技能名或仓库...",
+        "sourceLabel": "原始来源",
+        "sampleNotice": "仅索引元数据，未在站内执行；未实测条目保持如实标注。"
+      }
+    }
+  },
+  "theme": {
+    "preset": "design-md",
+    "designSlug": "designbookmark",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | BenchCraft",
+    "defaultDescription": "Bilingual task directory verifying literal-folder static multi-locale routing, symmetric hreflang, and production GEO gates.",
+    "twitterCard": "summary_large_image",
+    "aiCrawlers": "allow",
+    "indexNow": {
+      "enabled": true
+    }
+  },
+  "privacy": {
+    "summary": "This static directory runs without accounts, cookies, ads, or third-party trackers.",
+    "dataStaysLocal": true,
+    "analyticsNote": "Third-party analytics are disabled by default. Search filtering stays inside your browser."
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "directory": {
+    "heroEyebrow": "Bilingual task directory",
+    "heroTitle": "Inspect reusable workflows before you adopt them",
+    "heroDescription": "Compare metadata entries side by side with unique IDs, honest status tags, and direct attribution.",
+    "searchPlaceholder": "Filter workflows by task, category, or ID...",
+    "sourceLabel": "Source link",
+    "sampleNotice": "Catalogued from metadata only. Verify every entry before production use."
+  }
+}

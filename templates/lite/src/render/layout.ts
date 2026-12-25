@@ -1,9 +1,13 @@
+import { getLocaleLabel, localePath } from '../lib/i18n.ts'
+import { getLiteMessages } from '../lib/messages.ts'
 import { escapeHtml, renderHeadHtml } from '../lib/seo.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
 
 export interface LayoutOptions {
   site: SiteConfig
   mode: 'preview' | 'live'
+  locale: string
+  basePath: string
   title: string
   description: string
   canonicalPath?: string
@@ -17,11 +21,16 @@ export interface LayoutOptions {
 }
 
 export function renderLayout(options: LayoutOptions): string {
-  const { site, mode, activeNav, cssHref, scriptSrc, rssPath } = options
+  const { site, mode, locale, basePath, activeNav, cssHref, scriptSrc, rssPath } = options
+  const msg = getLiteMessages(locale)
+  const defaultLocale = site.site.defaultLocale
+  const localized = (path: string) => localePath(path, locale, defaultLocale)
   const head = renderHeadHtml({
     site,
     title: options.title,
     description: options.description,
+    locale,
+    basePath,
     canonicalPath: options.canonicalPath,
     forceNoIndex: options.forceNoIndex,
     mode,
@@ -30,7 +39,7 @@ export function renderLayout(options: LayoutOptions): string {
   })
 
   const navItem = (href: string, label: string, key: LayoutOptions['activeNav']) =>
-    `<a class="nav-link" href="${href}"${activeNav === key ? ' aria-current="page"' : ''}>${escapeHtml(label)}</a>`
+    `<a class="nav-link" href="${escapeHtml(localized(href))}"${activeNav === key ? ' aria-current="page"' : ''}>${escapeHtml(label)}</a>`
 
   const submitUrl = site.directory?.submitUrl
   const submitLabel = site.directory?.submitLabel ?? 'Submit resource'
@@ -42,11 +51,22 @@ export function renderLayout(options: LayoutOptions): string {
     ? `\n          <a href="${escapeHtml(submitUrl)}"${submitExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>${escapeHtml(submitLabel)}${submitExternal ? ' ↗' : ''}</a>`
     : ''
 
+  const localeSwitcher =
+    site.site.supportedLocales.length > 1
+      ? `\n        <nav class="locale-switcher" aria-label="${escapeHtml(msg['nav.language'])}">\n          ${site.site.supportedLocales
+          .map((loc) => {
+            const href = localePath(basePath, loc, defaultLocale)
+            const active = loc === locale
+            return `<a class="locale-pill" href="${escapeHtml(href)}" hreflang="${escapeHtml(loc)}" lang="${escapeHtml(loc)}"${active ? ' aria-current="page"' : ''}>${escapeHtml(getLocaleLabel(loc))}</a>`
+          })
+          .join('\n          ')}\n        </nav>`
+      : ''
+
   const styleAttr = `--brand-accent:${escapeHtml(site.brand.accentColor)}`
   const scriptTag = scriptSrc ? `\n    <script type="module" src="${escapeHtml(scriptSrc)}"></script>` : ''
 
   return `<!doctype html>
-<html lang="${escapeHtml(site.site.defaultLocale)}" data-preset="${escapeHtml(site.theme.preset)}" data-theme="${escapeHtml(site.theme.mode)}" data-env="${mode}" style="${styleAttr}">
+<html lang="${escapeHtml(locale)}" data-locale="${escapeHtml(locale)}" data-preset="${escapeHtml(site.theme.preset)}" data-theme="${escapeHtml(site.theme.mode)}" data-env="${mode}" style="${styleAttr}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -54,18 +74,20 @@ export function renderLayout(options: LayoutOptions): string {
     <link rel="stylesheet" href="${escapeHtml(cssHref)}" />${scriptTag}
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to main content</a>
+    <a class="skip-link" href="#main">${escapeHtml(msg['nav.skip'])}</a>
     <header class="site-header">
       <div class="shell header-inner">
-        <a class="brand-link" href="/">
+        <a class="brand-link" href="${escapeHtml(localized('/'))}">
           <span class="brand-mark" aria-hidden="true">${escapeHtml(site.brand.shortName)}</span>
           <span>${escapeHtml(site.brand.name)}</span>
         </a>
-        <nav class="header-nav" aria-label="Primary">
-          ${navItem('/', 'Directory', 'directory')}
-          ${navItem('/about/', 'Method', 'about')}
-          ${navItem('/privacy/', 'Privacy', 'privacy')}${submitNavLink}
-        </nav>
+        <div class="header-right">
+          <nav class="header-nav" aria-label="${escapeHtml(msg['nav.primary'])}">
+            ${navItem('/', msg['nav.directory'], 'directory')}
+            ${navItem('/about/', msg['nav.method'], 'about')}
+            ${navItem('/privacy/', msg['nav.privacy'], 'privacy')}${submitNavLink}
+          </nav>${localeSwitcher}
+        </div>
       </div>
     </header>
     <main id="main" class="shell page-main">
@@ -77,10 +99,10 @@ ${options.bodyHtml}
           <strong>${escapeHtml(site.brand.name)}</strong> · ${escapeHtml(site.brand.tagline)}
         </div>
         <div class="footer-links">
-          <a href="/">Directory</a>
-          <a href="/about/">Method &amp; Status</a>
-          <a href="/privacy/">Privacy</a>
-          <a href="/rss.xml">RSS</a>${submitFooterLink}
+          <a href="${escapeHtml(localized('/'))}">${escapeHtml(msg['nav.directory'])}</a>
+          <a href="${escapeHtml(localized('/about/'))}">${escapeHtml(msg['about.title'])}</a>
+          <a href="${escapeHtml(localized('/privacy/'))}">${escapeHtml(msg['nav.privacy'])}</a>
+          <a href="${escapeHtml(localized('/rss.xml'))}">${escapeHtml(msg['nav.rss'])}</a>${submitFooterLink}
         </div>
       </div>
     </footer>

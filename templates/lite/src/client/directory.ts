@@ -18,6 +18,7 @@ const cards = [...document.querySelectorAll<HTMLElement>('[data-skill-card]')]
 const pills = [...document.querySelectorAll<HTMLAnchorElement>('[data-category-pill]')]
 
 const total = cards.length
+const homeBasePath = form?.dataset.homePath ?? '/'
 let kbdTimer: number | null = null
 
 function prefersReducedMotion(): boolean {
@@ -73,7 +74,7 @@ function writeStateToUrl(q: string, category: string, replace = false): void {
   if (q.trim()) params.set('q', q.trim())
   if (category) params.set('category', category)
   const query = params.toString()
-  const nextUrl = query ? `/?${query}` : '/'
+  const nextUrl = query ? `${homeBasePath}?${query}` : homeBasePath
   if (nextUrl === `${window.location.pathname}${window.location.search}`) return
   if (replace) window.history.replaceState({ q, category }, '', nextUrl)
   else window.history.pushState({ q, category }, '', nextUrl)
@@ -127,9 +128,14 @@ function applyFilter(q: string, category: string, scrollPill = false): number {
   if (emptyState) emptyState.hidden = visible > 0
   if (resultCount) {
     const categoryLabel = getCategoryDisplayName(category)
-    resultCount.textContent = hasFilters
-      ? `Showing ${visible} of ${total} entries${categoryLabel ? ` in ${categoryLabel}` : ''}`
-      : `Showing ${total} of ${total} entries`
+    const allTpl = resultCount.dataset.showingTemplate ?? 'Showing {visible} of {total} entries'
+    const filteredTpl =
+      resultCount.dataset.showingFilteredTemplate ??
+      'Showing {visible} of {total} entries in {category}'
+    resultCount.textContent = (hasFilters && categoryLabel ? filteredTpl : allTpl)
+      .replaceAll('{visible}', String(visible))
+      .replaceAll('{total}', String(total))
+      .replaceAll('{category}', categoryLabel)
   }
   return visible
 }

@@ -56,10 +56,70 @@
   letter-spacing: -0.03em;
 }
 
+.header-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
 .header-nav {
   display: flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+.locale-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-left: 0.45rem;
+  border-left: 1px solid var(--border);
+}
+
+.locale-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding-inline: 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.locale-pill:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+
+.locale-pill[aria-current="page"] {
+  color: var(--foreground);
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+}
+
+@media (max-width: 720px) {
+  .header-inner {
+    flex-wrap: wrap;
+    padding-block: 0.4rem;
+  }
+  .header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .locale-switcher {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .locale-pill {
+    min-height: 44px;
+    padding-inline: 0.65rem;
+  }
 }
 
 .nav-link {

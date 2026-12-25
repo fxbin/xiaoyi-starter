@@ -20,10 +20,12 @@ pnpm deploy:check:live
 - 预览构建额外写入 `<meta name="robots" content="noindex, nofollow">`、`robots.txt: Disallow: /` 及 `_headers` 中的 `X-Robots-Tag: noindex, nofollow`。
 - 正式构建只在 `site.config.json` 满足 `environment: "production"`、`noindex: false`、`allowIndexingInProduction: true`、`site.url` 为真实 `https://` 域名且 `ogImage` 非 `.svg` 时放行，同时校验：
   - 全站 `0` 孤立页（BFS 从 `/` 可达，深度 `> 3` 告警）
-  - `<title>` 与 `<meta name="description">` 全站唯一
+  - `<title>` 与 `<meta name="description">` 按语言分桶全站唯一
+  - 多语言站（`supportedLocales.length > 1`）各语言落地页 `<html lang>`、全页双向对称 `hreflang` + `x-default` 以及 `sitemap.xml` 的 `xhtml:link`；单语言站禁止输出无效 `hreflang`
   - `index.html` 含有效 `WebSite` + `Organization` JSON-LD 实体
   - 静态 HTML 无脚本正文 ≥ 120 字符、`<img>` 带 `alt`、标题层级检查
   - `robots.txt` 与 `seo.aiCrawlers`（默认 `allow`）一致，且不屏蔽 IndexNow `<key>.txt`
+- **多语言静态路由说明**：默认语言保留根路径（`/`），次语言输出物理目录（如 `/zh-CN/`、`/ja/`）；根级基础设施文件（`/<32-hex>.txt`、`robots.txt`、`sitemap.xml`、`llms.txt`、`og-card.png`、`404.html`）始终保持在站点根目录不加语言前缀。
 - 修改品牌名、短徽标、简介或主色后，运行 `pnpm brand:assets` 离线重生成 `og-card.png`（1200×630）与 `apple-touch-icon.png`（180×180）。
 - 遇到旧路径迁址或 AI 幻觉链接导致 404 时，可在 `public/_redirects` 添加 Cloudflare 301 重定向规则（例如 `/old-path /new-path 301`）。
 

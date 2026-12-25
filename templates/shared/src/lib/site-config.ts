@@ -29,6 +29,19 @@ export interface SiteFeatures {
   thirdPartyAnalytics: boolean
 }
 
+export interface LocalizedSiteOverrides {
+  brand?: {
+    tagline?: string
+  }
+  seo?: {
+    titleTemplate?: string
+    defaultDescription?: string
+  }
+  privacy?: Partial<SiteConfig['privacy']>
+  directory?: Partial<NonNullable<SiteConfig['directory']>>
+  tool?: Partial<NonNullable<SiteConfig['tool']>>
+}
+
 export interface SiteConfig {
   template: 'lite' | 'tool'
   environment: SiteEnvironment
@@ -47,6 +60,7 @@ export interface SiteConfig {
     defaultLocale: string
     supportedLocales: string[]
   }
+  locales?: Record<string, LocalizedSiteOverrides>
   theme: {
     preset: ThemePreset
     designSlug?: string

@@ -32,7 +32,7 @@ if (copyIdBtn) {
       await navigator.clipboard.writeText(value)
       copyIdBtn.setAttribute('data-copied', 'true')
       if (copyIdStatus) {
-        copyIdStatus.textContent = 'Unique ID copied to clipboard.'
+        copyIdStatus.textContent = copyIdBtn.dataset.copiedMsg ?? 'Unique ID copied to clipboard.'
         copyIdStatus.removeAttribute('data-tone')
       }
       if (copyResetTimer !== null) window.clearTimeout(copyResetTimer)
@@ -43,7 +43,8 @@ if (copyIdBtn) {
     } catch {
       copyIdBtn.setAttribute('data-copied', 'false')
       if (copyIdStatus) {
-        copyIdStatus.textContent = 'Copy failed — select and copy the ID manually.'
+        copyIdStatus.textContent =
+          copyIdBtn.dataset.copyFailedMsg ?? 'Copy failed — select and copy the ID manually.'
         copyIdStatus.setAttribute('data-tone', 'error')
       }
     }
@@ -96,12 +97,16 @@ document.addEventListener('click', (event) => {
   try {
     if (document.referrer) {
       const ref = new URL(document.referrer)
-      if (ref.origin === window.location.origin && (ref.pathname === '/' || ref.pathname.startsWith('/?'))) {
+      const homePath = backLink.dataset.homePath ?? '/'
+      if (
+        ref.origin === window.location.origin &&
+        (ref.pathname === homePath || ref.pathname.startsWith(`${homePath}?`))
+      ) {
         event.preventDefault()
         window.history.back()
       }
     }
   } catch {
-    // Fall back to default href="/"
+    // Fall back to default href
   }
 })

@@ -9,6 +9,7 @@
  * - Emit global security headers in both preview and live modes
  */
 
+import { buildLocaleAlternates, localePath } from './i18n.ts'
 import { isPlaceholderDomain, type SiteConfig } from './site-config.ts'
 
 export interface RobotsFlags {
@@ -58,6 +59,8 @@ export interface HeadMetaInput {
   site: SiteConfig
   title: string
   description: string
+  locale?: string
+  basePath?: string
   canonicalPath?: string
   ogType?: 'website' | 'article'
   ogImageAlt?: string
@@ -152,13 +155,22 @@ function toRfc2822Date(raw?: string): string {
 
 export function renderHeadHtml(input: HeadMetaInput): string {
   const { site, description, mode, ogType = 'website', forceNoIndex = false, jsonLd, rssPath } = input
+  const activeLocale = input.locale ?? site.site.defaultLocale
   const title = formatTitle(site, input.title)
   const origin = normalizeOrigin(site.site.url)
   const noindex = shouldNoIndex(site, mode, forceNoIndex)
-  const canonicalPath = input.canonicalPath?.startsWith('/')
-    ? input.canonicalPath
-    : input.canonicalPath
-      ? `/${input.canonicalPath}`
+  const basePath = input.basePath
+    ? input.basePath.startsWith('/')
+      ? input.basePath
+      : `/${input.basePath}`
+    : undefined
+  const rawCanonical =
+    input.canonicalPath ??
+    (basePath ? localePath(basePath, activeLocale, site.site.defaultLocale) : undefined)
+  const canonicalPath = rawCanonical?.startsWith('/')
+    ? rawCanonical
+    : rawCanonical
+      ? `/${rawCanonical}`
       : undefined
   const canonicalUrl = !noindex && origin && canonicalPath ? `${origin}${canonicalPath}` : undefined
   const imagePath = site.seo.ogImage || '/og-card.png'
@@ -179,7 +191,13 @@ export function renderHeadHtml(input: HeadMetaInput): string {
     `<meta property="og:site_name" content="${escapeHtml(site.brand.name)}" />`,
     `<meta property="og:title" content="${escapeHtml(title)}" />`,
     `<meta property="og:description" content="${escapeHtml(description.trim())}" />`,
-    `<meta property="og:locale" content="${escapeHtml(site.site.defaultLocale.replace('-', '_'))}" />`,
+    `<meta property="og:locale" content="${escapeHtml(activeLocale.replace('-', '_'))}" />`,
+    ...site.site.supportedLocales
+      .filter((loc) => loc !== activeLocale)
+      .map(
+        (loc) =>
+          `<meta property="og:locale:alternate" content="${escapeHtml(loc.replace('-', '_'))}" />`,
+      ),
     `<meta name="twitter:card" content="${site.seo.twitterCard}" />`,
     `<meta name="twitter:title" content="${escapeHtml(title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(description.trim())}" />`,
@@ -210,15 +228,19 @@ export function renderHeadHtml(input: HeadMetaInput): string {
     lines.push(`<meta name="twitter:image:alt" content="${escapeHtml(ogImageAlt)}" />`)
   }
 
-  // Only emit hreflang alternates when the site genuinely configures >1 locale.
-  if (site.site.supportedLocales.length > 1 && canonicalUrl && origin && canonicalPath) {
-    for (const locale of site.site.supportedLocales) {
-      const prefix = locale === site.site.defaultLocale ? '' : `/${locale}`
+  // Only emit symmetric hreflang alternates when the site genuinely configures >1 locale.
+  if (site.site.supportedLocales.length > 1 && canonicalUrl && origin && (basePath || canonicalPath)) {
+    const alternates = buildLocaleAlternates(
+      origin,
+      basePath ?? canonicalPath ?? '/',
+      site.site.supportedLocales,
+      site.site.defaultLocale,
+    )
+    for (const alt of alternates) {
       lines.push(
-        `<link rel="alternate" hreflang="${escapeHtml(locale)}" href="${escapeHtml(`${origin}${prefix}${canonicalPath}`)}" />`,
+        `<link rel="alternate" hreflang="${escapeHtml(alt.hreflang)}" href="${escapeHtml(alt.href)}" />`,
       )
     }
-    lines.push(`<link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}" />`)
   }
 
   const blocks = !jsonLd ? [] : Array.isArray(jsonLd) ? jsonLd : [jsonLd]
@@ -301,10 +323,15 @@ export function renderSitemapXml(site: SiteConfig, entries: SitemapEntry[], mode
 export function renderRssXml(input: {
   site: SiteConfig
   items: ReadonlyArray<RssFeedItem>
+  locale?: string
+  feedPath?: string
   lastBuildDate?: string
 }): string {
   const origin = normalizeOrigin(input.site.site.url) ?? 'https://placeholder.invalid'
-  const feedUrl = `${origin}/rss.xml`
+  const activeLocale = input.locale ?? input.site.site.defaultLocale
+  const feedPath = input.feedPath ?? localePath('/rss.xml', activeLocale, input.site.site.defaultLocale)
+  const homePath = localePath('/', activeLocale, input.site.site.defaultLocale)
+  const feedUrl = `${origin}${feedPath}`
   const buildDate = toRfc2822Date(input.lastBuildDate)
   const itemRows = input.items.map((item) => {
     const path = item.path.startsWith('/') ? item.path : `/${item.path}`
@@ -328,9 +355,9 @@ export function renderRssXml(input: {
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
     `    <title>${escapeXml(input.site.brand.name)}</title>`,
-    `    <link>${escapeXml(origin)}/</link>`,
+    `    <link>${escapeXml(origin)}${escapeXml(homePath)}</link>`,
     `    <description>${escapeXml(input.site.seo.defaultDescription)}</description>`,
-    `    <language>${escapeXml(input.site.site.defaultLocale)}</language>`,
+    `    <language>${escapeXml(activeLocale)}</language>`,
     `    <lastBuildDate>${escapeXml(buildDate)}</lastBuildDate>`,
     `    <atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml" />`,
     ...itemRows,

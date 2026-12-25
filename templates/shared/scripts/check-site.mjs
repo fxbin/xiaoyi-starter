@@ -396,11 +396,21 @@ const seenTitles = new Map()
 const seenDescriptions = new Map()
 const routeGraph = new Map()
 const allNon404Routes = new Set()
+const hreflangByRoute = new Map()
+const langByRoute = new Map()
+const supportedLocales = Array.isArray(site.site?.supportedLocales) && site.site.supportedLocales.length > 0
+  ? site.site.supportedLocales
+  : [site.site?.defaultLocale ?? 'en']
+const defaultLocale = site.site?.defaultLocale ?? 'en'
+const isMultiLocale = supportedLocales.length > 1
 
 for (const file of htmlFiles) {
   const rel = relative(outDir, file)
   const route = normalizeRouteFromRel(rel)
   const html = readFileSync(file, 'utf8')
+  const langMatch = html.match(/<html\b[^>]*\blang="([^"]+)"/i)
+  const pageLang = langMatch ? langMatch[1] : defaultLocale
+  langByRoute.set(route, pageLang)
 
   const h1Count = (html.match(/<h1(?:\s|>)/gi) ?? []).length
   if (h1Count !== 1) {
@@ -425,10 +435,11 @@ for (const file of htmlFiles) {
     allNon404Routes.add(route)
     if (titleMatch) {
       const normalizedTitle = decodeBasicEntities(titleMatch[1]).trim()
-      if (seenTitles.has(normalizedTitle)) {
-        errors.push(`${rel}: duplicate <title> "${normalizedTitle}" (already used on ${seenTitles.get(normalizedTitle)}).`)
+      const titleKey = `${pageLang.toLowerCase()}::${normalizedTitle}`
+      if (seenTitles.has(titleKey)) {
+        errors.push(`${rel}: duplicate <title> "${normalizedTitle}" within locale "${pageLang}" (already used on ${seenTitles.get(titleKey)}).`)
       } else {
-        seenTitles.set(normalizedTitle, rel)
+        seenTitles.set(titleKey, rel)
       }
       if (normalizedTitle.length < 10 || normalizedTitle.length > 70) {
         warnings.push(`${rel}: <title> length is ${normalizedTitle.length} chars (recommended 10–70).`)
@@ -436,10 +447,11 @@ for (const file of htmlFiles) {
     }
     if (descMatch) {
       const normalizedDesc = decodeBasicEntities(descMatch[1]).trim()
-      if (seenDescriptions.has(normalizedDesc)) {
-        errors.push(`${rel}: duplicate <meta name="description"> (already used on ${seenDescriptions.get(normalizedDesc)}).`)
+      const descKey = `${pageLang.toLowerCase()}::${normalizedDesc}`
+      if (seenDescriptions.has(descKey)) {
+        errors.push(`${rel}: duplicate <meta name="description"> within locale "${pageLang}" (already used on ${seenDescriptions.get(descKey)}).`)
       } else {
-        seenDescriptions.set(normalizedDesc, rel)
+        seenDescriptions.set(descKey, rel)
       }
       if (normalizedDesc.length < 40 || normalizedDesc.length > 170) {
         warnings.push(`${rel}: <meta name="description"> length is ${normalizedDesc.length} chars (recommended 40–170).`)
@@ -554,13 +566,63 @@ for (const file of htmlFiles) {
   }
   routeGraph.set(route, edges)
 
-  // Guard against same-origin hreflang links pointing to missing static routes
-  for (const hreflangMatch of html.matchAll(/<link\s+[^>]*hreflang="[^"]+"[^>]*href="([^"]+)"/gi)) {
-    const href = hreflangMatch[1]
+  // Guard against same-origin hreflang links pointing to missing static routes & collect map for bidirectionality check
+  const routeAlternates = new Map()
+  for (const hreflangMatch of html.matchAll(/<link\s+[^>]*hreflang="([^"]+)"[^>]*href="([^"]+)"/gi)) {
+    const langCode = hreflangMatch[1]
+    const href = hreflangMatch[2]
     if (siteOrigin && href.startsWith(siteOrigin)) {
       const targetPath = href.slice(siteOrigin.length) || '/'
       if (!internalTargetExists(targetPath)) {
-        errors.push(`${rel}: hreflang points to missing route "${targetPath}".`)
+        errors.push(`${rel}: hreflang "${langCode}" points to missing route "${targetPath}".`)
+      }
+      routeAlternates.set(langCode, targetPath)
+    }
+  }
+  if (rel !== '404.html' && routeAlternates.size > 0) {
+    hreflangByRoute.set(route, routeAlternates)
+  }
+}
+
+// Multi-locale landing parity & symmetric bidirectional hreflang verification
+if (isMultiLocale) {
+  for (const loc of supportedLocales) {
+    const expectedRoute = loc === defaultLocale ? '/' : `/${loc}/`
+    if (!allNon404Routes.has(expectedRoute)) {
+      errors.push(`Multi-locale site missing landing page for locale "${loc}" at "${expectedRoute}".`)
+    } else if ((langByRoute.get(expectedRoute) ?? '').toLowerCase() !== loc.toLowerCase()) {
+      errors.push(`Locale landing "${expectedRoute}" has <html lang="${langByRoute.get(expectedRoute) ?? ''}">, expected "${loc}".`)
+    }
+  }
+  if (mode === 'live') {
+    if (existsSync(sitemapPath)) {
+      const sitemapXml = readFileSync(sitemapPath, 'utf8')
+      if (!/xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/i.test(sitemapXml) || !/<xhtml:link\s+rel="alternate"\s+hreflang=/i.test(sitemapXml)) {
+        errors.push('Live multi-locale sitemap.xml must declare xmlns:xhtml and emit <xhtml:link rel="alternate" hreflang=...> entries.')
+      }
+    }
+    for (const route of allNon404Routes) {
+      const alts = hreflangByRoute.get(route)
+      if (!alts) {
+        errors.push(`Live multi-locale route "${route}" is missing hreflang alternate links.`)
+        continue
+      }
+      for (const expectedLang of [...supportedLocales, 'x-default']) {
+        if (!alts.has(expectedLang)) {
+          errors.push(`Live multi-locale route "${route}" is missing hreflang="${expectedLang}".`)
+        }
+      }
+      for (const [altLang, targetRoute] of alts.entries()) {
+        if (altLang === 'x-default') continue
+        const targetAlts = hreflangByRoute.get(targetRoute)
+        if (!targetAlts) {
+          errors.push(`Symmetric hreflang broken: "${route}" links (${altLang}) to "${targetRoute}", which lacks hreflang backlinks.`)
+          continue
+        }
+        const sourceLang = langByRoute.get(route)
+        if (sourceLang && targetAlts.get(sourceLang) !== route) {
+          errors.push(`Symmetric hreflang broken: "${targetRoute}" does not link hreflang="${sourceLang}" back to "${route}".`)
+        }
       }
     }
   }

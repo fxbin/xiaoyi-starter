@@ -199,6 +199,7 @@ export async function planOrCreateSite({
   dataPath = null,
   sampleOnly = false,
   designSlug = null,
+  localesOverride = null,
   withPayments = null,
 }) {
   if (!configPath) throw new Error('Missing required flag: --config <path>')
@@ -232,7 +233,7 @@ export async function planOrCreateSite({
 
   const rawConfig = JSON.parse(await readFile(resolvedConfigPath, 'utf8'))
   const { template: resolvedTemplate, packageSlug, siteConfig, localDataPath } =
-    validateAndNormalizeConfig(rawConfig, template, { withPayments })
+    validateAndNormalizeConfig(rawConfig, template, { withPayments, localesOverride })
 
   const templateDir = join(ROOT_DIR, 'templates', resolvedTemplate)
   const templatePkgPath = join(templateDir, 'template.package.json')

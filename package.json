@@ -1,7 +1,7 @@
 {
   "name": "xiaoyi-starter",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Self-owned website starter generator derived from A7s Builder v1.8.0 (Lite directory & Tool browser utility templates).",
   "license": "MIT",
   "type": "module",
