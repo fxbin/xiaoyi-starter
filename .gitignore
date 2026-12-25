@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-live/
+.cloudflare/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+*.secrets.json
+.DS_Store
+test-results/
+playwright-report/
+tmp/

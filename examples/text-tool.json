@@ -1,0 +1,50 @@
+{
+  "template": "tool",
+  "slug": "listtidy",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "ListTidy",
+    "shortName": "LT",
+    "tagline": "Trim spaces, drop blank lines, and deduplicate UTF-8 text lists locally in your browser without uploading a single byte.",
+    "accentColor": "#0f766e",
+    "contactEmail": "hello@listtidy.example"
+  },
+  "site": {
+    "url": "https://listtidy.example",
+    "defaultLocale": "en",
+    "supportedLocales": ["en"]
+  },
+  "theme": {
+    "preset": "slate",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | ListTidy",
+    "defaultDescription": "Clean messy text lists in your browser: trim leading and trailing spaces, remove blank lines, deduplicate in order, inspect the diff, and export UTF-8 .txt.",
+    "twitterCard": "summary_large_image",
+    "indexNow": {
+      "enabled": false
+    }
+  },
+  "privacy": {
+    "summary": "All text cleaning runs in your browser memory. Input text is never uploaded, stored on a server, logged, or sent to any analytics endpoint.",
+    "dataStaysLocal": true,
+    "analyticsNote": "Third-party analytics are disabled by default. Local test events record only line counts and toggle flags—never your text."
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "tool": {
+    "heroEyebrow": "Browser list cleaner",
+    "heroTitle": "Clean and deduplicate text lists",
+    "heroDescription": "Paste one item per line to trim spaces, drop blank rows, keep first occurrences, inspect every change, and export clean UTF-8 text.",
+    "privacyBadge": "Local only · Zero uploads or input logging",
+    "downloadFilename": "listtidy-cleaned-list.txt"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "template": "lite",
+  "slug": "benchcraft-dir",
+  "environment": "production",
+  "noindex": false,
+  "allowIndexingInProduction": true,
+  "brand": {
+    "name": "BenchCraft",
+    "shortName": "BC",
+    "tagline": "Task-oriented catalog with explicit metadata provenance and honest verification labels.",
+    "accentColor": "#b85635",
+    "contactEmail": "team@benchcraft.tools"
+  },
+  "site": {
+    "url": "https://benchcraft.tools",
+    "defaultLocale": "en",
+    "supportedLocales": ["en"]
+  },
+  "theme": {
+    "preset": "claude",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | BenchCraft",
+    "defaultDescription": "Independent task directory built from XiaoYi Starter to verify clean rebranding and production SEO gates.",
+    "twitterCard": "summary_large_image",
+    "indexNow": {
+      "enabled": true
+    }
+  },
+  "privacy": {
+    "summary": "This static directory runs without accounts, cookies, ads, or third-party trackers.",
+    "dataStaysLocal": true,
+    "analyticsNote": "Third-party analytics are disabled by default. Search filtering stays inside your browser."
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "directory": {
+    "heroEyebrow": "BenchCraft catalog",
+    "heroTitle": "Inspect reusable workflows before you adopt them",
+    "heroDescription": "Compare metadata entries side by side with unique IDs, honest status tags, and direct attribution.",
+    "searchPlaceholder": "Filter workflows by task, category, or ID...",
+    "sourceLabel": "Source link",
+    "sampleNotice": "Catalogued from metadata only. Verify every entry before production use."
+  }
+}

@@ -1,0 +1,326 @@
+import { lstat, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
+import { dirname, isAbsolute, join, posix, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  REQUIRED_SITE_SCRIPTS,
+  STARTER_NAME,
+  STARTER_VERSION,
+  UPSTREAM_A7S,
+} from './constants.mjs'
+import { validateAndNormalizeConfig } from './config-schema.mjs'
+import { renderFaviconSvg, renderOgCardSvg } from './favicon.mjs'
+import { loadDirectoryDataset } from './skills-loader.mjs'
+
+const ROOT_DIR = fileURLToPath(new URL('../../', import.meta.url))
+const SHARED_DIR = join(ROOT_DIR, 'templates', 'shared')
+
+async function statIfExists(path) {
+  try {
+    return await lstat(path)
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null
+    throw error
+  }
+}
+
+function isInsideDir(candidate, parent) {
+  const rel = relative(parent, candidate)
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+}
+
+async function listTemplateFiles(dir, prefix = '') {
+  const entries = await readdir(dir, { withFileTypes: true })
+  const results = []
+  for (const entry of entries) {
+    if (
+      entry.name === 'node_modules' ||
+      entry.name === 'dist' ||
+      entry.name === 'dist-live' ||
+      entry.name === '.DS_Store' ||
+      entry.name === '.git' ||
+      entry.name.startsWith('.env') ||
+      entry.name.startsWith('.dev.vars') ||
+      entry.name.endsWith('.secrets.json')
+    ) {
+      continue
+    }
+    const rel = prefix ? posix.join(prefix, entry.name) : entry.name
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      results.push(...(await listTemplateFiles(full, rel)))
+    } else if (entry.isFile()) {
+      results.push({ rel, full })
+    }
+  }
+  return results.sort((a, b) => a.rel.localeCompare(b.rel))
+}
+
+function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
+  const isLite = siteConfig.template === 'lite'
+  const lines = [
+    `# ${siteConfig.brand.name}`,
+    '',
+    siteConfig.brand.tagline,
+    '',
+    '> 由 `xiaoyi-starter`（基于 A7s Builder v1.8.0 深度裁剪）生成的独立网站工程。可脱离母工程单独安装、构建、测试与上线。',
+    '',
+    '## 快速运行',
+    '',
+    '```sh',
+    'pnpm install',
+    'pnpm dev              # 本地开发预览',
+    'pnpm lint             # Biome 静态检查',
+    'pnpm typecheck        # TypeScript 类型检查',
+    'pnpm test             # 自动化测试',
+    'pnpm build            # 预览构建（dist/，默认 noindex）',
+    'pnpm deploy:check     # 发布前检查（preview 模式）',
+    'pnpm preview          # 本地静态预览（默认 http://127.0.0.1:4173/）',
+    '```',
+    '',
+    '## 修改品牌与业务的位置',
+    '',
+    '- 品牌名、域名、主题、SEO、隐私说明、功能开关：`site.config.json`',
+    '- 品牌图标与分享图：`public/favicon.svg`、`public/og-card.svg`',
+    '- 样式令牌与主题色：`src/styles/tokens.css`',
+  ]
+
+  if (isLite) {
+    lines.push(
+      '- 目录数据与分类：`src/data/items.json`（字段规范见 `docs/data-schema.md`）',
+      '- 页面结构与渲染：`src/render/pages.ts`、`src/render/layout.ts`',
+      `- 当前数据来源：${datasetMeta.originLabel}`,
+    )
+  } else {
+    lines.push(
+      '- 文本整理核心逻辑：`src/lib/text-cleaner.ts`',
+      '- 工具交互界面：`src/components/TextCleanerApp.tsx`',
+      '- 静态首屏与隐私/404 页：`src/render/static-pages.ts`',
+    )
+  }
+
+  lines.push(
+    '',
+    '## 正式构建、部署与 IndexNow',
+    '',
+    '详见 [docs/deployment.md](docs/deployment.md)。正式构建（`pnpm build:live`）会自动拒绝占位域名、`noindex: true` 和未清理的示例占位词。',
+    '',
+    '## 版本来源与升级',
+    '',
+    `- 包名：\`${packageSlug}\``,
+    `- 生成器：\`${STARTER_NAME}@${STARTER_VERSION}\``,
+    `- 上游基线：A7s Builder \`${UPSTREAM_A7S.tag}\`（\`${UPSTREAM_A7S.commit}\`，\`${UPSTREAM_A7S.mode}\`）`,
+    '- 深度裁剪站点升级原则：查看 `starter.json` 记录的 commit，按需手动比对合并单个共享文件（如 `src/lib/seo.ts`、`src/styles/tokens.css`、`scripts/check-site.mjs`）。',
+    '',
+  )
+
+  return lines.join('\n')
+}
+
+function renderSiteAgentsMd({ siteConfig }) {
+  return `# AGENTS.md — ${siteConfig.brand.name}
+
+本项目是独立的 **${siteConfig.template === 'lite' ? 'Lite 内容/目录站' : 'Tool 浏览器工具站'}**，由 \`xiaoyi-starter\` 基于 A7s Builder v1.8.0（\`${UPSTREAM_A7S.commit}\`）深度裁剪生成。
+
+- 集中配置：\`site.config.json\`（修改品牌、域名、主题、SEO、开关优先改这里）。
+- 预览与生产隔离：\`pnpm build\` 输出 \`dist/\`（强制 \`noindex\`）；\`pnpm build:live\` 输出 \`dist-live/\` 并拒绝占位域名。
+- 隐私底线：登录、支付、AI、广告、第三方统计默认关闭；用户文本不上传、不写日志、不进统计事件。
+- 验证门禁：改动后执行 \`pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm deploy:check\`。
+- 云端操作边界：未经授权不得部署、绑域名、连接真实支付或提交 IndexNow。
+`
+}
+
+function renderSitePackageJson({ packageSlug, template, templatePkg }) {
+  return JSON.stringify(
+    {
+      name: packageSlug,
+      private: true,
+      version: '0.1.0',
+      license: 'MIT',
+      type: 'module',
+      engines: {
+        node: '>=24.0.0',
+      },
+      scripts: {
+        ...templatePkg.scripts,
+        ...REQUIRED_SITE_SCRIPTS,
+      },
+      ...(templatePkg.dependencies ? { dependencies: templatePkg.dependencies } : {}),
+      devDependencies: templatePkg.devDependencies,
+      metadata: {
+        template,
+        generatedBy: `${STARTER_NAME}@${STARTER_VERSION}`,
+      },
+    },
+    null,
+    2,
+  ) + '\n'
+}
+
+export async function planOrCreateSite({
+  template,
+  configPath,
+  targetPath,
+  plan = false,
+  dataPath = null,
+  sampleOnly = false,
+}) {
+  if (!configPath) throw new Error('Missing required flag: --config <path>')
+  if (!targetPath) throw new Error('Missing required flag: --target <path>')
+
+  const resolvedConfigPath = resolve(configPath)
+  const resolvedTarget = resolve(targetPath)
+  const realRoot = await realpath(ROOT_DIR)
+
+  if (isInsideDir(resolvedTarget, realRoot)) {
+    throw new Error(
+      `Refusing to generate a site inside the starter repository (${resolvedTarget}). Choose an external directory such as ../xiaoyi-starter-verify/my-site.`,
+    )
+  }
+
+  const targetStat = await statIfExists(resolvedTarget)
+  if (targetStat) {
+    if (targetStat.isSymbolicLink()) {
+      throw new Error(`Refusing symbolic link target: ${resolvedTarget}`)
+    }
+    if (!targetStat.isDirectory()) {
+      throw new Error(`Target path exists and is not a directory: ${resolvedTarget}`)
+    }
+    const existingEntries = (await readdir(resolvedTarget)).filter((name) => name !== '.DS_Store')
+    if (existingEntries.length > 0) {
+      throw new Error(
+        `Refusing to write into non-empty target directory: ${resolvedTarget} (${existingEntries.length} existing item${existingEntries.length === 1 ? '' : 's'}). Existing files were preserved untouched.`,
+      )
+    }
+  }
+
+  const rawConfig = JSON.parse(await readFile(resolvedConfigPath, 'utf8'))
+  const { template: resolvedTemplate, packageSlug, siteConfig, localDataPath } =
+    validateAndNormalizeConfig(rawConfig, template)
+
+  const templateDir = join(ROOT_DIR, 'templates', resolvedTemplate)
+  const templatePkgPath = join(templateDir, 'template.package.json')
+  const templatePkg = JSON.parse(await readFile(templatePkgPath, 'utf8'))
+
+  const outputs = new Map()
+
+  // 1. Copy shared template files first
+  for (const file of await listTemplateFiles(SHARED_DIR)) {
+    outputs.set(file.rel, await readFile(file.full))
+  }
+
+  // 2. Overlay template-specific files (skip template.package.json; map template.biome.json -> biome.json)
+  for (const file of await listTemplateFiles(templateDir)) {
+    if (file.rel === 'template.package.json') continue
+    const targetRel = file.rel === 'template.biome.json' ? 'biome.json' : file.rel
+    outputs.set(targetRel, await readFile(file.full))
+  }
+
+  // 3. Load dataset for Lite template
+  let datasetMeta = null
+  if (resolvedTemplate === 'lite') {
+    const dataset = loadDirectoryDataset({
+      explicitDataPath: dataPath ?? localDataPath,
+      sampleOnly,
+    })
+    datasetMeta = {
+      count: dataset.count,
+      isSampleDataset: dataset.isSampleDataset,
+      originLabel: dataset.originLabel,
+      asOf: dataset.asOf,
+    }
+    outputs.set('src/data/items.json', Buffer.from(JSON.stringify(dataset, null, 2) + '\n', 'utf8'))
+  }
+
+  // 4. Generate clean-room metadata, config, brand assets, README, AGENTS, .gitignore
+  const starterMeta = {
+    generator: STARTER_NAME,
+    xiaoyiStarterVersion: STARTER_VERSION,
+    template: resolvedTemplate,
+    name: packageSlug,
+    upstream: UPSTREAM_A7S,
+    createdFromConfigTemplate: resolvedTemplate,
+  }
+
+  outputs.set('starter.json', Buffer.from(JSON.stringify(starterMeta, null, 2) + '\n', 'utf8'))
+  outputs.set('site.config.json', Buffer.from(JSON.stringify(siteConfig, null, 2) + '\n', 'utf8'))
+  outputs.set('package.json', Buffer.from(renderSitePackageJson({ packageSlug, template: resolvedTemplate, templatePkg }), 'utf8'))
+  outputs.set(
+    'public/favicon.svg',
+    Buffer.from(
+      renderFaviconSvg({
+        name: siteConfig.brand.name,
+        shortName: siteConfig.brand.shortName,
+        accentColor: siteConfig.brand.accentColor,
+      }),
+      'utf8',
+    ),
+  )
+  outputs.set(
+    'public/og-card.svg',
+    Buffer.from(
+      renderOgCardSvg({
+        name: siteConfig.brand.name,
+        shortName: siteConfig.brand.shortName,
+        tagline: siteConfig.brand.tagline,
+        accentColor: siteConfig.brand.accentColor,
+        template: resolvedTemplate,
+      }),
+      'utf8',
+    ),
+  )
+  outputs.set('README.md', Buffer.from(renderSiteReadme({ siteConfig, packageSlug, datasetMeta }), 'utf8'))
+  outputs.set('AGENTS.md', Buffer.from(renderSiteAgentsMd({ siteConfig }), 'utf8'))
+  outputs.set(
+    '.gitignore',
+    Buffer.from(
+      'node_modules/\ndist/\ndist-live/\n.cloudflare/\n.dev.vars\n.dev.vars.*\n.env\n.env.*\n*.secrets.json\n.DS_Store\n',
+      'utf8',
+    ),
+  )
+
+  const fileList = [...outputs.keys()].sort()
+
+  if (plan) {
+    return {
+      mode: 'plan',
+      template: resolvedTemplate,
+      brand: siteConfig.brand.name,
+      packageName: packageSlug,
+      target: resolvedTarget,
+      environment: siteConfig.environment,
+      noindex: siteConfig.noindex,
+      wouldWriteCount: fileList.length,
+      files: fileList,
+      dataset: datasetMeta,
+      upstream: UPSTREAM_A7S,
+    }
+  }
+
+  // Real write phase: create directory & write exclusively (flag: 'wx')
+  await mkdir(resolvedTarget, { recursive: true })
+  const physicalTarget = await realpath(resolvedTarget)
+  if (isInsideDir(physicalTarget, realRoot)) {
+    throw new Error('Resolved target directory points inside the starter repository.')
+  }
+
+  let written = 0
+  for (const rel of fileList) {
+    const dest = join(physicalTarget, rel)
+    await mkdir(dirname(dest), { recursive: true })
+    await writeFile(dest, outputs.get(rel), { flag: 'wx' })
+    written++
+  }
+
+  return {
+    mode: 'create',
+    template: resolvedTemplate,
+    brand: siteConfig.brand.name,
+    packageName: packageSlug,
+    target: physicalTarget,
+    environment: siteConfig.environment,
+    noindex: siteConfig.noindex,
+    writtenCount: written,
+    dataset: datasetMeta,
+    upstream: UPSTREAM_A7S,
+  }
+}

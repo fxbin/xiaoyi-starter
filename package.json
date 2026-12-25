@@ -1,0 +1,19 @@
+{
+  "name": "xiaoyi-starter",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Self-owned website starter generator derived from A7s Builder v1.8.0 (Lite directory & Tool browser utility templates).",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "create:site": "node scripts/create-site.mjs",
+    "test": "node --test scripts/tests/*.test.mjs",
+    "lint": "biome check scripts templates/shared/scripts templates/lite/src templates/lite/scripts templates/tool/src templates/tool/scripts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11"
+  }
+}

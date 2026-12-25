@@ -1,0 +1,50 @@
+{
+  "template": "tool",
+  "slug": "rowpulse",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "RowPulse",
+    "shortName": "RP",
+    "tagline": "Fast offline list formatting utility with zero uploads or tracking scripts.",
+    "accentColor": "#1d4ed8",
+    "contactEmail": "support@rowpulse.example"
+  },
+  "site": {
+    "url": "https://rowpulse.example",
+    "defaultLocale": "en",
+    "supportedLocales": ["en"]
+  },
+  "theme": {
+    "preset": "vercel",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | RowPulse",
+    "defaultDescription": "Rebrand test utility: trim, remove blanks, deduplicate lines in order, and download UTF-8 text locally.",
+    "twitterCard": "summary_large_image",
+    "indexNow": {
+      "enabled": false
+    }
+  },
+  "privacy": {
+    "summary": "Your text stays strictly inside browser memory with zero network uploads or logs.",
+    "dataStaysLocal": true,
+    "analyticsNote": "Third-party analytics are disabled by default. Events contain only scalar line counts."
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "tool": {
+    "heroEyebrow": "Offline line formatter",
+    "heroTitle": "Deduplicate and normalize lists instantly",
+    "heroDescription": "Clean messy pasted items right in the browser, review the line diff, and export exact UTF-8 text.",
+    "privacyBadge": "On-device processing · No uploads",
+    "downloadFilename": "rowpulse-output.txt"
+  }
+}

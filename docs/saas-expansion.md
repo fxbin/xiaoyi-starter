@@ -1,0 +1,39 @@
+# SaaS 扩展说明（首版暂不安装）
+
+**XiaoYi Starter v0.1** 刻意只提供 **Lite（内容/导航站）** 和 **Tool（浏览器工具站）** 两种零数据库、零后端、默认无付费的轻量模板。本文件记录将来什么时候值得升级到 **SaaS** 能力，以及如何安全接入。
+
+## 1. 首版为什么不装账号、后台和支付？
+
+- 大多数新想法在早期最缺的是**真实用户任务闭环和可被搜索引擎发现的内容/工具**，而不是空的后台管理系统。
+- 预装空后台、假结账按钮和 15 个 D1 迁移会大幅拉高维护成本、安全审查面积和本地启动复杂度，并容易让用户误以为已经具备商业交付能力。
+- 只有当某个具体项目**满足“立项前七问”并出现明确付费证据或需要跨设备持久化数据**时，才为该项目单独启用对应模块。
+
+## 2. 哪些需求值得启用 A7s Builder 重型模块？
+
+| 真实需求信号 | 值得启用的模块（来自标准 A7s Builder） | 首版替代办法 |
+| --- | --- | --- |
+| 需要跨设备保存用户数据、协作空间、私有内容访问控制 | 账号认证（`modules/commerce` Auth / Google OAuth / 密码）+ D1 | 浏览器 `localStorage` + JSON 导入/导出备份 |
+| 需要一次性购买、订阅制、按量积分账本、退款/拒付保护 | `modules/commerce`（不可变迁移 `0001..0015` + 原子积分账本） | 免费工具先标「暂无收费计划」，或先用独立落地页/问卷验证付费意愿 |
+| 需要托管用户上传的大文件或导出私有生成物 | Cloudflare R2 私有桶 + 签名访问 | 浏览器内存处理与 Blob 下载 |
+| 需要调用大模型或音视频生成 API（超过 Worker 同步超时） | 异步队列（Queues）+ 任务状态表 + Cloudflare Containers | 本地纯前端规则计算或静态示例展示 |
+| 需要多语言博客 CMS、等候名单、订单与工单后台 | `modules/marketing` + Admin 控制台 | Markdown/JSON 数据驱动 + 静态构建 |
+
+## 3. 未来收款接入原则（明确授权后才执行）
+
+1. **渠道优先级**：
+   - **默认首选**：**Waffo Pancake**（免公司主体、支持个人与 AIGC 场景），接入从[官方 AI 集成文档](https://docs.waffo.ai/zh/integrate/ai-integration)开始。
+   - **备选服务**：**Dodo Payments**（用户明确选用时使用），接入从[官方 AI 代码代理文档](https://docs.dodopayments.com/cn/developer-resources/build-with-ai-coding-agents)开始。
+2. **四态严格分开记录**，绝不混统计或伪造实付：
+   - `simulation`：本地无网络模拟订单/签名回调测试
+   - `sandbox`：商户测试环境与官方测试卡联调
+   - `live_self_test`：正式环境开发者小额自测（单独标注，不计入客户收入）
+   - `live_customer`：真实海外客户实付订单
+3. **密钥与隐私边界**：商户私钥、Webhook 签名密钥、API Token 仅保存在本机受限配置（如 `.dev.vars`，已在 `.gitignore` 中）或部署平台 Secrets 中，严禁写进仓库、前端代码、`site.config.json` 或聊天记录。
+
+## 4. 升级路径
+
+不要把 D1/R2/Commerce 硬塞进已生成的 `lite` 或 `tool` 静态目录。推荐做法：
+
+1. 使用标准 **A7s Builder**（参考 `UPSTREAM.md` 记录的上游版本）在新仓库生成含 `commerce`（及所需 `marketing`/`media`）的项目。
+2. 将当前轻量站已经验证有效的**任务文案、数据 schema、品牌 Tokens（`tokens.css`）和核心工具纯函数（如 `text-cleaner.ts`）**迁移进去。
+3. 保留原静态站运行或做 301 重定向，完成沙盒与回滚演练后再切换生产流量。

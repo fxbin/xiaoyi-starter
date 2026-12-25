@@ -1,0 +1,270 @@
+import {
+  SUPPORTED_ENVIRONMENTS,
+  SUPPORTED_PRESETS,
+  SUPPORTED_TEMPLATES,
+  SUPPORTED_THEME_MODES,
+} from './constants.mjs'
+
+function isRecord(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function requireString(obj, path, errors, { allowEmpty = false } = {}) {
+  const value = obj?.[path.at(-1)]
+  if (typeof value !== 'string' || (!allowEmpty && !value.trim())) {
+    errors.push(`Config field "${path.join('.')}" must be a non-empty string.`)
+    return ''
+  }
+  return value.trim()
+}
+
+function assertHexColor(value, fieldPath, errors) {
+  if (typeof value !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(value.trim())) {
+    errors.push(`Config field "${fieldPath}" must be a 6-digit hex color like "#171717".`)
+    return '#171717'
+  }
+  return value.trim()
+}
+
+function slugifyPackageName(raw) {
+  const slug = String(raw ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48)
+    .replace(/-+$/, '')
+  return /^[a-z]/.test(slug) ? slug : `site-${slug || 'app'}`
+}
+
+export function validateAndNormalizeConfig(rawConfig, templateOverride) {
+  const errors = []
+  if (!isRecord(rawConfig)) {
+    throw new Error('Config JSON must be an object.')
+  }
+
+  const template = (templateOverride ?? rawConfig.template ?? '').toString().trim()
+  if (!SUPPORTED_TEMPLATES.has(template)) {
+    errors.push(`Template must be one of: ${[...SUPPORTED_TEMPLATES].join(', ')} (got "${template}").`)
+  }
+  if (templateOverride && rawConfig.template && rawConfig.template !== templateOverride) {
+    errors.push(
+      `Config template "${rawConfig.template}" does not match --template "${templateOverride}".`,
+    )
+  }
+
+  const brand = isRecord(rawConfig.brand) ? rawConfig.brand : {}
+  if (!isRecord(rawConfig.brand)) errors.push('Config field "brand" must be an object.')
+  const brandName = requireString(brand, ['brand', 'name'], errors)
+  const shortName =
+    typeof brand.shortName === 'string' && brand.shortName.trim()
+      ? brand.shortName.trim().slice(0, 4)
+      : brandName.slice(0, 2).toUpperCase()
+  const tagline = requireString(brand, ['brand', 'tagline'], errors)
+  const accentColor = brand.accentColor
+    ? assertHexColor(brand.accentColor, 'brand.accentColor', errors)
+    : '#171717'
+  const contactEmail =
+    typeof brand.contactEmail === 'string' && brand.contactEmail.trim()
+      ? brand.contactEmail.trim()
+      : 'hello@site.example'
+
+  const site = isRecord(rawConfig.site) ? rawConfig.site : {}
+  if (!isRecord(rawConfig.site)) errors.push('Config field "site" must be an object.')
+  const siteUrl = requireString(site, ['site', 'url'], errors).replace(/\/+$/, '')
+  try {
+    const parsedUrl = new URL(siteUrl)
+    if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+      errors.push('Config field "site.url" must use https:// (or http:// for local testing).')
+    }
+  } catch {
+    errors.push(`Config field "site.url" must be a valid URL (got "${siteUrl}").`)
+  }
+
+  const defaultLocale =
+    typeof site.defaultLocale === 'string' && site.defaultLocale.trim() ? site.defaultLocale.trim() : 'en'
+  const supportedLocales =
+    Array.isArray(site.supportedLocales) && site.supportedLocales.length > 0
+      ? [...new Set(site.supportedLocales.map((v) => String(v).trim()).filter(Boolean))]
+      : [defaultLocale]
+  if (!supportedLocales.includes(defaultLocale)) {
+    errors.push(`Config field "site.supportedLocales" must include defaultLocale "${defaultLocale}".`)
+  }
+
+  const environment =
+    typeof rawConfig.environment === 'string' && rawConfig.environment.trim()
+      ? rawConfig.environment.trim()
+      : 'preview'
+  if (!SUPPORTED_ENVIRONMENTS.has(environment)) {
+    errors.push(`Config field "environment" must be "preview" or "production" (got "${environment}").`)
+  }
+
+  const noindex = typeof rawConfig.noindex === 'boolean' ? rawConfig.noindex : environment !== 'production'
+  const allowIndexingInProduction =
+    typeof rawConfig.allowIndexingInProduction === 'boolean'
+      ? rawConfig.allowIndexingInProduction
+      : environment === 'production' && !noindex
+
+  const theme = isRecord(rawConfig.theme) ? rawConfig.theme : {}
+  const preset = typeof theme.preset === 'string' && theme.preset.trim() ? theme.preset.trim() : 'vercel'
+  if (!SUPPORTED_PRESETS.has(preset)) {
+    errors.push(`Config field "theme.preset" must be one of: ${[...SUPPORTED_PRESETS].join(', ')}.`)
+  }
+  const mode = typeof theme.mode === 'string' && theme.mode.trim() ? theme.mode.trim() : 'light'
+  if (!SUPPORTED_THEME_MODES.has(mode)) {
+    errors.push(`Config field "theme.mode" must be one of: ${[...SUPPORTED_THEME_MODES].join(', ')}.`)
+  }
+
+  const seo = isRecord(rawConfig.seo) ? rawConfig.seo : {}
+  if (!isRecord(rawConfig.seo)) errors.push('Config field "seo" must be an object.')
+  const titleTemplate =
+    typeof seo.titleTemplate === 'string' && seo.titleTemplate.trim()
+      ? seo.titleTemplate.trim()
+      : `%s | ${brandName}`
+  const defaultDescription = requireString(seo, ['seo', 'defaultDescription'], errors)
+  const twitterCard =
+    seo.twitterCard === 'summary' || seo.twitterCard === 'summary_large_image'
+      ? seo.twitterCard
+      : 'summary_large_image'
+  const indexNowEnabled = Boolean(isRecord(seo.indexNow) ? seo.indexNow.enabled : false)
+
+  const privacy = isRecord(rawConfig.privacy) ? rawConfig.privacy : {}
+  const normalizedPrivacy = {
+    summary:
+      typeof privacy.summary === 'string' && privacy.summary.trim()
+        ? privacy.summary.trim()
+        : 'All content stays local to your browser with no accounts, ads, or third-party trackers enabled.',
+    dataStaysLocal: typeof privacy.dataStaysLocal === 'boolean' ? privacy.dataStaysLocal : true,
+    analyticsNote:
+      typeof privacy.analyticsNote === 'string' && privacy.analyticsNote.trim()
+        ? privacy.analyticsNote.trim()
+        : 'Third-party analytics are disabled by default. Local test events never include user input text and isolate non-production traffic.',
+  }
+
+  const rawFeatures = isRecord(rawConfig.features) ? rawConfig.features : {}
+  const features = {
+    login: Boolean(rawFeatures.login ?? false),
+    payments: Boolean(rawFeatures.payments ?? false),
+    ai: Boolean(rawFeatures.ai ?? false),
+    ads: Boolean(rawFeatures.ads ?? false),
+    thirdPartyAnalytics: Boolean(rawFeatures.thirdPartyAnalytics ?? false),
+  }
+  if (features.login || features.payments || features.ai) {
+    errors.push(
+      'XiaoYi Starter v0.1 Lite/Tool templates do not install login, payments, or AI modules. Keep them false and see docs/saas-expansion.md.',
+    )
+  }
+
+  let directory
+  let tool
+  let localDataPath = null
+
+  if (template === 'lite') {
+    const rawDir = isRecord(rawConfig.directory) ? rawConfig.directory : {}
+    directory = {
+      heroEyebrow:
+        typeof rawDir.heroEyebrow === 'string' && rawDir.heroEyebrow.trim()
+          ? rawDir.heroEyebrow.trim()
+          : 'Curated task directory',
+      heroTitle:
+        typeof rawDir.heroTitle === 'string' && rawDir.heroTitle.trim()
+          ? rawDir.heroTitle.trim()
+          : `${brandName}`,
+      heroDescription:
+        typeof rawDir.heroDescription === 'string' && rawDir.heroDescription.trim()
+          ? rawDir.heroDescription.trim()
+          : tagline,
+      searchPlaceholder:
+        typeof rawDir.searchPlaceholder === 'string' && rawDir.searchPlaceholder.trim()
+          ? rawDir.searchPlaceholder.trim()
+          : 'Search by task, name, repository, or category...',
+      sourceLabel:
+        typeof rawDir.sourceLabel === 'string' && rawDir.sourceLabel.trim()
+          ? rawDir.sourceLabel.trim()
+          : 'Original source',
+      sampleNotice:
+        typeof rawDir.sampleNotice === 'string' && rawDir.sampleNotice.trim()
+          ? rawDir.sampleNotice.trim()
+          : 'Entries are catalogued by metadata only. Untested items are marked honestly and linked directly to their original source.',
+    }
+    if (isRecord(rawConfig.dataSource) && typeof rawConfig.dataSource.localPath === 'string' && rawConfig.dataSource.localPath.trim()) {
+      localDataPath = rawConfig.dataSource.localPath.trim()
+    }
+  }
+
+  if (template === 'tool') {
+    const rawTool = isRecord(rawConfig.tool) ? rawConfig.tool : {}
+    const slug = slugifyPackageName(brandName)
+    tool = {
+      heroEyebrow:
+        typeof rawTool.heroEyebrow === 'string' && rawTool.heroEyebrow.trim()
+          ? rawTool.heroEyebrow.trim()
+          : 'Local browser utility',
+      heroTitle:
+        typeof rawTool.heroTitle === 'string' && rawTool.heroTitle.trim()
+          ? rawTool.heroTitle.trim()
+          : 'Clean and deduplicate text lists',
+      heroDescription:
+        typeof rawTool.heroDescription === 'string' && rawTool.heroDescription.trim()
+          ? rawTool.heroDescription.trim()
+          : tagline,
+      privacyBadge:
+        typeof rawTool.privacyBadge === 'string' && rawTool.privacyBadge.trim()
+          ? rawTool.privacyBadge.trim()
+          : 'Runs locally in your browser · Input text never leaves your device',
+      downloadFilename:
+        typeof rawTool.downloadFilename === 'string' && /^[a-z0-9][a-z0-9._-]{0,60}\.txt$/i.test(rawTool.downloadFilename.trim())
+          ? rawTool.downloadFilename.trim()
+          : `${slug}-cleaned-list.txt`,
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`Invalid site configuration:\n${errors.map((e) => `  - ${e}`).join('\n')}`)
+  }
+
+  const packageSlug = slugifyPackageName(rawConfig.slug ?? brandName)
+
+  // Clean-room site.config.json (never embeds local filesystem paths or generator-only flags)
+  const siteConfig = {
+    template,
+    environment,
+    noindex,
+    allowIndexingInProduction,
+    brand: {
+      name: brandName,
+      shortName,
+      tagline,
+      accentColor,
+      contactEmail,
+    },
+    site: {
+      url: siteUrl,
+      defaultLocale,
+      supportedLocales,
+    },
+    theme: {
+      preset,
+      mode,
+    },
+    seo: {
+      titleTemplate,
+      defaultDescription,
+      ogImage: '/og-card.svg',
+      twitterCard,
+      indexNow: {
+        enabled: indexNowEnabled,
+      },
+    },
+    privacy: normalizedPrivacy,
+    features,
+    ...(directory ? { directory } : {}),
+    ...(tool ? { tool } : {}),
+  }
+
+  return {
+    template,
+    packageSlug,
+    siteConfig,
+    localDataPath,
+  }
+}

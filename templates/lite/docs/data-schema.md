@@ -1,0 +1,43 @@
+# 目录数据格式说明 (`src/data/items.json`)
+
+Lite 模板只消费本文件中的元数据字段，**不会执行技能，也不会镜像外部原文**。
+
+## 顶层结构
+
+```json
+{
+  "asOf": "2026-12-20",
+  "count": 24,
+  "isSampleDataset": false,
+  "originLabel": "Local JSON import (24 entries)",
+  "items": [ ... ]
+}
+```
+
+## 单条条目字段（`items[]`）
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `id` | 是 | 全局唯一标识（如 `anthropics/skills/skills/pdf`），用于区分同名条目 |
+| `slug` | 是 | 由 `id` 派生的唯一 URL 片段，生成 `/skills/<slug>/` |
+| `name` | 是 | 条目短名称（允许在不同仓库中重复） |
+| `repository` | 是 | 来源仓库标识（如 `openai/skills`） |
+| `path` | 是 | 仓库内相对路径 |
+| `commit` | 否 | 固定版本提交哈希（无可靠来源时为 `null`） |
+| `source` | 否 | 原作者/上游直链（必须为 `https://`；示例数据为 `null`） |
+| `licenseSignal` | 是 | 许可信号（如 `Apache-2.0`、`MIT`、`review`、`sample`） |
+| `licenseSource` | 否 | 许可文件链接 |
+| `tested` | 是 | 布尔值；未实测必须保持 `false` |
+| `ownerProject` | 是 | 是否属于自有项目 |
+| `category` | 是 | 分类名称 |
+| `categorySlug` | 是 | 分类 URL 片段，生成 `/categories/<categorySlug>/` |
+| `title` | 是 | 面向任务结果的简短英文标题 |
+| `summary` | 是 | 一两句任务说明 |
+| `check` | 是 | 使用前建议核对的一件事 |
+| `isSample` | 否 | 自制示例标记；不得把示例标成真实上游来源 |
+
+## 替换数据步骤
+
+1. 更新 `src/data/items.json`（确保每条 `id` 和 `slug` 唯一，未实测保持 `tested: false`）。
+2. 执行 `pnpm test && pnpm build && pnpm deploy:check`。
+3. 浏览 `/`、分类页和详情页核对条目数量、来源链接和 `Not yet tested` 状态。

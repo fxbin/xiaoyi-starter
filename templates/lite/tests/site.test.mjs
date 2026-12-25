@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import test from 'node:test'
+import { buildAllLitePages } from '../src/render/pages.ts'
+import { detectTrafficChannel, filterProductionEvents, sanitizeEventPayload } from '../src/lib/analytics.ts'
+import { isPlaceholderDomain } from '../src/lib/site-config.ts'
+
+const site = JSON.parse(readFileSync(resolve('site.config.json'), 'utf8'))
+const dataset = JSON.parse(readFileSync(resolve('src/data/items.json'), 'utf8'))
+
+test('dataset preserves unique IDs and slugs across duplicate names', () => {
+  assert.ok(dataset.items.length >= 6)
+  const ids = new Set(dataset.items.map((item) => item.id))
+  const slugs = new Set(dataset.items.map((item) => item.slug))
+  assert.equal(ids.size, dataset.items.length)
+  assert.equal(slugs.size, dataset.items.length)
+
+  const byName = new Map()
+  for (const item of dataset.items) {
+    byName.set(item.name, [...(byName.get(item.name) ?? []), item.slug])
+  }
+  for (const [, nameSlugs] of byName) {
+    assert.equal(new Set(nameSlugs).size, nameSlugs.length)
+  }
+})
+
+test('untested items stay honestly marked as Not yet tested', () => {
+  const { pages } = buildAllLitePages(site, dataset, 'preview', {
+    cssHref: '/assets/app.css',
+    directoryScript: '/assets/directory.js',
+    detailScript: '/assets/detail.js',
+  })
+  const untested = dataset.items.filter((item) => !item.tested)
+  assert.ok(untested.length > 0)
+  for (const item of untested) {
+    const page = pages.find((p) => p.route === `/skills/${item.slug}/`)
+    assert.ok(page, `Missing detail page for ${item.id}`)
+    assert.match(page.html, /Not (yet )?tested/i)
+    assert.doesNotMatch(page.html, /badge-tested/)
+  }
+})
+
+test('static category, about, privacy, and 404 pages ship zero JavaScript', () => {
+  const { pages } = buildAllLitePages(site, dataset, 'preview', {
+    cssHref: '/assets/app.css',
+    directoryScript: '/assets/directory.js',
+    detailScript: '/assets/detail.js',
+  })
+  for (const page of pages) {
+    if (page.route.startsWith('/categories/') || page.route === '/about/' || page.route === '/privacy/' || page.route === '/404.html') {
+      assert.doesNotMatch(page.html, /<script\s+type="module"/i, `${page.route} should ship zero module JS`)
+    }
+  }
+  const home = pages.find((p) => p.route === '/')
+  assert.ok(home)
+  assert.match(home.html, /<h1[^>]*>/)
+  assert.match(home.html, /href="\/skills\//)
+  assert.match(home.html, /href="\/categories\//)
+})
+
+test('preview mode blocks indexing and placeholder domain detection catches examples', () => {
+  const { resources } = buildAllLitePages(site, dataset, 'preview', { cssHref: '/assets/app.css' })
+  assert.match(resources['robots.txt'], /Disallow:\s*\//)
+  assert.equal(isPlaceholderDomain('https://fieldindex.example'), true)
+  assert.equal(isPlaceholderDomain('https://example.com'), true)
+  assert.equal(isPlaceholderDomain('https://real-directory.org'), false)
+})
+
+test('local analytics sanitizer drops forbidden content keys and isolates test traffic', () => {
+  const payload = sanitizeEventPayload({
+    page: 'detail',
+    itemId: 'openai/skills/skills/.curated/pdf',
+    text: 'MUST_NOT_APPEAR',
+    content: 'MUST_NOT_APPEAR',
+    raw: 'MUST_NOT_APPEAR',
+    tested: false,
+  })
+  assert.equal(payload.page, 'detail')
+  assert.equal(payload.itemId, 'openai/skills/skills/.curated/pdf')
+  assert.equal('text' in payload, false)
+  assert.equal('content' in payload, false)
+  assert.equal('raw' in payload, false)
+
+  assert.equal(detectTrafficChannel('live', { hostname: '127.0.0.1', search: '' }, false), 'test')
+  assert.equal(detectTrafficChannel('live', { hostname: 'real-site.org', search: '' }, true), 'test')
+  assert.equal(detectTrafficChannel('preview', { hostname: 'real-site.org', search: '' }, false), 'preview')
+  assert.equal(detectTrafficChannel('live', { hostname: 'real-site.org', search: '' }, false), 'production')
+
+  const filtered = filterProductionEvents([
+    { name: 'directory_view', timestamp: '', trafficChannel: 'test', isTestTraffic: true, payload: {} },
+    { name: 'source_click', timestamp: '', trafficChannel: 'production', isTestTraffic: false, payload: {} },
+  ])
+  assert.equal(filtered.length, 1)
+  assert.equal(filtered[0].name, 'source_click')
+})
+
+test('built dist output contains readable no-JS pages when dist exists', () => {
+  const distIndex = resolve('dist/index.html')
+  if (!existsSync(distIndex)) return
+  const html = readFileSync(distIndex, 'utf8')
+  assert.match(html, /<h1[^>]*>/)
+  assert.match(html, /content="noindex, nofollow"/)
+  assert.equal(existsSync(resolve('dist/404.html')), true)
+  assert.equal(existsSync(resolve('dist/robots.txt')), true)
+})

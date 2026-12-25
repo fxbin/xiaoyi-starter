@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import test from 'node:test'
+import { detectTrafficChannel, filterProductionEvents, sanitizeEventPayload } from '../src/lib/analytics.ts'
+import { isPlaceholderDomain } from '../src/lib/site-config.ts'
+import { cleanTextList, DEFAULT_CLEAN_OPTIONS, SAMPLE_TEXT } from '../src/lib/text-cleaner.ts'
+import { buildAllToolPages } from '../src/render/static-pages.ts'
+
+const site = JSON.parse(readFileSync(resolve('site.config.json'), 'utf8'))
+
+test('acceptance fixture: 5 lines produce exact 3 lines (Apple, 梨, apple)', () => {
+  const res = cleanTextList(SAMPLE_TEXT, DEFAULT_CLEAN_OPTIONS)
+  assert.equal(SAMPLE_TEXT, ' Apple \n\n梨\nApple\napple')
+  assert.equal(res.outputText, 'Apple\n梨\napple')
+  assert.deepEqual(res.outputLines, ['Apple', '梨', 'apple'])
+  assert.equal(res.stats.inputLines, 5)
+  assert.equal(res.stats.outputLines, 3)
+  assert.equal(res.stats.trimmedCount, 1)
+  assert.equal(res.stats.removedEmptyCount, 1)
+  assert.equal(res.stats.removedDuplicateCount, 1)
+  assert.equal(res.stats.hasInput, true)
+  assert.equal(res.stats.hasOutput, true)
+  assert.equal(res.diffRows[3].firstSeenLine, 1)
+})
+
+test('preserves UTF-8 Chinese, emoji, and first-occurrence order across CRLF input', () => {
+  const input = ' 梨 🍐 \r\n🚀\r\n\r\n🚀\r\n梨 🍐\r\napple'
+  const res = cleanTextList(input)
+  assert.equal(res.outputText, '梨 🍐\n🚀\napple')
+  const utf8Bytes = new TextEncoder().encode(res.outputText)
+  assert.equal(new TextDecoder('utf-8').decode(utf8Bytes), res.outputText)
+})
+
+test('supports disabling case sensitivity, deduplication, trimming, and empty removal', () => {
+  const insensitive = cleanTextList(SAMPLE_TEXT, { ...DEFAULT_CLEAN_OPTIONS, caseSensitive: false })
+  assert.equal(insensitive.outputText, 'Apple\n梨')
+  assert.equal(insensitive.stats.removedDuplicateCount, 2)
+
+  const keepDupes = cleanTextList(SAMPLE_TEXT, { ...DEFAULT_CLEAN_OPTIONS, deduplicate: false })
+  assert.equal(keepDupes.outputText, 'Apple\n梨\nApple\napple')
+
+  const keepEmpty = cleanTextList(SAMPLE_TEXT, { ...DEFAULT_CLEAN_OPTIONS, removeEmpty: false })
+  assert.equal(keepEmpty.outputText, 'Apple\n\n梨\napple')
+
+  const noTrim = cleanTextList(' a \na', { ...DEFAULT_CLEAN_OPTIONS, trimLines: false })
+  assert.equal(noTrim.outputText, ' a \na')
+})
+
+test('empty and whitespace-only input report hasInput=false and empty output', () => {
+  const empty = cleanTextList('')
+  assert.equal(empty.stats.hasInput, false)
+  assert.equal(empty.stats.hasOutput, false)
+  assert.equal(empty.outputText, '')
+
+  const spaces = cleanTextList('   \n  \n')
+  assert.equal(spaces.stats.hasInput, false)
+  assert.equal(spaces.stats.hasOutput, false)
+  assert.equal(spaces.outputText, '')
+})
+
+test('analytics sanitizer blocks any user text/content keys and isolates test traffic', () => {
+  const sanitized = sanitizeEventPayload({
+    inputLines: 5,
+    outputLines: 3,
+    text: 'Apple\n梨',
+    input: ' Apple ',
+    output: 'Apple',
+    clipboard: 'secret',
+  })
+  assert.deepEqual(sanitized, { inputLines: 5, outputLines: 3 })
+  assert.equal(detectTrafficChannel('live', { hostname: '127.0.0.1', search: '' }, false), 'test')
+  assert.equal(detectTrafficChannel('preview', { hostname: 'tool.org', search: '' }, false), 'preview')
+  assert.equal(
+    filterProductionEvents([
+      { name: 'tool_processed', timestamp: '', trafficChannel: 'test', isTestTraffic: true, payload: {} },
+      { name: 'copy_succeeded', timestamp: '', trafficChannel: 'production', isTestTraffic: false, payload: {} },
+    ]).length,
+    1,
+  )
+})
+
+test('static privacy and 404 pages ship zero JavaScript; home has readable fallback', () => {
+  const { pages, resources } = buildAllToolPages(site, 'preview', {
+    cssHref: '/assets/app.css',
+    appScript: '/assets/app.js',
+  })
+  const home = pages.find((p) => p.route === '/')
+  const privacy = pages.find((p) => p.route === '/privacy/')
+  const notFound = pages.find((p) => p.route === '/404.html')
+  assert.ok(home && privacy && notFound)
+  assert.match(home.html, /<h1[^>]*>/)
+  assert.match(home.html, /Apple/)
+  assert.match(home.html, /梨/)
+  assert.doesNotMatch(privacy.html, /<script\s+type="module"/i)
+  assert.doesNotMatch(notFound.html, /<script\s+type="module"/i)
+  assert.match(resources['robots.txt'], /Disallow:\s*\//)
+  assert.equal(isPlaceholderDomain('https://listtidy.example'), true)
+
+  if (existsSync(resolve('dist/index.html'))) {
+    assert.match(readFileSync(resolve('dist/index.html'), 'utf8'), /content="noindex, nofollow"/)
+  }
+})
