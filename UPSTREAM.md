@@ -5,7 +5,7 @@
 - **上游仓库**：`https://github.com/A7s-AI/a7s-builder`
 - **此前基线**：`v1.4.1`（commit `ddb68a8481de28420d6924ce92cbcd31a6006758`）
 - **本次选定提交**：**`v1.8.0`（commit `88de6702858e4d7497622851ee4fbb059d715b75`，2026-12-24）**
-- **XiaoYi Starter 当前版本**：**`0.4.0`**（在 `0.2.0` A7s 体系复用与 `0.3.0` 轻量动效层基础上，落地 P0 生产与运营基线：离线静态 PNG OG / Apple 图标 / manifest、生成站 `.github/workflows/ci.yml`、跨多站 `sync:plan` / `sync:site`、`live` 安全头与全站静态内链校验、Lite `check:links` 死链巡检 + 可选投稿/纠错入口 + `/rss.xml` + `ItemList`/`BreadcrumbList` JSON-LD、Tool `WebApplication` `offers`；内部调研与运营复盘文档保留在本机 `.gitignore` 的 `docs/internal/`，不提交进 Git）
+- **XiaoYi Starter 当前版本**：**`0.5.0`**（在 `0.4.0` PNG OG / CI / `sync:plan` / RSS / 死链巡检基础上，落地三层 GEO 上线前置校验与 IndexNow 全生命周期闭环：`seo.aiCrawlers`、`brand.sameAs`、`WebSite`/`Organization` 实体 Schema、0 孤立页 BFS 与重复标题/描述硬门禁、公开站建站自动生成唯一 `<32-hex>.txt`、`--from-dist` 离线预演、`pnpm verify:live` 冒烟校验及 6 维 `launch-audit`；内部调研与运营复盘文档保留在本机 `.gitignore` 的 `docs/internal/`，不提交进 Git）
 
 > 本工程属于深度裁剪的派生结构（`mode: "trimmed-core"`），仅保留静态内容/目录站和纯浏览器工具站所需的最小底座。新生成的网站会**实体复制**所需的共享源码与字体文件，绝不依赖本机某份 `a7s-builder` 或 `xiaoyi-starter` 目录。
 

@@ -49,6 +49,60 @@ function assertSafeActionUrl(value, fieldPath, errors) {
   }
 }
 
+function isPlaceholderHost(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl)
+    const host = parsed.hostname.toLowerCase()
+    return (
+      parsed.protocol !== 'https:' ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host === 'example.com' ||
+      host === 'example.org' ||
+      host === 'example.net' ||
+      host === 'your-domain.com' ||
+      host.endsWith('.example') ||
+      host.endsWith('.local') ||
+      host.endsWith('.localhost') ||
+      host.endsWith('.invalid')
+    )
+  } catch {
+    return true
+  }
+}
+
+function normalizeSameAs(value, errors) {
+  if (value === undefined || value === null) return undefined
+  if (!Array.isArray(value)) {
+    errors.push('Config field "brand.sameAs" must be an array of https:// URLs.')
+    return undefined
+  }
+  const seen = new Set()
+  const cleaned = []
+  for (const entry of value) {
+    if (typeof entry !== 'string' || !entry.trim()) {
+      errors.push('Every entry in "brand.sameAs" must be a non-empty https:// URL string.')
+      continue
+    }
+    const trimmed = entry.trim()
+    try {
+      const parsed = new URL(trimmed)
+      if (parsed.protocol !== 'https:') {
+        errors.push(`Config field "brand.sameAs" entry must use https:// (got "${parsed.protocol}").`)
+        continue
+      }
+      if (!seen.has(trimmed)) {
+        seen.add(trimmed)
+        cleaned.push(trimmed)
+      }
+    } catch {
+      errors.push(`Config field "brand.sameAs" contains invalid URL "${trimmed}".`)
+    }
+  }
+  return cleaned.length > 0 ? cleaned : undefined
+}
+
 function slugifyPackageName(raw) {
   const slug = String(raw ?? '')
     .toLowerCase()
@@ -90,6 +144,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride) {
     typeof brand.contactEmail === 'string' && brand.contactEmail.trim()
       ? brand.contactEmail.trim()
       : 'hello@site.example'
+  const sameAs = normalizeSameAs(brand.sameAs, errors)
 
   const site = isRecord(rawConfig.site) ? rawConfig.site : {}
   if (!isRecord(rawConfig.site)) errors.push('Config field "site" must be an object.')
@@ -153,7 +208,25 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride) {
     seo.twitterCard === 'summary' || seo.twitterCard === 'summary_large_image'
       ? seo.twitterCard
       : 'summary_large_image'
-  const indexNowEnabled = Boolean(isRecord(seo.indexNow) ? seo.indexNow.enabled : false)
+  const aiCrawlersRaw = seo.aiCrawlers === undefined ? 'allow' : String(seo.aiCrawlers).trim()
+  if (aiCrawlersRaw !== 'allow' && aiCrawlersRaw !== 'block') {
+    errors.push(`Config field "seo.aiCrawlers" must be "allow" or "block" (got "${aiCrawlersRaw}").`)
+  }
+  const aiCrawlers = aiCrawlersRaw === 'block' ? 'block' : 'allow'
+  const isPublicProductionSite =
+    environment === 'production' && !noindex && allowIndexingInProduction && !isPlaceholderHost(siteUrl)
+  const rawIndexNowEnabled = isRecord(seo.indexNow) ? seo.indexNow.enabled : undefined
+  let indexNowEnabled
+  if (typeof rawIndexNowEnabled === 'boolean') {
+    if (rawIndexNowEnabled && !isPublicProductionSite) {
+      errors.push(
+        'Config field "seo.indexNow.enabled" cannot be true for preview, noindex, or placeholder-domain sites.',
+      )
+    }
+    indexNowEnabled = rawIndexNowEnabled
+  } else {
+    indexNowEnabled = isPublicProductionSite
+  }
 
   const privacy = isRecord(rawConfig.privacy) ? rawConfig.privacy : {}
   const normalizedPrivacy = {
@@ -280,6 +353,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride) {
       tagline,
       accentColor,
       contactEmail,
+      ...(sameAs ? { sameAs } : {}),
     },
     site: {
       url: siteUrl,
@@ -296,6 +370,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride) {
       defaultDescription,
       ogImage,
       twitterCard,
+      aiCrawlers,
       indexNow: {
         enabled: indexNowEnabled,
       },

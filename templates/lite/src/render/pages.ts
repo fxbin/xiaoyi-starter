@@ -1,6 +1,7 @@
 import {
   escapeHtml,
   normalizeOrigin,
+  renderBrandEntityJsonLd,
   renderLlmsTxt,
   renderRobotsTxt,
   renderRssXml,
@@ -203,6 +204,7 @@ export function buildAllLitePages(
       scriptSrc: assets.directoryScript,
       rssPath: '/rss.xml',
       jsonLd: [
+        ...renderBrandEntityJsonLd(site),
         {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
@@ -531,14 +533,31 @@ export function buildAllLitePages(
   })
   sitemapEntries.push({ path: '/privacy/', title: 'Privacy', description: site.privacy.summary, lastmod })
 
-  // 6. 404 page (404.html) — ZERO JS, always noindex
+  // 6. 404 page (404.html) — ZERO JS, always noindex, with static recovery paths
+  const recoveryCategories = categories
+    .map(
+      (cat) =>
+        `<a class="category-tile" href="/categories/${escapeHtml(cat.slug)}/"><span>${escapeHtml(cat.name)}</span><span class="pill-count">${cat.count}</span></a>`,
+    )
+    .join('\n            ')
   const notFoundBody = `      <section class="panel prose-card">
         <div class="eyebrow">404 · Not found</div>
         <h1 class="page-title">That page does not exist</h1>
-        <p class="page-lead">The link may be outdated or mistyped. Return to the directory to search all catalogued entries.</p>
+        <p class="page-lead">The link may be outdated, mistyped, or suggested by an automated summary. Jump directly to the directory or browse a category below.</p>
         <div class="detail-actions">
           <a class="btn btn-primary" href="/">Return to directory</a>
+          <a class="btn btn-secondary" href="/about/">Method &amp; status</a>
         </div>
+        ${
+          categories.length > 0
+            ? `<section class="related-section" aria-label="Browse categories">
+          <h2>Browse categories</h2>
+          <div class="category-index">
+            ${recoveryCategories}
+          </div>
+        </section>`
+            : ''
+        }
       </section>`
   pages.push({
     route: '/404.html',

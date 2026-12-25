@@ -1,5 +1,6 @@
 import {
   escapeHtml,
+  renderBrandEntityJsonLd,
   renderHeadHtml,
   renderLlmsTxt,
   renderRobotsTxt,
@@ -52,7 +53,7 @@ function renderDocument(options: {
   scriptSrc?: string
   mainHtml: string
   wrapInRoot?: boolean
-  jsonLd?: Record<string, unknown>
+  jsonLd?: Record<string, unknown> | ReadonlyArray<Record<string, unknown>>
 }): string {
   const { site, mode, cssHref, scriptSrc, wrapInRoot } = options
   const head = renderHeadHtml({
@@ -194,8 +195,11 @@ export function buildAllToolPages(
         <section class="prose-card">
           <div class="eyebrow">404 · Not found</div>
           <h1 class="tool-title">That page does not exist</h1>
-          <p class="tool-lead">Return to the text list cleaner workbench.</p>
-          <div><a class="btn btn-primary" href="/">Open tool</a></div>
+          <p class="tool-lead">Return to the text list cleaner workbench or review how your data stays local.</p>
+          <div class="detail-actions">
+            <a class="btn btn-primary" href="/">Open tool</a>
+            <a class="btn btn-secondary" href="/privacy/">Privacy policy</a>
+          </div>
         </section>
       </div>`
 
@@ -214,20 +218,23 @@ export function buildAllToolPages(
         scriptSrc: assets.appScript,
         mainHtml: homeFallbackHtml,
         wrapInRoot: true,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@type': 'WebApplication',
-          name: site.brand.name,
-          description: site.seo.defaultDescription,
-          applicationCategory: 'UtilitiesApplication',
-          operatingSystem: 'Web browser',
-          isAccessibleForFree: true,
-          offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'USD',
+        jsonLd: [
+          ...renderBrandEntityJsonLd(site),
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebApplication',
+            name: site.brand.name,
+            description: site.seo.defaultDescription,
+            applicationCategory: 'UtilitiesApplication',
+            operatingSystem: 'Web browser',
+            isAccessibleForFree: true,
+            offers: {
+              '@type': 'Offer',
+              price: '0',
+              priceCurrency: 'USD',
+            },
           },
-        },
+        ],
       }),
     },
     {

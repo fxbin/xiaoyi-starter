@@ -124,9 +124,28 @@ test('emits WebApplication free offer JSON-LD, PNG OG metadata, and mode-aware s
   assert.ok(liveHome)
   assert.match(liveHome.html, /"isAccessibleForFree":true/)
   assert.match(liveHome.html, /"price":"0"/)
+  assert.match(liveHome.html, /"@type":"WebSite"/)
+  assert.match(liveHome.html, /"@type":"Organization"/)
   assert.match(liveHome.html, /property="og:image" content="https:\/\/real-tool\.org\/og-card\.png"/)
   assert.match(liveHome.html, /property="og:image:width" content="1200"/)
   assert.match(liveHome.html, /property="og:image:height" content="630"/)
   assert.match(liveHome.html, /rel="apple-touch-icon"/)
   assert.match(liveHome.html, /rel="manifest"/)
+
+  const blocked = buildAllToolPages(
+    {
+      ...site,
+      environment: 'production',
+      noindex: false,
+      allowIndexingInProduction: true,
+      site: { ...site.site, url: 'https://real-tool.org' },
+      seo: { ...site.seo, aiCrawlers: 'block' },
+    },
+    'live',
+    { cssHref: '/assets/app.css', appScript: '/assets/app.js' },
+  )
+  assert.match(blocked.resources['robots.txt'], /User-agent:\s*GPTBot[\s\S]*Disallow:\s*\//)
+  const notFound = blocked.pages.find((p) => p.route === '/404.html')
+  assert.ok(notFound)
+  assert.match(notFound.html, /href="\/privacy\/"/)
 })

@@ -40,6 +40,7 @@ export interface SiteConfig {
     tagline: string
     accentColor: string
     contactEmail: string
+    sameAs?: string[]
   }
   site: {
     url: string
@@ -56,6 +57,7 @@ export interface SiteConfig {
     defaultDescription: string
     ogImage: string
     twitterCard: 'summary' | 'summary_large_image'
+    aiCrawlers?: 'allow' | 'block'
     indexNow: {
       enabled: boolean
     }

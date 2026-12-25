@@ -19,6 +19,41 @@ export interface RobotsFlags {
 
 export type JsonLdBlock = Record<string, unknown>
 
+export const AI_CRAWLER_AGENTS = [
+  'GPTBot',
+  'OAI-SearchBot',
+  'PerplexityBot',
+  'ClaudeBot',
+  'Google-Extended',
+] as const
+
+export function renderBrandEntityJsonLd(site: SiteConfig): ReadonlyArray<JsonLdBlock> {
+  const origin = normalizeOrigin(site.site.url)
+  const publisher: JsonLdBlock = {
+    '@type': 'Organization',
+    name: site.brand.name,
+  }
+  if (origin) {
+    publisher.url = `${origin}/`
+    publisher.logo = `${origin}/apple-touch-icon.png`
+  }
+  if (site.brand.sameAs && site.brand.sameAs.length > 0) {
+    publisher.sameAs = site.brand.sameAs
+  }
+  const website: JsonLdBlock = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: site.brand.name,
+    description: site.seo.defaultDescription,
+    inLanguage: site.site.defaultLocale,
+    publisher,
+  }
+  if (origin) {
+    website.url = `${origin}/`
+  }
+  return [website]
+}
+
 export interface HeadMetaInput {
   site: SiteConfig
   title: string
@@ -216,6 +251,11 @@ export function renderRobotsTxt(site: SiteConfig, mode: 'preview' | 'live'): str
   }
   const origin = normalizeOrigin(site.site.url)
   const lines = ['User-agent: *', 'Allow: /']
+  if (site.seo.aiCrawlers === 'block') {
+    for (const agent of AI_CRAWLER_AGENTS) {
+      lines.push('', `User-agent: ${agent}`, 'Disallow: /')
+    }
+  }
   if (origin && !isPlaceholderDomain(origin)) {
     lines.push('', `Sitemap: ${origin}/sitemap.xml`)
   }

@@ -2,8 +2,9 @@
 /**
  * Release & build integrity checker (adapted from A7s Builder v1.8.0 first-draft-check.mjs).
  * Validates site.config.json, starter.json, PNG OG / icon binaries, manifest.webmanifest,
- * HTML headings/metadata, security _headers, internal links & hreflang targets,
- * robots/sitemap/rss/llms, privacy parity, and live-mode production guards.
+ * HTML headings/metadata/alt/readable-text-floor, JSON-LD brand entities,
+ * site-wide unique title/description, BFS reachability (0 orphan pages, depth <= 3),
+ * security _headers, robots/AI crawlers/IndexNow key parity, internal links, and live guards.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
@@ -26,6 +27,7 @@ const errors = []
 const warnings = []
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+const AI_CRAWLERS = ['GPTBot', 'OAI-SearchBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended', 'ChatGPT-User']
 
 const PLACEHOLDER_TEXT_PATTERNS = [
   /\[Your Brand\]/i,
@@ -92,6 +94,19 @@ function collectHtmlFiles(dir, acc = []) {
   return acc
 }
 
+function normalizeRouteFromRel(rel) {
+  if (rel === 'index.html') return '/'
+  if (rel.endsWith('/index.html')) return `/${rel.slice(0, -'index.html'.length)}`
+  return `/${rel}`
+}
+
+function normalizeInternalHref(rawPath) {
+  const clean = rawPath.split('?')[0].split('#')[0]
+  if (!clean || clean === '/') return '/'
+  if (clean.endsWith('/') || /\.[a-z0-9]+$/i.test(clean)) return clean
+  return `${clean}/`
+}
+
 function internalTargetExists(rawPath) {
   const clean = rawPath.split('?')[0].split('#')[0]
   if (!clean || clean === '/') return existsSync(join(outDir, 'index.html'))
@@ -102,6 +117,65 @@ function internalTargetExists(rawPath) {
   if (existsSync(join(direct, 'index.html'))) return true
   if (!stripped.endsWith('.html') && existsSync(join(outDir, `${stripped}.html`))) return true
   return false
+}
+
+function decodeBasicEntities(value) {
+  return value
+    .replaceAll('&amp;', '&')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+}
+
+function extractBodyText(html) {
+  const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)
+  const body = bodyMatch ? bodyMatch[1] : html
+  return decodeBasicEntities(
+    body
+      .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  )
+}
+
+function parseRobotsGroups(robotsContent) {
+  const groups = []
+  let currentAgents = []
+  let currentDisallows = []
+  let sawRule = false
+
+  const flush = () => {
+    if (currentAgents.length > 0) {
+      groups.push({ agents: currentAgents, disallows: currentDisallows })
+    }
+    currentAgents = []
+    currentDisallows = []
+    sawRule = false
+  }
+
+  for (const rawLine of robotsContent.split(/\r?\n/)) {
+    const line = rawLine.replace(/#.*$/, '').trim()
+    if (!line) continue
+    const idx = line.indexOf(':')
+    if (idx === -1) continue
+    const directive = line.slice(0, idx).trim().toLowerCase()
+    const value = line.slice(idx + 1).trim()
+    if (directive === 'user-agent') {
+      if (sawRule) flush()
+      currentAgents.push(value.toLowerCase())
+    } else if (directive === 'disallow') {
+      sawRule = true
+      if (value) currentDisallows.push(value)
+    } else if (directive === 'allow') {
+      sawRule = true
+    }
+  }
+  flush()
+  return groups
 }
 
 if (!existsSync(sitePath)) {
@@ -119,6 +193,7 @@ if (!existsSync(outDir) || !statSync(outDir).isDirectory()) {
 
 const site = JSON.parse(readFileSync(sitePath, 'utf8'))
 const starter = JSON.parse(readFileSync(starterPath, 'utf8'))
+let indexNowKey = null
 
 if (!starter.upstream?.commit || !starter.template) {
   errors.push('starter.json must preserve template and upstream.commit provenance metadata.')
@@ -153,6 +228,7 @@ if (mode === 'live') {
       )
     } else {
       const expectedKey = keys[0].replace(/\.txt$/i, '')
+      indexNowKey = expectedKey
       const actualContent = readFileSync(join(publicDir, keys[0]), 'utf8').trim()
       if (actualContent !== expectedKey) {
         errors.push(`IndexNow key file public/${keys[0]} content does not match filename.`)
@@ -250,11 +326,37 @@ if (existsSync(robotsPath)) {
   if (mode === 'preview' && !/Disallow:\s*\//i.test(robots)) {
     errors.push('Preview robots.txt must disallow indexing (Disallow: /).')
   }
-  if (mode === 'live' && /Disallow:\s*\/\s*$/m.test(robots)) {
-    errors.push('Live robots.txt must not block the entire site.')
-  }
-  if (mode === 'live' && !/Sitemap:\s*https:\/\//i.test(robots)) {
-    errors.push('Live robots.txt must advertise an https:// Sitemap URL.')
+  if (mode === 'live') {
+    if (/Disallow:\s*\/\s*$/m.test(robots) && site.seo?.aiCrawlers !== 'block') {
+      errors.push('Live robots.txt must not block the entire site.')
+    }
+    if (!/Sitemap:\s*https:\/\//i.test(robots)) {
+      errors.push('Live robots.txt must advertise an https:// Sitemap URL.')
+    }
+    const groups = parseRobotsGroups(robots)
+    const wildcardBlocksRoot = groups.some((g) => g.agents.includes('*') && g.disallows.includes('/'))
+    if (wildcardBlocksRoot) {
+      errors.push('Live robots.txt User-agent: * must not disallow /.')
+    }
+    if (site.seo?.aiCrawlers !== 'block') {
+      for (const bot of AI_CRAWLERS) {
+        const blocked = groups.some(
+          (g) => g.agents.includes(bot.toLowerCase()) && g.disallows.includes('/'),
+        )
+        if (blocked) {
+          errors.push(`Live robots.txt unexpectedly blocks AI crawler "${bot}" while seo.aiCrawlers is not "block".`)
+        }
+      }
+    }
+    if (indexNowKey) {
+      const keyFilePath = `/${indexNowKey}.txt`
+      const keyBlocked = groups.some(
+        (g) => g.agents.includes('*') && g.disallows.some((d) => d === keyFilePath || d === '/'),
+      )
+      if (keyBlocked) {
+        errors.push(`Live robots.txt blocks IndexNow verification file ${keyFilePath}.`)
+      }
+    }
   }
 }
 
@@ -281,42 +383,122 @@ if (htmlFiles.length === 0) {
   errors.push('No HTML files found in build output.')
 }
 
+const seenTitles = new Map()
+const seenDescriptions = new Map()
+const routeGraph = new Map()
+const allNon404Routes = new Set()
+
 for (const file of htmlFiles) {
   const rel = relative(outDir, file)
+  const route = normalizeRouteFromRel(rel)
   const html = readFileSync(file, 'utf8')
+
   const h1Count = (html.match(/<h1(?:\s|>)/gi) ?? []).length
   if (h1Count !== 1) {
     errors.push(`${rel}: expected exactly 1 <h1>, found ${h1Count}.`)
   }
-  if (!/<title>[^<]+<\/title>/i.test(html)) {
+
+  const titleMatch = html.match(/<title>([^<]+)<\/title>/i)
+  if (!titleMatch) {
     errors.push(`${rel}: missing non-empty <title>.`)
   }
-  if (!/<meta\s+name="description"\s+content="[^"]+"/i.test(html)) {
+
+  const descMatch = html.match(/<meta\s+name="description"\s+content="([^"]+)"/i)
+  if (!descMatch) {
     errors.push(`${rel}: missing non-empty <meta name="description">.`)
   }
+
   if (rel === '404.html') {
     if (!/content="noindex,\s*nofollow"/i.test(html)) {
       errors.push('404.html must include noindex, nofollow.')
     }
-  } else if (mode === 'preview') {
-    if (!/content="noindex,\s*nofollow"/i.test(html)) {
-      errors.push(`${rel}: preview build must include <meta name="robots" content="noindex, nofollow">.`)
+  } else {
+    allNon404Routes.add(route)
+    if (titleMatch) {
+      const normalizedTitle = decodeBasicEntities(titleMatch[1]).trim()
+      if (seenTitles.has(normalizedTitle)) {
+        errors.push(`${rel}: duplicate <title> "${normalizedTitle}" (already used on ${seenTitles.get(normalizedTitle)}).`)
+      } else {
+        seenTitles.set(normalizedTitle, rel)
+      }
+      if (normalizedTitle.length < 10 || normalizedTitle.length > 70) {
+        warnings.push(`${rel}: <title> length is ${normalizedTitle.length} chars (recommended 10–70).`)
+      }
     }
-  } else if (mode === 'live') {
-    if (!/content="index,\s*follow"/i.test(html)) {
-      errors.push(`${rel}: live build must include <meta name="robots" content="index, follow">.`)
+    if (descMatch) {
+      const normalizedDesc = decodeBasicEntities(descMatch[1]).trim()
+      if (seenDescriptions.has(normalizedDesc)) {
+        errors.push(`${rel}: duplicate <meta name="description"> (already used on ${seenDescriptions.get(normalizedDesc)}).`)
+      } else {
+        seenDescriptions.set(normalizedDesc, rel)
+      }
+      if (normalizedDesc.length < 40 || normalizedDesc.length > 170) {
+        warnings.push(`${rel}: <meta name="description"> length is ${normalizedDesc.length} chars (recommended 40–170).`)
+      }
     }
-    if (!/<link\s+rel="canonical"\s+href="https:\/\//i.test(html)) {
-      errors.push(`${rel}: live build missing https:// canonical link.`)
+
+    // No-JS readable text floor (anti-empty-SPA guardrail)
+    const bodyText = extractBodyText(html)
+    if (bodyText.length < 120) {
+      errors.push(`${rel}: static HTML readable text too short (${bodyText.length} chars, minimum 120).`)
     }
-    const ogImageMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)
-    const twitterImageMatch = html.match(/<meta\s+name="twitter:image"\s+content="([^"]+)"/i)
-    if (ogImageMatch && /\.svg(?:$|[?#])/i.test(ogImageMatch[1])) {
-      errors.push(`${rel}: live og:image must not be SVG (${ogImageMatch[1]}).`)
+
+    if (mode === 'preview') {
+      if (!/content="noindex,\s*nofollow"/i.test(html)) {
+        errors.push(`${rel}: preview build must include <meta name="robots" content="noindex, nofollow">.`)
+      }
+    } else if (mode === 'live') {
+      if (!/content="index,\s*follow"/i.test(html)) {
+        errors.push(`${rel}: live build must include <meta name="robots" content="index, follow">.`)
+      }
+      if (!/<link\s+rel="canonical"\s+href="https:\/\//i.test(html)) {
+        errors.push(`${rel}: live build missing https:// canonical link.`)
+      }
+      const ogImageMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)
+      const twitterImageMatch = html.match(/<meta\s+name="twitter:image"\s+content="([^"]+)"/i)
+      if (ogImageMatch && /\.svg(?:$|[?#])/i.test(ogImageMatch[1])) {
+        errors.push(`${rel}: live og:image must not be SVG (${ogImageMatch[1]}).`)
+      }
+      if (twitterImageMatch && /\.svg(?:$|[?#])/i.test(twitterImageMatch[1])) {
+        errors.push(`${rel}: live twitter:image must not be SVG (${twitterImageMatch[1]}).`)
+      }
     }
-    if (twitterImageMatch && /\.svg(?:$|[?#])/i.test(twitterImageMatch[1])) {
-      errors.push(`${rel}: live twitter:image must not be SVG (${twitterImageMatch[1]}).`)
+  }
+
+  // Heading hierarchy check (warn on skipped levels like h1 -> h3)
+  let prevHeading = 0
+  for (const hMatch of html.matchAll(/<h([1-6])\b/gi)) {
+    const level = Number(hMatch[1])
+    if (prevHeading > 0 && level > prevHeading + 1) {
+      warnings.push(`${rel}: heading level skipped from h${prevHeading} to h${level}.`)
+      break
     }
+    prevHeading = level
+  }
+
+  // Image alt hygiene (skip decorative aria-hidden/presentation images)
+  for (const imgMatch of html.matchAll(/<img\b([^>]*)>/gi)) {
+    const attrs = imgMatch[1]
+    const decorative = /aria-hidden\s*=\s*"true"/i.test(attrs) || /role\s*=\s*"presentation"/i.test(attrs)
+    if (!decorative && !/\balt\s*=\s*"[^"]*"/i.test(attrs)) {
+      errors.push(`${rel}: <img> missing alt attribute.`)
+    }
+  }
+
+  // Parse JSON-LD blocks & verify WebSite entity on homepage
+  let hasWebSiteEntity = false
+  for (const ldMatch of html.matchAll(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/gi)) {
+    try {
+      const parsed = JSON.parse(ldMatch[1])
+      if (parsed && typeof parsed === 'object' && parsed['@type'] === 'WebSite') {
+        hasWebSiteEntity = true
+      }
+    } catch {
+      errors.push(`${rel}: invalid JSON-LD <script type="application/ld+json"> block.`)
+    }
+  }
+  if (rel === 'index.html' && !hasWebSiteEntity) {
+    errors.push('index.html: missing WebSite JSON-LD brand entity block.')
   }
 
   for (const pattern of PLACEHOLDER_TEXT_PATTERNS) {
@@ -349,6 +531,13 @@ for (const file of htmlFiles) {
     }
   }
 
+  // Collect <a href="/..."> edges for BFS reachability graph
+  const edges = new Set()
+  for (const linkMatch of html.matchAll(/<a\b[^>]*\bhref="(\/(?!\/)[^"]*)"/gi)) {
+    edges.add(normalizeInternalHref(linkMatch[1]))
+  }
+  routeGraph.set(route, edges)
+
   // Guard against same-origin hreflang links pointing to missing static routes
   for (const hreflangMatch of html.matchAll(/<link\s+[^>]*hreflang="[^"]+"[^>]*href="([^"]+)"/gi)) {
     const href = hreflangMatch[1]
@@ -358,6 +547,28 @@ for (const file of htmlFiles) {
         errors.push(`${rel}: hreflang points to missing route "${targetPath}".`)
       }
     }
+  }
+}
+
+// BFS reachability from / — zero orphan pages, warn on depth > 3
+const depths = new Map([['/', 0]])
+const queue = ['/']
+while (queue.length > 0) {
+  const current = queue.shift()
+  const depth = depths.get(current) ?? 0
+  const neighbors = routeGraph.get(current)
+  if (!neighbors) continue
+  for (const next of neighbors) {
+    if (!allNon404Routes.has(next) || depths.has(next)) continue
+    depths.set(next, depth + 1)
+    queue.push(next)
+  }
+}
+for (const route of [...allNon404Routes].sort()) {
+  if (!depths.has(route)) {
+    errors.push(`Orphan page unreachable from /: "${route}".`)
+  } else if ((depths.get(route) ?? 0) > 3) {
+    warnings.push(`Page "${route}" click depth from / is ${depths.get(route)} (recommended <= 3).`)
   }
 }
 
@@ -374,5 +585,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[check-site] PASSED (${mode}) · ${htmlFiles.length} HTML pages, brand PNGs, security headers & internal links verified in ${relative(process.cwd(), outDir) || '.'}`,
+  `[check-site] PASSED (${mode}) · ${htmlFiles.length} HTML pages, brand PNGs, GEO gates, security headers & internal links verified in ${relative(process.cwd(), outDir) || '.'}`,
 )

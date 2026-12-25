@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,6 +14,7 @@ import { suggestInstallRegistry } from './install-source.mjs'
 import { loadDirectoryDataset } from './skills-loader.mjs'
 import { compileDesignMarkdown } from '../../templates/shared/scripts/design-compiler.mjs'
 import { resolveDesignMarkdown } from '../../templates/shared/scripts/design.mjs'
+import { isPlaceholderDomain } from '../../templates/shared/src/lib/site-config.ts'
 
 const ROOT_DIR = fileURLToPath(new URL('../../', import.meta.url))
 const SHARED_DIR = join(ROOT_DIR, 'templates', 'shared')
@@ -90,6 +91,7 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
     'pnpm deploy:check     # 发布前检查（preview 模式）',
     'pnpm preview          # 本地静态预览（端口占用自动顺延）',
     'pnpm brand:assets     # 离线重生成 favicon / 1200×630 PNG OG / Apple 图标 / manifest',
+    'pnpm verify:live -- --dry-run  # 生产健康与 IndexNow 校验清单预演',
     'pnpm design:use -- --list --curated  # 查看 11 套离线纯 MIT 设计预设',
     '```',
     '',
@@ -305,6 +307,27 @@ export async function planOrCreateSite({
   for (const [assetName, content] of Object.entries(brandAssets)) {
     outputs.set(`public/${assetName}`, content)
   }
+
+  // Auto-generate a unique 32-hex IndexNow verification key file strictly for public production sites
+  const shouldEmitIndexNowKey =
+    siteConfig.environment === 'production' &&
+    !siteConfig.noindex &&
+    siteConfig.allowIndexingInProduction &&
+    !isPlaceholderDomain(siteConfig.site.url) &&
+    siteConfig.seo.indexNow.enabled
+  let indexNowMeta = { enabled: false, keyFile: null }
+  if (shouldEmitIndexNowKey) {
+    if (plan) {
+      const placeholderRel = 'public/<32-hex-generated-on-create>.txt'
+      outputs.set(placeholderRel, Buffer.from('', 'utf8'))
+      indexNowMeta = { enabled: true, keyFile: placeholderRel }
+    } else {
+      const key = randomBytes(16).toString('hex')
+      const keyRel = `public/${key}.txt`
+      outputs.set(keyRel, Buffer.from(key, 'utf8'))
+      indexNowMeta = { enabled: true, keyFile: keyRel }
+    }
+  }
   outputs.set('README.md', Buffer.from(renderSiteReadme({ siteConfig, packageSlug, datasetMeta }), 'utf8'))
   outputs.set('AGENTS.md', Buffer.from(renderSiteAgentsMd({ siteConfig }), 'utf8'))
   outputs.set(
@@ -331,6 +354,7 @@ export async function planOrCreateSite({
       wouldWriteCount: fileList.length,
       files: fileList,
       dataset: datasetMeta,
+      indexNow: indexNowMeta,
       ...(designSummary ? { design: designSummary } : {}),
       ...(installRegistry ? { installRegistry } : {}),
       upstream: UPSTREAM_A7S,
@@ -362,6 +386,7 @@ export async function planOrCreateSite({
     noindex: siteConfig.noindex,
     writtenCount: written,
     dataset: datasetMeta,
+    indexNow: indexNowMeta,
     ...(designSummary ? { design: designSummary } : {}),
     ...(installRegistry ? { installRegistry } : {}),
     upstream: UPSTREAM_A7S,

@@ -167,3 +167,33 @@ test('check-links --dry-run runs with zero network calls and outputs valid JSON'
   assert.equal(report.totalItems, dataset.items.length)
   assert.equal(typeof report.uniqueUrls, 'number')
 })
+
+test('emits WebSite/Organization entity JSON-LD, AI crawler robots policy, and 404 category recovery', () => {
+  const liveWithEntity = {
+    ...site,
+    environment: 'production',
+    noindex: false,
+    allowIndexingInProduction: true,
+    brand: { ...site.brand, sameAs: ['https://github.com/example-org'] },
+    site: { ...site.site, url: 'https://real-directory.org' },
+    seo: { ...site.seo, aiCrawlers: 'allow' },
+  }
+  const allowed = buildAllLitePages(liveWithEntity, dataset, 'live', { cssHref: '/assets/app.css' })
+  const home = allowed.pages.find((p) => p.route === '/')
+  const notFound = allowed.pages.find((p) => p.route === '/404.html')
+  assert.ok(home && notFound)
+  assert.match(home.html, /"@type":"WebSite"/)
+  assert.match(home.html, /"@type":"Organization"/)
+  assert.match(home.html, /"sameAs":\["https:\/\/github\.com\/example-org"\]/)
+  assert.doesNotMatch(allowed.resources['robots.txt'], /User-agent:\s*GPTBot/i)
+  assert.match(notFound.html, /href="\/categories\//)
+
+  const blocked = buildAllLitePages(
+    { ...liveWithEntity, seo: { ...liveWithEntity.seo, aiCrawlers: 'block' } },
+    dataset,
+    'live',
+    { cssHref: '/assets/app.css' },
+  )
+  assert.match(blocked.resources['robots.txt'], /User-agent:\s*GPTBot[\s\S]*Disallow:\s*\//)
+  assert.match(blocked.resources['robots.txt'], /User-agent:\s*ClaudeBot[\s\S]*Disallow:\s*\//)
+})

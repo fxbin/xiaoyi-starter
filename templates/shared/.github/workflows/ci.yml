@@ -57,7 +57,16 @@ jobs:
 #         with: { node-version: 24, cache: pnpm }
 #       - run: pnpm install --frozen-lockfile
 #       - run: pnpm build:live && pnpm deploy:check:live
-#       # 1) Deploy dist-live/ via Cloudflare Workers Static Assets / Wrangler using repo secrets.
-#       # 2) After production health check & https://<host>/<key>.txt HTTP 200 verification:
-#       #    pnpm seo:indexnow -- --dry-run
-#       #    pnpm seo:indexnow || echo "::warning::IndexNow submission failed (non-blocking)"
+#       # 1) Deploy dist-live/ via Cloudflare Workers Static Assets using repo secrets.
+#       # 2) Run post-deploy health & IndexNow verification file check:
+#       - name: Verify live production endpoints & IndexNow key
+#         if: success()
+#         run: pnpm verify:live
+#       # 3) Dry-run & submit IndexNow (non-blocking warning only on transient API errors):
+#       - name: Preview IndexNow submission
+#         if: success()
+#         run: pnpm seo:indexnow -- --dry-run
+#       - name: Submit sitemap to IndexNow
+#         if: success()
+#         continue-on-error: true
+#         run: pnpm seo:indexnow

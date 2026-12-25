@@ -319,8 +319,9 @@ test('generates valid raster PNG OG/touch icons, manifest, CI workflow, and mana
     assert.equal(siteCfg.seo.ogImage, '/og-card.png')
 
     const starter = JSON.parse(readFileSync(join(target, 'starter.json'), 'utf8'))
-    assert.equal(starter.xiaoyiStarterVersion, '0.4.0')
+    assert.equal(starter.xiaoyiStarterVersion, '0.5.0')
     assert.ok(starter.managedFiles['src/lib/seo.ts'])
+    assert.ok(starter.managedFiles['scripts/verify-live.mjs'])
     assert.equal('src/styles/design-tokens.css' in starter.managedFiles, false)
   } finally {
     rmSync(base, { recursive: true, force: true })
@@ -411,6 +412,107 @@ test('sync:plan and sync:site fast-forward untouched updates and never overwrite
     assert.deepEqual(applyReport.applied, [ffRel])
     assert.notEqual(readFileSync(join(target, ffRel), 'utf8'), oldContent)
     assert.equal(readFileSync(join(target, conflictRel), 'utf8'), '// local custom edit\n')
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('auto-generates unique per-site IndexNow keys strictly for public production sites', async () => {
+  const base = makeTempDir()
+  try {
+    const prodA = join(base, 'prod-a')
+    const prodB = join(base, 'prod-b')
+    const preview = join(base, 'preview-site')
+    const { readdirSync } = await import('node:fs')
+
+    const resA = await planOrCreateSite({
+      template: 'lite',
+      configPath: join(ROOT, 'examples/directory-rebrand.json'),
+      targetPath: prodA,
+      sampleOnly: true,
+    })
+    const resB = await planOrCreateSite({
+      template: 'lite',
+      configPath: join(ROOT, 'examples/directory-rebrand.json'),
+      targetPath: prodB,
+      sampleOnly: true,
+    })
+    const resPreview = await planOrCreateSite({
+      template: 'tool',
+      configPath: join(ROOT, 'examples/text-tool.json'),
+      targetPath: preview,
+    })
+
+    const keysA = readdirSync(join(prodA, 'public')).filter((f) => /^[0-9a-f]{32}\.txt$/i.test(f))
+    const keysB = readdirSync(join(prodB, 'public')).filter((f) => /^[0-9a-f]{32}\.txt$/i.test(f))
+    const keysPreview = readdirSync(join(preview, 'public')).filter((f) => /^[0-9a-f]{32}\.txt$/i.test(f))
+
+    assert.equal(resA.indexNow.enabled, true)
+    assert.equal(resB.indexNow.enabled, true)
+    assert.equal(keysA.length, 1)
+    assert.equal(keysB.length, 1)
+    assert.notEqual(keysA[0], keysB[0], 'Each generated public site must get its own unique IndexNow key')
+    assert.equal(readFileSync(join(prodA, 'public', keysA[0]), 'utf8'), keysA[0].replace(/\.txt$/i, ''))
+    assert.equal(resPreview.indexNow.enabled, false)
+    assert.equal(keysPreview.length, 0)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('validates brand.sameAs, seo.aiCrawlers, and blocks indexNow on preview/noindex configs', async () => {
+  const base = makeTempDir()
+  try {
+    const baseDirCfg = JSON.parse(readFileSync(join(ROOT, 'examples/directory.json'), 'utf8'))
+
+    const badIndexNow = join(base, 'bad-indexnow.json')
+    writeFileSync(
+      badIndexNow,
+      JSON.stringify({ ...baseDirCfg, seo: { ...baseDirCfg.seo, indexNow: { enabled: true } } }),
+      'utf8',
+    )
+    await assert.rejects(
+      () => planOrCreateSite({ template: 'lite', configPath: badIndexNow, targetPath: join(base, 'o1'), plan: true }),
+      /seo\.indexNow\.enabled/i,
+    )
+
+    const badSameAs = join(base, 'bad-sameas.json')
+    writeFileSync(
+      badSameAs,
+      JSON.stringify({ ...baseDirCfg, brand: { ...baseDirCfg.brand, sameAs: ['http://insecure.example'] } }),
+      'utf8',
+    )
+    await assert.rejects(
+      () => planOrCreateSite({ template: 'lite', configPath: badSameAs, targetPath: join(base, 'o2'), plan: true }),
+      /brand\.sameAs/i,
+    )
+
+    const badAi = join(base, 'bad-ai.json')
+    writeFileSync(
+      badAi,
+      JSON.stringify({ ...baseDirCfg, seo: { ...baseDirCfg.seo, aiCrawlers: 'deny' } }),
+      'utf8',
+    )
+    await assert.rejects(
+      () => planOrCreateSite({ template: 'lite', configPath: badAi, targetPath: join(base, 'o3'), plan: true }),
+      /seo\.aiCrawlers/i,
+    )
+
+    const goodCfg = join(base, 'good-geo.json')
+    writeFileSync(
+      goodCfg,
+      JSON.stringify({
+        ...baseDirCfg,
+        brand: { ...baseDirCfg.brand, sameAs: ['https://github.com/example-org', 'https://github.com/example-org'] },
+        seo: { ...baseDirCfg.seo, aiCrawlers: 'block' },
+      }),
+      'utf8',
+    )
+    const out = join(base, 'good-geo-out')
+    await planOrCreateSite({ template: 'lite', configPath: goodCfg, targetPath: out, sampleOnly: true })
+    const saved = JSON.parse(readFileSync(join(out, 'site.config.json'), 'utf8'))
+    assert.deepEqual(saved.brand.sameAs, ['https://github.com/example-org'])
+    assert.equal(saved.seo.aiCrawlers, 'block')
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
