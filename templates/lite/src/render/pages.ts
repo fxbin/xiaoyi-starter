@@ -89,10 +89,11 @@ export function buildAllLitePages(
 
   // 1. Homepage (/) — interactive filtering enhanced by lightweight directory.js
   const categoryPills = [
-    `<a class="pill is-active" href="/" data-category-pill="" aria-current="true">All <span class="pill-count">${dataset.items.length}</span></a>`,
+    `<span class="pill-indicator" aria-hidden="true" data-pill-indicator></span>`,
+    `<a class="pill motion-press is-active" href="/" data-category-pill="" aria-current="true">All <span class="pill-count">${dataset.items.length}</span></a>`,
     ...categories.map(
       (cat) =>
-        `<a class="pill" href="/categories/${escapeHtml(cat.slug)}/" data-category-pill="${escapeHtml(cat.slug)}">${escapeHtml(cat.name)} <span class="pill-count">${cat.count}</span></a>`,
+        `<a class="pill motion-press" href="/categories/${escapeHtml(cat.slug)}/" data-category-pill="${escapeHtml(cat.slug)}">${escapeHtml(cat.name)} <span class="pill-count">${cat.count}</span></a>`,
     ),
   ].join('\n            ')
 
@@ -114,12 +115,12 @@ export function buildAllLitePages(
           <div class="search-field">
             <label class="sr-only" for="directory-search">Search directory</label>
             <input id="directory-search" name="q" type="search" class="search-input" placeholder="${escapeHtml(dirConfig.searchPlaceholder)}" autocomplete="off" data-search-input />
-            <span class="search-kbd" aria-hidden="true">/</span>
+            <span class="search-kbd" aria-hidden="true" data-search-kbd>/</span>
           </div>
-          <button type="submit" class="btn btn-secondary visually-hidden-search-btn">Search</button>
-          <button type="button" class="btn btn-secondary" data-clear-filters hidden>Clear filters</button>
+          <button type="submit" class="btn btn-secondary motion-press visually-hidden-search-btn">Search</button>
+          <button type="button" class="btn btn-secondary motion-press" data-clear-filters hidden>Clear filters</button>
         </form>
-        <nav class="category-strip" aria-label="Filter by category">
+        <nav class="category-strip pill-rail" aria-label="Filter by category" data-pill-rail>
             ${categoryPills}
         </nav>
         <div class="result-summary">
@@ -135,7 +136,7 @@ export function buildAllLitePages(
         <div class="empty-state" data-empty-state hidden>
           <h2>No matching entries found</h2>
           <p>Try a broader task keyword, a repository name, or clear the active filters to inspect all ${dataset.items.length} entries.</p>
-          <button type="button" class="btn btn-primary" data-empty-clear>Clear filters</button>
+          <button type="button" class="btn btn-primary motion-press" data-empty-clear>Clear filters</button>
         </div>
       </section>
 
@@ -237,11 +238,11 @@ export function buildAllLitePages(
       .slice(0, 3)
 
     const sourceAction = item.source
-      ? `<a class="btn btn-primary" href="${escapeHtml(item.source)}" target="_blank" rel="noopener noreferrer" data-source-link="detail" data-item-id="${escapeHtml(item.id)}" data-repository="${escapeHtml(item.repository)}" data-tested="${item.tested}">${escapeHtml(dirConfig.sourceLabel)} ↗</a>`
+      ? `<a class="btn btn-primary motion-press" href="${escapeHtml(item.source)}" target="_blank" rel="noopener noreferrer" data-source-link="detail" data-item-id="${escapeHtml(item.id)}" data-repository="${escapeHtml(item.repository)}" data-tested="${item.tested}">${escapeHtml(dirConfig.sourceLabel)} ↗</a>`
       : '<span class="badge badge-sample">Sample entry — no external source URL</span>'
 
     const licenseAction = item.licenseSource
-      ? `<a class="btn btn-secondary" href="${escapeHtml(item.licenseSource)}" target="_blank" rel="noopener noreferrer" data-source-link="license" data-item-id="${escapeHtml(item.id)}" data-repository="${escapeHtml(item.repository)}" data-tested="${item.tested}">Inspect license ↗</a>`
+      ? `<a class="btn btn-secondary motion-press" href="${escapeHtml(item.licenseSource)}" target="_blank" rel="noopener noreferrer" data-source-link="license" data-item-id="${escapeHtml(item.id)}" data-repository="${escapeHtml(item.repository)}" data-tested="${item.tested}">Inspect license ↗</a>`
       : ''
 
     const bodyHtml = `      <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -279,7 +280,22 @@ export function buildAllLitePages(
           <dl class="meta-list">
             <div>
               <dt>Unique ID</dt>
-              <dd class="mono">${escapeHtml(item.id)}</dd>
+              <dd class="id-copy-row">
+                <span class="mono">${escapeHtml(item.id)}</span>
+                <button type="button" class="btn btn-secondary btn-compact copy-morph motion-press" data-copy-id="${escapeHtml(item.id)}" data-copied="false" aria-label="Copy unique ID">
+                  <span class="copy-icon-slot" aria-hidden="true">
+                    <svg class="copy-icon-default" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    <svg class="copy-icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                  </span>
+                  <span class="copy-label-viewport">
+                    <span class="copy-label-track">
+                      <span class="copy-label-item">Copy ID</span>
+                      <span class="copy-label-item copy-label-done">Copied</span>
+                    </span>
+                  </span>
+                </button>
+              </dd>
+              <span class="copy-id-note" role="status" aria-live="polite" data-copy-id-status></span>
             </div>
             <div>
               <dt>Skill name</dt>

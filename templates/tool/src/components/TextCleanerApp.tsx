@@ -1,5 +1,5 @@
-import { ClipboardPaste, Copy, Download, FileText, RotateCcw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { Check, ClipboardPaste, Copy, Download, FileText, RotateCcw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackLocalEvent } from '../lib/analytics.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
 import {
@@ -62,10 +62,50 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
   const [inputText, setInputText] = useState('')
   const [options, setOptions] = useState<CleanOptions>(DEFAULT_CLEAN_OPTIONS)
   const [feedback, setFeedback] = useState<FeedbackState | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [pulseActive, setPulseActive] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const outputRef = useRef<HTMLTextAreaElement>(null)
+  const copyTimerRef = useRef<number | null>(null)
+  const pulseTimerRef = useRef<number | null>(null)
+  const prevSigRef = useRef<string>('')
 
   const result = useMemo(() => cleanTextList(inputText, options), [inputText, options])
+  const statsSignature = `${result.stats.hasInput}:${result.stats.outputLines}:${result.stats.trimmedCount}:${result.stats.removedEmptyCount}:${result.stats.removedDuplicateCount}`
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!result.stats.hasInput) {
+      prevSigRef.current = statsSignature
+      setPulseActive(false)
+      return
+    }
+    if (prevSigRef.current && prevSigRef.current !== statsSignature) {
+      setPulseActive(false)
+      const frame = window.requestAnimationFrame(() => {
+        setPulseActive(true)
+        if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current)
+        pulseTimerRef.current = window.setTimeout(() => setPulseActive(false), 280)
+      })
+      prevSigRef.current = statsSignature
+      return () => window.cancelAnimationFrame(frame)
+    }
+    prevSigRef.current = statsSignature
+  }, [result.stats.hasInput, statsSignature])
+
+  function resetCopied() {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = null
+    }
+    setCopied(false)
+  }
 
   function emitProcessed(nextInput: string, nextOptions: CleanOptions) {
     const nextResult = cleanTextList(nextInput, nextOptions)
@@ -87,6 +127,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
   function handleInputChange(value: string) {
     setInputText(value)
     setFeedback(null)
+    resetCopied()
     emitProcessed(value, options)
   }
 
@@ -94,11 +135,13 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
     const nextOptions = { ...options, [key]: !options[key] }
     setOptions(nextOptions)
     setFeedback(null)
+    resetCopied()
     emitProcessed(inputText, nextOptions)
   }
 
   function handleLoadSample() {
     setInputText(SAMPLE_TEXT)
+    resetCopied()
     setFeedback({
       tone: 'success',
       message: 'Loaded the 5-line sample list (includes spaces, blank line, CJK text, and case variants).',
@@ -109,12 +152,14 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
 
   function handleClear() {
     setInputText('')
+    resetCopied()
     setFeedback(null)
     inputRef.current?.focus()
   }
 
   function handleResetOptions() {
     setOptions(DEFAULT_CLEAN_OPTIONS)
+    resetCopied()
     setFeedback(null)
     emitProcessed(inputText, DEFAULT_CLEAN_OPTIONS)
   }
@@ -126,6 +171,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
       }
       const pasted = await navigator.clipboard.readText()
       setInputText(pasted)
+      resetCopied()
       setFeedback(
         pasted.trim().length > 0
           ? { tone: 'success', message: 'Pasted text from clipboard.' }
@@ -151,6 +197,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
 
   async function handleCopy() {
     if (!result.stats.hasInput || !result.stats.hasOutput) {
+      resetCopied()
       setFeedback({
         tone: 'error',
         message: 'Nothing to copy yet. Paste text or load the sample list first.',
@@ -162,6 +209,9 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
         throw new Error('Clipboard write unavailable')
       }
       await navigator.clipboard.writeText(result.outputText)
+      setCopied(true)
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1600)
       setFeedback({
         tone: 'success',
         message: `Copied ${result.stats.outputLines} cleaned ${result.stats.outputLines === 1 ? 'line' : 'lines'} to clipboard.`,
@@ -171,6 +221,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
         inputLines: result.stats.inputLines,
       })
     } catch {
+      resetCopied()
       selectResultManually()
       setFeedback({
         tone: 'warning',
@@ -227,7 +278,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
 
       <Card className="workbench-options" aria-label="Cleaning options">
         <div className="toggle-group">
-          <label className="toggle-chip" data-active={options.trimLines}>
+          <label className="toggle-chip motion-press" data-active={options.trimLines}>
             <input
               type="checkbox"
               checked={options.trimLines}
@@ -237,7 +288,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
             <span className="toggle-dot" aria-hidden="true" />
             <span>Trim spaces</span>
           </label>
-          <label className="toggle-chip" data-active={options.removeEmpty}>
+          <label className="toggle-chip motion-press" data-active={options.removeEmpty}>
             <input
               type="checkbox"
               checked={options.removeEmpty}
@@ -247,7 +298,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
             <span className="toggle-dot" aria-hidden="true" />
             <span>Remove empty lines</span>
           </label>
-          <label className="toggle-chip" data-active={options.deduplicate}>
+          <label className="toggle-chip motion-press" data-active={options.deduplicate}>
             <input
               type="checkbox"
               checked={options.deduplicate}
@@ -257,7 +308,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
             <span className="toggle-dot" aria-hidden="true" />
             <span>Deduplicate (keep first)</span>
           </label>
-          <label className="toggle-chip" data-active={options.caseSensitive}>
+          <label className="toggle-chip motion-press" data-active={options.caseSensitive}>
             <input
               type="checkbox"
               checked={options.caseSensitive}
@@ -269,11 +320,11 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
           </label>
         </div>
         <div className="option-actions">
-          <Button variant="outline" onClick={handleLoadSample} data-action="load-sample">
+          <Button className="motion-press" variant="outline" onClick={handleLoadSample} data-action="load-sample">
             <Sparkles aria-hidden="true" />
             <span>Load sample</span>
           </Button>
-          <Button variant="ghost" onClick={handleResetOptions} data-action="reset-options">
+          <Button className="motion-press" variant="ghost" onClick={handleResetOptions} data-action="reset-options">
             <RotateCcw aria-hidden="true" />
             <span>Reset options</span>
           </Button>
@@ -292,11 +343,11 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
               </Badge>
             </div>
             <div className="pane-actions">
-              <Button variant="outline" size="sm" onClick={handlePaste} data-action="paste">
+              <Button className="motion-press" variant="outline" size="sm" onClick={handlePaste} data-action="paste">
                 <ClipboardPaste aria-hidden="true" />
                 <span>Paste</span>
               </Button>
-              <Button variant="ghost" size="sm" onClick={handleClear} data-action="clear">
+              <Button className="motion-press" variant="ghost" size="sm" onClick={handleClear} data-action="clear">
                 <Trash2 aria-hidden="true" />
                 <span>Clear</span>
               </Button>
@@ -330,11 +381,26 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
               </Badge>
             </div>
             <div className="pane-actions">
-              <Button variant="default" size="sm" onClick={handleCopy} data-action="copy">
-                <Copy aria-hidden="true" />
-                <span>Copy result</span>
+              <Button
+                className="copy-morph copy-morph-on-primary motion-press"
+                variant="default"
+                size="sm"
+                onClick={handleCopy}
+                data-action="copy"
+                data-copied={copied ? 'true' : 'false'}
+              >
+                <span className="copy-icon-slot" aria-hidden="true">
+                  <Copy className="copy-icon-default" />
+                  <Check className="copy-icon-done" />
+                </span>
+                <span className="copy-label-viewport">
+                  <span className="copy-label-track">
+                    <span className="copy-label-item">Copy result</span>
+                    <span className="copy-label-item copy-label-done">Copied</span>
+                  </span>
+                </span>
               </Button>
-              <Button variant="outline" size="sm" onClick={handleDownload} data-action="download">
+              <Button className="motion-press" variant="outline" size="sm" onClick={handleDownload} data-action="download">
                 <Download aria-hidden="true" />
                 <span>Download .txt</span>
               </Button>
@@ -368,10 +434,10 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
           <span>{feedback.message}</span>
           {feedback.showManualCopy && (
             <div className="feedback-actions">
-              <Button variant="outline" size="sm" onClick={selectResultManually} data-action="select-manual">
+              <Button className="motion-press" variant="outline" size="sm" onClick={selectResultManually} data-action="select-manual">
                 Select result text
               </Button>
-              <Button variant="default" size="sm" onClick={handleCopy} data-action="retry-copy">
+              <Button className="motion-press" variant="default" size="sm" onClick={handleCopy} data-action="retry-copy">
                 Try copy again
               </Button>
             </div>
@@ -386,19 +452,19 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
             {result.stats.inputLines}
           </div>
         </Card>
-        <Card className="stat-card">
+        <Card className="stat-card" data-pulsing={pulseActive ? 'true' : 'false'}>
           <div className="stat-label">Lines after</div>
           <div className="stat-value" data-stat-after>
             {result.stats.outputLines}
           </div>
         </Card>
-        <Card className="stat-card">
+        <Card className="stat-card" data-pulsing={pulseActive ? 'true' : 'false'}>
           <div className="stat-label">Trimmed / Empty</div>
           <div className="stat-value" data-stat-trimmed-empty>
             {result.stats.trimmedCount} / {result.stats.removedEmptyCount}
           </div>
         </Card>
-        <Card className="stat-card">
+        <Card className="stat-card" data-pulsing={pulseActive ? 'true' : 'false'}>
           <div className="stat-label">Duplicates removed</div>
           <div className="stat-value" data-stat-dupes>
             {result.stats.removedDuplicateCount}
@@ -418,7 +484,7 @@ export function TextCleanerApp({ site }: { site: SiteConfig }) {
               title="No lines to compare yet"
               description="Paste text above or load the 5-line sample list to inspect how each row is trimmed, kept, or removed."
               action={
-                <Button variant="outline" size="sm" onClick={handleLoadSample}>
+                <Button className="motion-press" variant="outline" size="sm" onClick={handleLoadSample}>
                   <Sparkles aria-hidden="true" />
                   <span>Load sample</span>
                 </Button>

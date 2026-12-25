@@ -1,20 +1,57 @@
 /**
  * Lightweight client enhancement for the Lite directory homepage (zero framework runtime).
  * Preserves full static HTML fallback when JavaScript is disabled.
+ * Includes sliding active category pill indicator and `/` key badge flash.
  * Distinguishes directory_view and source_click local events.
  */
 import { trackLocalEvent } from '../lib/analytics.ts'
 
 const form = document.querySelector<HTMLFormElement>('[data-filter-form]')
 const input = document.querySelector<HTMLInputElement>('[data-search-input]')
+const searchKbd = document.querySelector<HTMLElement>('[data-search-kbd]')
 const clearBtn = document.querySelector<HTMLButtonElement>('[data-clear-filters]')
 const emptyClearBtn = document.querySelector<HTMLButtonElement>('[data-empty-clear]')
 const resultCount = document.querySelector<HTMLElement>('[data-result-count]')
 const emptyState = document.querySelector<HTMLElement>('[data-empty-state]')
+const pillRail = document.querySelector<HTMLElement>('[data-pill-rail]')
 const cards = [...document.querySelectorAll<HTMLElement>('[data-skill-card]')]
 const pills = [...document.querySelectorAll<HTMLAnchorElement>('[data-category-pill]')]
 
 const total = cards.length
+let kbdTimer: number | null = null
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function syncPillIndicator(scrollActiveIntoView = false): void {
+  if (!pillRail) return
+  const active = pills.find((pill) => pill.classList.contains('is-active')) ?? pills[0]
+  if (!active) return
+  pillRail.style.setProperty('--pill-x', `${active.offsetLeft}px`)
+  pillRail.style.setProperty('--pill-y', `${active.offsetTop}px`)
+  pillRail.style.setProperty('--pill-w', `${active.offsetWidth}px`)
+  pillRail.style.setProperty('--pill-h', `${active.offsetHeight}px`)
+  if (pillRail.getAttribute('data-pill-ready') !== 'true') {
+    pillRail.setAttribute('data-pill-ready', 'true')
+  }
+  if (scrollActiveIntoView) {
+    active.scrollIntoView({
+      inline: 'nearest',
+      block: 'nearest',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    })
+  }
+}
+
+function flashSearchKbd(): void {
+  if (!searchKbd) return
+  searchKbd.setAttribute('data-key-active', 'true')
+  if (kbdTimer !== null) window.clearTimeout(kbdTimer)
+  kbdTimer = window.setTimeout(() => {
+    searchKbd.removeAttribute('data-key-active')
+  }, 140)
+}
 
 function readStateFromUrl(): { q: string; category: string } {
   const params = new URLSearchParams(window.location.search)
@@ -37,7 +74,7 @@ function writeStateToUrl(q: string, category: string, replace = false): void {
 
 let currentCategory = ''
 
-function applyFilter(q: string, category: string): number {
+function applyFilter(q: string, category: string, scrollPill = false): number {
   const normalizedQuery = q.trim().toLowerCase()
   let visible = 0
   for (const card of cards) {
@@ -55,6 +92,8 @@ function applyFilter(q: string, category: string): number {
     else pill.removeAttribute('aria-current')
   }
 
+  syncPillIndicator(scrollPill)
+
   const hasFilters = Boolean(normalizedQuery || category)
   if (clearBtn) clearBtn.hidden = !hasFilters
   if (emptyState) emptyState.hidden = visible > 0
@@ -70,7 +109,7 @@ function resetFilters(): void {
   if (input) input.value = ''
   currentCategory = ''
   writeStateToUrl('', '')
-  applyFilter('', '')
+  applyFilter('', '', true)
   input?.focus()
 }
 
@@ -78,17 +117,27 @@ if (input && cards.length > 0) {
   const initial = readStateFromUrl()
   currentCategory = initial.category
   input.value = initial.q
-  const visible = applyFilter(initial.q, initial.category)
+  const visible = applyFilter(initial.q, initial.category, false)
   trackLocalEvent('directory_view', {
     page: 'home',
     category: initial.category || 'all',
     resultCount: visible,
   })
 
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => syncPillIndicator(false)).catch(() => {})
+  }
+  if (pillRail && typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => syncPillIndicator(false))
+    ro.observe(pillRail)
+  } else {
+    window.addEventListener('resize', () => syncPillIndicator(false))
+  }
+
   input.addEventListener('input', () => {
     const q = input.value
     writeStateToUrl(q, currentCategory, true)
-    applyFilter(q, currentCategory)
+    applyFilter(q, currentCategory, false)
   })
 
   input.addEventListener('keydown', (event) => {
@@ -102,7 +151,7 @@ if (input && cards.length > 0) {
     event.preventDefault()
     const q = input.value
     writeStateToUrl(q, currentCategory)
-    const count = applyFilter(q, currentCategory)
+    const count = applyFilter(q, currentCategory, false)
     trackLocalEvent('directory_view', {
       page: 'search',
       category: currentCategory || 'all',
@@ -117,7 +166,7 @@ if (input && cards.length > 0) {
       currentCategory = pill.dataset.categoryPill ?? ''
       const q = input.value
       writeStateToUrl(q, currentCategory)
-      const count = applyFilter(q, currentCategory)
+      const count = applyFilter(q, currentCategory, true)
       trackLocalEvent('directory_view', {
         page: 'category_filter',
         category: currentCategory || 'all',
@@ -133,15 +182,16 @@ if (input && cards.length > 0) {
     const next = readStateFromUrl()
     currentCategory = next.category
     input.value = next.q
-    applyFilter(next.q, next.category)
+    applyFilter(next.q, next.category, true)
   })
 
-  // Keyboard shortcut `/` focuses search cleanly
+  // Keyboard shortcut `/` focuses search cleanly and flashes the shortcut badge
   window.addEventListener('keydown', (event) => {
     if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return
     const target = event.target as HTMLElement | null
     if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
     event.preventDefault()
+    flashSearchKbd()
     input.focus()
   })
 

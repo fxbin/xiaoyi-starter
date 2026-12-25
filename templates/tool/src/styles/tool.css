@@ -5,6 +5,7 @@
 @import "./design-tokens.css";
 @import "./globals.css";
 @import "./compat.css";
+@import "./motion.css";
 
 .shell {
   width: min(1200px, calc(100% - 2rem));
@@ -203,11 +204,17 @@
   border-radius: 999px;
   background: currentColor;
   opacity: 0.35;
+  transform: scale(0.85);
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    background-color var(--dur-fast) ease,
+    opacity var(--dur-fast) ease;
 }
 
 .toggle-chip[data-active="true"] .toggle-dot {
   background: #4ade80;
   opacity: 1;
+  transform: scale(1);
 }
 
 .option-actions {

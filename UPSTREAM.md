@@ -5,7 +5,7 @@
 - **上游仓库**：`https://github.com/A7s-AI/a7s-builder`
 - **此前基线**：`v1.4.1`（commit `ddb68a8481de28420d6924ce92cbcd31a6006758`）
 - **本次选定提交**：**`v1.8.0`（commit `88de6702858e4d7497622851ee4fbb059d715b75`，2026-12-24）**
-- **XiaoYi Starter 当前版本**：**`0.2.0`**（在 `0.1.0` 骨架基础上完整复用 A7s 的 `DESIGN.md` 编译引擎、10 套预设、10 套 OFL 字体、Base UI 原语、`.agents/skills/` 规范技能与零依赖护栏脚本）
+- **XiaoYi Starter 当前版本**：**`0.3.0`**（在 `0.2.0` 整合 A7s 设计系统/Base UI/技能/护栏脚本基础上，新增原创零依赖 `templates/shared/src/styles/motion.css` 动效规范层，灵感来自 `https://designbookmark.com/motion` 的 5 项克制微交互，无第三方动效库）
 
 > 本工程属于深度裁剪的派生结构（`mode: "trimmed-core"`），仅保留静态内容/目录站和纯浏览器工具站所需的最小底座。新生成的网站会**实体复制**所需的共享源码与字体文件，绝不依赖本机某份 `a7s-builder` 或 `xiaoyi-starter` 目录。
 

@@ -7,7 +7,7 @@
 - `scripts/create-site.mjs`：命令行建站入口（零外部运行时依赖，Node.js 24+）。
 - `scripts/lib/`：配置校验、SVG 图标/分享图生成、技能目录读取器（默认使用内置示例）、净室生成器、大陆镜像加速提示（复用自 A7s `install-source.mjs`）。
 - `scripts/tests/`：母工程自动化测试（验证 `--plan` 零写入、非空目录保护、`--design` 编译、数据解析、净室生成等）。
-- `templates/shared/`：Lite 与 Tool 共用的 A7s 6 层样式令牌（含 10 套预设 + 原创 `designbookmark`）、全部 10 套自托管 OFL 字体、`DESIGN.md` 编译引擎与 83 套目录、`.agents/skills/`（`design-theme` / `security-scan` / `launch-audit`）、`asset-headers.ts`、`dev-ports.mjs`、`bundle-budget.mjs`、SEO/本地事件/预览/发布检查/IndexNow 脚本与部署指南。
+- `templates/shared/`：Lite 与 Tool 共用的 A7s 6 层样式令牌（含 10 套预设 + 原创 `designbookmark`）、轻量 `motion.css` 动效规范层（零动效库依赖）、全部 10 套自托管 OFL 字体、`DESIGN.md` 编译引擎与 83 套目录、`.agents/skills/`（`design-theme` / `security-scan` / `launch-audit`）、`asset-headers.ts`、`dev-ports.mjs`、`bundle-budget.mjs`、SEO/本地事件/预览/发布检查/IndexNow 脚本与部署指南。
 - `templates/lite/`：内容与导航目录站模板（静态预渲染，分类/方法/隐私/404 零 JS，首页与详情页极轻原生 TS 交互，零 React）。
 - `templates/tool/`：浏览器工具站模板（英文「批量整理文本列表」示例，静态预渲染首屏壳 + React 19 + 复用的 A7s Base UI 原语组件 + 零 JS 隐私/404 页）。
 - `examples/`：可直接复制修改的站点配置示例（`directory.json`、`text-tool.json`、`directory-rebrand.json`、`text-tool-rebrand.json`）。

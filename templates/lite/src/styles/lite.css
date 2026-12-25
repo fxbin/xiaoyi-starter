@@ -5,6 +5,7 @@
 @import "./design-tokens.css";
 @import "./globals.css";
 @import "./compat.css";
+@import "./motion.css";
 
 .shell {
   width: min(1180px, calc(100% - 2rem));
@@ -329,10 +330,12 @@
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
-.skill-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-lift);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .skill-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-1px);
+  }
 }
 
 .skill-card[hidden] {
@@ -598,6 +601,41 @@
   margin: 0;
   font-size: 0.86rem;
   overflow-wrap: anywhere;
+}
+
+.btn-compact {
+  min-height: 32px;
+  padding: 0 0.65rem;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 640px) {
+  .btn-compact {
+    min-height: 40px;
+  }
+}
+
+.id-copy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.copy-id-note {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.76rem;
+  color: var(--muted-foreground);
+}
+
+.copy-id-note:empty {
+  display: none;
+}
+
+.copy-id-note[data-tone="error"] {
+  color: var(--destructive-ink);
 }
 
 .mono {

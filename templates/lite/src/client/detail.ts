@@ -1,6 +1,7 @@
 /**
  * Minimal client script for Lite directory detail pages:
  * - Tracks directory_view (detail) and source_click distinctly
+ * - Copy Unique ID micro-interaction with honest failure fallback (never emits source_click)
  * - Uses history.back() when returning to same-origin directory so filter state is preserved
  */
 import { trackLocalEvent } from '../lib/analytics.ts'
@@ -13,6 +14,39 @@ if (container) {
     category: container.dataset.category ?? '',
     repository: container.dataset.repository ?? '',
     tested: container.dataset.tested === 'true',
+  })
+}
+
+const copyIdBtn = document.querySelector<HTMLButtonElement>('[data-copy-id]')
+const copyIdStatus = document.querySelector<HTMLElement>('[data-copy-id-status]')
+let copyResetTimer: number | null = null
+
+if (copyIdBtn) {
+  copyIdBtn.addEventListener('click', async () => {
+    const value = copyIdBtn.dataset.copyId ?? ''
+    if (!value) return
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard unavailable')
+      }
+      await navigator.clipboard.writeText(value)
+      copyIdBtn.setAttribute('data-copied', 'true')
+      if (copyIdStatus) {
+        copyIdStatus.textContent = 'Unique ID copied to clipboard.'
+        copyIdStatus.removeAttribute('data-tone')
+      }
+      if (copyResetTimer !== null) window.clearTimeout(copyResetTimer)
+      copyResetTimer = window.setTimeout(() => {
+        copyIdBtn.setAttribute('data-copied', 'false')
+        if (copyIdStatus) copyIdStatus.textContent = ''
+      }, 1600)
+    } catch {
+      copyIdBtn.setAttribute('data-copied', 'false')
+      if (copyIdStatus) {
+        copyIdStatus.textContent = 'Copy failed — select and copy the ID manually.'
+        copyIdStatus.setAttribute('data-tone', 'error')
+      }
+    }
   })
 }
 

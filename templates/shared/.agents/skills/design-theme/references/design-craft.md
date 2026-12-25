@@ -121,3 +121,19 @@ When generating hero illustrations, product thumbnails, or OG images via `.agent
 | **Dark Mode** | Zero white flashes on SSR hydration, crisp hairline card edges, legible dialogs/toasts | `scrollWidth === 390`, drawer/sheet opens cleanly without body scroll bleed |
 | **Focus & Keyboard** | Visible `:focus-visible` ring on every interactive control, Escape closes dialogs/sheets | Logical tab order, no trapped focus |
 | **States** | Empty, loading (`Skeleton`), validation error (`text-destructive`), and disabled states all legible | Sticky toolbars and bottom actions do not overlap form inputs |
+
+---
+
+## 9. Motion & Micro-Interaction Discipline (`src/styles/motion.css`)
+
+Inspired by functional state transitions from `https://designbookmark.com/motion`, keep motion crisp, lightweight (`< 1.5 KB` gzip, zero physics libraries), and strictly tied to user actions:
+
+- **Timing & easing tokens**: `--dur-press: 110ms`, `--dur-fast: 160ms`, `--dur-base: 220ms`, `--dur-pulse: 260ms`, `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, `--ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1)`.
+- **Five approved primitives**:
+  1. **Tactile press (`.motion-press`)**: `:active:not(:disabled) { transform: scale(0.975); }`; gate card hover lifts behind `@media (hover: hover)`.
+  2. **Sliding pill indicator (`.pill-rail` + `.pill-indicator`)**: GPU-composited `translate3d(--pill-x, --pill-y, 0)` + `width` underlay; activate transparency only after `[data-pill-ready="true"]` so no-JS and first paint stay crisp.
+  3. **Copy morph (`.copy-morph`)**: icon crossfade/scale + fixed-height vertical `Copy -> Copied` label roll via `[data-copied="true"]` (reset ~1.6s; never set on error or empty input). On solid primary buttons, add `.copy-morph-on-primary` to preserve contrast.
+  4. **Shortcut key flash (`[data-search-kbd][data-key-active="true"]`)**: brief 120–140ms press highlight when `/` focuses search.
+  5. **Stat delta pulse (`[data-pulsing="true"]`)**: `tabular-nums` + subtle 260ms emerald highlight fade when output counts change meaningfully (skip heavy digit rollers that lag during large pastes).
+- **`prefers-reduced-motion: reduce` fidelity**: collapse durations to `0.01ms` and cancel decorative press/hover transforms, **never** override stateful positioning transforms on `.pill-indicator` or `.copy-label-track`.
+- **Explicit exclusions**: no `motion`/GSAP runtime, no SVG goo filters, no particle bursts, no shred/dust gimmicks, and no per-keystroke input bounce.
