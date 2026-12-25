@@ -1,6 +1,6 @@
 # Third-Party Notices & Attributions
 
-**XiaoYi Starter** (`0.2.0`) is derived from **A7s Builder v1.8.0** (`88de6702858e4d7497622851ee4fbb059d715b75`), licensed under the [MIT License](LICENSE).
+**XiaoYi Starter** (`0.4.0`) is derived from **A7s Builder v1.8.0** (`88de6702858e4d7497622851ee4fbb059d715b75`), licensed under the [MIT License](LICENSE).
 
 ## Upstream Project (MIT License)
 
@@ -24,7 +24,11 @@ All 10 Latin-subset WOFF2 binaries are redistributed verbatim under `templates/s
 - **IBM Plex Sans & IBM Plex Mono** — IBM Corp. ([IBM-Plex-Sans-OFL.txt](templates/shared/src/assets/fonts/LICENSES/IBM-Plex-Sans-OFL.txt), [IBM-Plex-Mono-OFL.txt](templates/shared/src/assets/fonts/LICENSES/IBM-Plex-Mono-OFL.txt))
 - **JetBrains Mono** — The JetBrains Mono Project Authors ([JetBrains-Mono-OFL.txt](templates/shared/src/assets/fonts/LICENSES/JetBrains-Mono-OFL.txt))
 
+Build-time static TTF subsets under `templates/shared/scripts/og-fonts/` (`Inter-Regular.ttf`, `Inter-Bold.ttf`, `IBM-Plex-Mono-Regular.ttf`) are instantiated/decompressed verbatim from the OFL-1.1 Inter and IBM Plex Mono WOFF2 files above strictly for offline PNG rasterization via `@resvg/resvg-js` and are excluded from client Vite bundles.
+
 ## Libraries & Icons (Generated Sites)
+
+- **`@resvg/resvg-js`** — MPL-2.0 License (build-time devDependency for rasterizing SVG to `og-card.png` and `apple-touch-icon.png`).
 
 - **Base UI (`@base-ui/react`)** — MIT License (Tool template).
 - **`class-variance-authority`** — Apache-2.0 License (Tool template).

@@ -1,4 +1,4 @@
-# XiaoYi Starter (`v0.3.0`)
+# XiaoYi Starter (`v0.4.0`)
 
 我自持源码的海外独立开发建站模板工程，基于 **A7s Builder v1.8.0**（commit `88de6702858e4d7497622851ee4fbb059d715b75`）深度裁剪并整合其成熟设计规范体系。
 
@@ -6,7 +6,15 @@
 > 账号、订阅、积分、D1/R2 等未来扩展方案见 [docs/saas-expansion.md](docs/saas-expansion.md)。
 > 给后续 AI 的立项需求表见 [docs/new-site-intake.md](docs/new-site-intake.md)。
 
-## 1. v0.2.0 核心升级（直接复用 A7s Builder v1.8.0，避免重复开发）
+## 1. v0.4.0 核心升级（基于海外调研补齐 P0 生产与运营基线）
+
+- **静态 PNG 社交分享图与 PWA 基础图标（修复 SVG OG 图盲区）**：内置 `@resvg/resvg-js` 与构建期 OFL-1.1 静态 TTF 字体（位于 `scripts/og-fonts/`，不进入前端包预算），在建站时与站内 `pnpm brand:assets` 中离线生成 `og-card.png`（1200×630）、`apple-touch-icon.png`（180×180）与 `manifest.webmanifest`；补齐 `og:image:type/width/height/alt`、`theme-color`；`live` 模式拒绝 `.svg` 作为 `og:image`。
+- **生成站内置 CI 门禁**：随每个生成站自动下发 `.github/workflows/ci.yml`（push/PR 自动跑 `lint`、`typecheck`、`test`、`security:scan`、`build`、`budget:check`、`deploy:check`），附注释态 Cloudflare 部署与 IndexNow 预演参考。
+- **跨多站共享层增量同步（`pnpm sync:plan` / `pnpm sync:site`）**：每个新站的 `starter.json` 自动记录 `managedFiles` SHA-256 基线；母工程修复共享层后可只读审查差异，或安全快进未修改的文件（绝不覆盖冲突与本地改动）。
+- **生产安全头与静态死内链校验**：`preview` 与 `live` 均输出全局 `/*` 安全响应头（`asset-headers.ts` 预留 1 条规则预算，总规则 ≤ 100）；`check-site.mjs` 新增全站静态内链、资源路径及同源 `hreflang` 目标存在性扫描。
+- **Lite 目录站零后端运营三件套 & 结构化数据**：新增 `pnpm check:links` 死链巡检脚本（支持 `--dry-run` / `--markdown` / `--json`）；支持可选 `directory.submitUrl` / `reportIssueUrl`（仅放行 `https://` / `mailto:`）；自动生成 `/rss.xml` 与 sitemap `lastmod`；补齐 Lite `ItemList`/`BreadcrumbList` 与 Tool `WebApplication` `offers`（`price: "0"`）。
+
+## 2. v0.2.0 / v0.3.0 既有能力（直接复用 A7s Builder v1.8.0）
 
 - **`DESIGN.md` 规范化设计系统 & 离线 OKLCH 编译器**：引入 A7s 原版 6 层 CSS 令牌栈、10 套零紫色纯 MIT 内置预设（`vercel`、`apple`、`claude`、`airbnb`、`supabase`、`wise`、`ibm`、`clickhouse`、`posthog`、`resend`）、10 字体全量自托管 OFL-1.1 WOFF2、82 套 MIT 目录，并新增原创 **`designbookmark`** 单色发丝画廊预设（总计 **83 套 / 11 套离线可用**）。
 - **随新站自动下发 `.agents/skills/`**：每个生成站自带 `design-theme`（设计规范手册）、`security-scan`（A7s 原版 410 行零依赖安全扫描 `scan.mjs`）和 `launch-audit`（5 维上线核查清单）。
@@ -14,14 +22,14 @@
 - **工程与性能护栏脚本**：复用 `asset-headers.ts`（自动生成 Cloudflare 不可变缓存 `_headers`，preview 自动前置合并 `X-Robots-Tag: noindex, nofollow`）、`dev-ports.mjs`（IPv4/IPv6 双栈端口顺延）、`bundle-budget.mjs`（静态首页闭包 gzip 预算校验）与 `install-source.mjs`（大陆时区自动提示 npmmirror 加速）。
 - **轻量克制动效层 (`src/styles/motion.css`，v0.3.0)**：提炼自 `https://designbookmark.com/motion` 的 5 项零依赖 CSS + 极轻 DOM 微交互（滑动分类胶囊、复制图标变形与文字纵滚、`/` 快捷键闪按、按压微缩/开关回弹、统计数值变化微脉冲），严格遵循 `prefers-reduced-motion: reduce` 且已写入 `.agents/skills/design-theme/references/design-craft.md`；不引入第三方物理引擎。
 
-## 2. 两种可用模板
+## 3. 两种可用模板
 
 | 模板 | 适用场景 | 打包与交互策略 | 示例配置 |
 | --- | --- | --- | --- |
 | **`lite`** | 内容站、导航站、资源目录站 | 静态预渲染全部 HTML；分类/方法/隐私/404 **0 KB JS**；首页与详情页仅加载极轻原生 TS | [examples/directory.json](examples/directory.json)（`designbookmark`） |
 | **`tool`** | 浏览器端小工具（输入 → 实时处理 → Diff → 复制/下载） | 静态预渲染首屏壳与 5 行示例表；`/privacy/` 与 `/404.html` **0 KB JS**；交互工作台复用 A7s Base UI 原语 + React 19 | [examples/text-tool.json](examples/text-tool.json)（`vercel`） |
 
-## 3. 从零创建下一站的最短命令
+## 4. 从零创建下一站的最短命令
 
 > 运行环境：**Node.js >= 24.0.0**、**pnpm >= 10**（已实测 Node v24.15.0 + pnpm 11.17.0）。
 
@@ -41,29 +49,25 @@ pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm security:scan &
 pnpm preview -- --port 4181
 ```
 
-## 4. 站点内常用规范命令
+## 5. 站点内常用规范命令
 
 每个生成的独立站都自带以下脚本：
 
+- `pnpm brand:assets`：修改 `site.config.json` 后离线重生成 `favicon.svg`、`og-card.svg`、`og-card.png`（1200×630）、`apple-touch-icon.png`（180×180）与 `manifest.webmanifest`
+- `pnpm check:links -- --dry-run`（Lite）：离线列出待巡检的外部仓库/许可链接清单（去掉 `--dry-run` 执行真实外链探测）
 - `pnpm design:use -- --list --curated`：查看 11 套离线纯 MIT 预设（含 `designbookmark`）
 - `pnpm design:use -- <slug> --offline`：切换并离线编译新的 `DESIGN.md` + `src/styles/design-tokens.css`
 - `pnpm design:compile`：修改根目录 `DESIGN.md` 后重新编译语义令牌并输出对比度审计
 - `pnpm security:scan`：运行 A7s 确定性安全与密钥扫描
 - `pnpm budget:check`：校验客户端首页静态闭包 gzip 体积预算（Lite 默认 35 KB，Tool 默认 140 KB）
-- `pnpm build:live && pnpm deploy:check:live`：正式构建（拒绝占位域名、`noindex: true` 与未清理占位词）
+- `pnpm build:live && pnpm deploy:check:live`：正式构建（拒绝占位域名、`noindex: true`、`.svg` OG 图与未清理占位词，并校验安全头与全部内链）
 - `pnpm indexnow:init` / `pnpm seo:indexnow -- --dry-run`：按站生成独立 Key 与预演（preview/noindex 自动跳过）
 
-## 5. 修改品牌与业务的位置
-
-- 品牌名、短徽标、强调色、域名、主题预设/设计 slug、SEO 描述、隐私文案与开关：`site.config.json`
-- 视觉设计规范源文件：`DESIGN.md` → 编译产物 `src/styles/design-tokens.css`
-- 公共派生令牌桥接：`src/styles/compat.css`
-- Lite 数据与页面：`src/data/items.json`（规范见 `docs/data-schema.md`）、`src/render/pages.ts`
-- Tool 核心逻辑与交互：`src/lib/text-cleaner.ts`、`src/components/TextCleanerApp.tsx`
-
-## 6. 母工程自检
+## 6. 多站同步与母工程自检
 
 ```sh
 # 在仓库根目录执行
 pnpm lint && pnpm test
+pnpm sync:plan --target ../xiaoyi-starter-verify/demo-directory
+pnpm sync:site --target ../xiaoyi-starter-verify/demo-directory --apply  # 仅快进无冲突的共享文件
 ```

@@ -101,3 +101,32 @@ test('static privacy and 404 pages ship zero JavaScript; home has readable fallb
     assert.match(readFileSync(resolve('dist/index.html'), 'utf8'), /content="noindex, nofollow"/)
   }
 })
+
+test('emits WebApplication free offer JSON-LD, PNG OG metadata, and mode-aware security headers', () => {
+  const preview = buildAllToolPages(site, 'preview', { cssHref: '/assets/app.css', appScript: '/assets/app.js' })
+  assert.match(preview.resources._headers, /X-Content-Type-Options:\s*nosniff/)
+  assert.match(preview.resources._headers, /X-Robots-Tag:\s*noindex,\s*nofollow/)
+
+  const live = buildAllToolPages(
+    {
+      ...site,
+      environment: 'production',
+      noindex: false,
+      allowIndexingInProduction: true,
+      site: { ...site.site, url: 'https://real-tool.org' },
+    },
+    'live',
+    { cssHref: '/assets/app.css', appScript: '/assets/app.js' },
+  )
+  assert.match(live.resources._headers, /X-Content-Type-Options:\s*nosniff/)
+  assert.doesNotMatch(live.resources._headers, /X-Robots-Tag:\s*noindex/)
+  const liveHome = live.pages.find((p) => p.route === '/')
+  assert.ok(liveHome)
+  assert.match(liveHome.html, /"isAccessibleForFree":true/)
+  assert.match(liveHome.html, /"price":"0"/)
+  assert.match(liveHome.html, /property="og:image" content="https:\/\/real-tool\.org\/og-card\.png"/)
+  assert.match(liveHome.html, /property="og:image:width" content="1200"/)
+  assert.match(liveHome.html, /property="og:image:height" content="630"/)
+  assert.match(liveHome.html, /rel="apple-touch-icon"/)
+  assert.match(liveHome.html, /rel="manifest"/)
+})

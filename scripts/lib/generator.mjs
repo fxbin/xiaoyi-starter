@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,7 +9,7 @@ import {
   UPSTREAM_A7S,
 } from './constants.mjs'
 import { validateAndNormalizeConfig } from './config-schema.mjs'
-import { renderFaviconSvg, renderOgCardSvg } from './favicon.mjs'
+import { generateBrandAssets } from './favicon.mjs'
 import { suggestInstallRegistry } from './install-source.mjs'
 import { loadDirectoryDataset } from './skills-loader.mjs'
 import { compileDesignMarkdown } from '../../templates/shared/scripts/design-compiler.mjs'
@@ -31,7 +32,12 @@ function isInsideDir(candidate, parent) {
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
 }
 
-const ALLOWED_DOT_DIRS = new Set(['.agents'])
+const ALLOWED_DOT_DIRS = new Set(['.agents', '.github'])
+const UNMANAGED_SHARED_FILES = new Set(['src/styles/design-tokens.css'])
+
+function sha256Hex(buffer) {
+  return createHash('sha256').update(buffer).digest('hex')
+}
 
 async function listTemplateFiles(dir, prefix = '') {
   const entries = await readdir(dir, { withFileTypes: true })
@@ -83,19 +89,22 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
     'pnpm budget:check     # 客户端首页闭包 gzip 预算校验',
     'pnpm deploy:check     # 发布前检查（preview 模式）',
     'pnpm preview          # 本地静态预览（端口占用自动顺延）',
+    'pnpm brand:assets     # 离线重生成 favicon / 1200×630 PNG OG / Apple 图标 / manifest',
     'pnpm design:use -- --list --curated  # 查看 11 套离线纯 MIT 设计预设',
     '```',
     '',
     '## 修改品牌与业务的位置',
     '',
     '- 品牌名、域名、主题、SEO、隐私说明、功能开关：`site.config.json`',
-    '- 品牌图标与分享图：`public/favicon.svg`、`public/og-card.svg`',
+    '- 品牌图标与分享图：`public/favicon.svg`、`public/og-card.png`、`public/apple-touch-icon.png`、`public/manifest.webmanifest`（改完配置后跑 `pnpm brand:assets`）',
     '- 样式令牌与主题色：`src/styles/tokens.css`',
   ]
 
   if (isLite) {
     lines.push(
       '- 目录数据与分类：`src/data/items.json`（字段规范见 `docs/data-schema.md`）',
+      '- 死链巡检：`pnpm check:links -- --dry-run`（仅列清单，零外网）；去掉 `--dry-run` 执行真实外链探测',
+      '- 可选投稿/纠错入口：在 `site.config.json` 的 `directory.submitUrl` / `directory.reportIssueUrl` 填入 `https://` 或 `mailto:` 地址',
       '- 页面结构与渲染：`src/render/pages.ts`、`src/render/layout.ts`',
       `- 当前数据来源：${datasetMeta.originLabel}`,
     )
@@ -109,16 +118,16 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
 
   lines.push(
     '',
-    '## 正式构建、部署与 IndexNow',
+    '## CI、正式构建、部署与 IndexNow',
     '',
-    '详见 [docs/deployment.md](docs/deployment.md)。正式构建（`pnpm build:live`）会自动拒绝占位域名、`noindex: true` 和未清理的示例占位词。',
+    '已内置 [.github/workflows/ci.yml](.github/workflows/ci.yml)（推送/PR 自动执行静态检查、测试、安全扫描、构建与预算校验）。正式构建、安全头、IndexNow 与回滚见 [docs/deployment.md](docs/deployment.md)。',
     '',
     '## 版本来源与升级',
     '',
     `- 包名：\`${packageSlug}\``,
     `- 生成器：\`${STARTER_NAME}@${STARTER_VERSION}\``,
     `- 上游基线：A7s Builder \`${UPSTREAM_A7S.tag}\`（\`${UPSTREAM_A7S.commit}\`，\`${UPSTREAM_A7S.mode}\`）`,
-    '- 深度裁剪站点升级原则：查看 `starter.json` 记录的 commit，按需手动比对合并单个共享文件（如 `src/lib/seo.ts`、`src/styles/tokens.css`、`scripts/check-site.mjs`）。',
+    '- 共享层增量同步：`starter.json` 已记录 `managedFiles` SHA-256 基线。母工程更新后，可在母工程运行 `pnpm sync:plan --target <本站目录>` 查看可安全快进的共享文件，不会覆盖本站已修改的文件。',
     '',
   )
 
@@ -213,9 +222,14 @@ export async function planOrCreateSite({
 
   const outputs = new Map()
 
-  // 1. Copy shared template files first
+  // 1. Copy shared template files first and record baseline SHA-256 hashes for sync:plan
+  const managedFiles = {}
   for (const file of await listTemplateFiles(SHARED_DIR)) {
-    outputs.set(file.rel, await readFile(file.full))
+    const content = await readFile(file.full)
+    outputs.set(file.rel, content)
+    if (!UNMANAGED_SHARED_FILES.has(file.rel)) {
+      managedFiles[file.rel] = sha256Hex(content)
+    }
   }
 
   // 2. Overlay template-specific files (skip template.package.json; map template.biome.json -> biome.json)
@@ -278,35 +292,18 @@ export async function planOrCreateSite({
     name: packageSlug,
     upstream: UPSTREAM_A7S,
     createdFromConfigTemplate: resolvedTemplate,
+    managedFiles: Object.fromEntries(
+      Object.entries(managedFiles).sort(([a], [b]) => a.localeCompare(b)),
+    ),
   }
 
   outputs.set('starter.json', Buffer.from(JSON.stringify(starterMeta, null, 2) + '\n', 'utf8'))
   outputs.set('site.config.json', Buffer.from(JSON.stringify(siteConfig, null, 2) + '\n', 'utf8'))
   outputs.set('package.json', Buffer.from(renderSitePackageJson({ packageSlug, template: resolvedTemplate, templatePkg }), 'utf8'))
-  outputs.set(
-    'public/favicon.svg',
-    Buffer.from(
-      renderFaviconSvg({
-        name: siteConfig.brand.name,
-        shortName: siteConfig.brand.shortName,
-        accentColor: siteConfig.brand.accentColor,
-      }),
-      'utf8',
-    ),
-  )
-  outputs.set(
-    'public/og-card.svg',
-    Buffer.from(
-      renderOgCardSvg({
-        name: siteConfig.brand.name,
-        shortName: siteConfig.brand.shortName,
-        tagline: siteConfig.brand.tagline,
-        accentColor: siteConfig.brand.accentColor,
-        template: resolvedTemplate,
-      }),
-      'utf8',
-    ),
-  )
+  const brandAssets = generateBrandAssets(siteConfig)
+  for (const [assetName, content] of Object.entries(brandAssets)) {
+    outputs.set(`public/${assetName}`, content)
+  }
   outputs.set('README.md', Buffer.from(renderSiteReadme({ siteConfig, packageSlug, datasetMeta }), 'utf8'))
   outputs.set('AGENTS.md', Buffer.from(renderSiteAgentsMd({ siteConfig }), 'utf8'))
   outputs.set(

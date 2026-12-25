@@ -5,6 +5,16 @@ import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { execFileSync } from 'node:child_process'
 import { planOrCreateSite } from '../lib/generator.mjs'
+import { syncOrPlanSite } from '../lib/sync.mjs'
+
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+
+function readPngSize(filePath) {
+  const buf = readFileSync(filePath)
+  assert.ok(buf.length >= 24 && buf.subarray(0, 8).equals(PNG_MAGIC), `${filePath} must be valid PNG`)
+  assert.equal(buf.subarray(12, 16).toString('ascii'), 'IHDR')
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), bytes: buf.length }
+}
 
 const ROOT = resolve(import.meta.dirname, '..', '..')
 const CREATE_CLI = join(ROOT, 'scripts', 'create-site.mjs')
@@ -271,6 +281,135 @@ test('--design apple compiles offline curated Apple tokens into Tool site', asyn
     assert.equal(siteCfg.theme.designSlug, 'apple')
     assert.equal(existsSync(join(target, 'src/components/ui/button.tsx')), true)
     assert.equal(existsSync(join(target, 'src/components/patterns/EmptyState.tsx')), true)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('generates valid raster PNG OG/touch icons, manifest, CI workflow, and managedFiles hashes', async () => {
+  const base = makeTempDir()
+  try {
+    const target = join(base, 'assets-and-ci')
+    await planOrCreateSite({
+      template: 'lite',
+      configPath: join(ROOT, 'examples/directory.json'),
+      targetPath: target,
+      sampleOnly: true,
+    })
+
+    const ogSize = readPngSize(join(target, 'public/og-card.png'))
+    assert.equal(ogSize.width, 1200)
+    assert.equal(ogSize.height, 630)
+    assert.ok(ogSize.bytes < 300 * 1024, `og-card.png should stay under 300 KB (got ${ogSize.bytes})`)
+
+    const touchSize = readPngSize(join(target, 'public/apple-touch-icon.png'))
+    assert.equal(touchSize.width, 180)
+    assert.equal(touchSize.height, 180)
+
+    const manifest = JSON.parse(readFileSync(join(target, 'public/manifest.webmanifest'), 'utf8'))
+    assert.equal(manifest.name, 'Field Index')
+    assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 2)
+
+    assert.equal(existsSync(join(target, '.github/workflows/ci.yml')), true)
+    assert.equal(existsSync(join(target, 'scripts/generate-brand-assets.mjs')), true)
+    assert.equal(existsSync(join(target, 'scripts/check-links.mjs')), true)
+
+    const siteCfg = JSON.parse(readFileSync(join(target, 'site.config.json'), 'utf8'))
+    assert.equal(siteCfg.seo.ogImage, '/og-card.png')
+
+    const starter = JSON.parse(readFileSync(join(target, 'starter.json'), 'utf8'))
+    assert.equal(starter.xiaoyiStarterVersion, '0.4.0')
+    assert.ok(starter.managedFiles['src/lib/seo.ts'])
+    assert.equal('src/styles/design-tokens.css' in starter.managedFiles, false)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('rejects unsafe javascript: scheme in directory submitUrl/reportIssueUrl and accepts https/mailto', async () => {
+  const base = makeTempDir()
+  try {
+    const badCfg = join(base, 'bad-submit.json')
+    const baseCfg = JSON.parse(readFileSync(join(ROOT, 'examples/directory.json'), 'utf8'))
+    writeFileSync(
+      badCfg,
+      JSON.stringify({
+        ...baseCfg,
+        directory: { ...baseCfg.directory, submitUrl: 'javascript:alert(1)' },
+      }),
+      'utf8',
+    )
+    await assert.rejects(
+      () => planOrCreateSite({ template: 'lite', configPath: badCfg, targetPath: join(base, 'out'), plan: true }),
+      /https:\/\/ or mailto:/i,
+    )
+
+    const goodCfg = join(base, 'good-submit.json')
+    writeFileSync(
+      goodCfg,
+      JSON.stringify({
+        ...baseCfg,
+        directory: {
+          ...baseCfg.directory,
+          submitUrl: 'https://github.com/example-org/dir/issues/new',
+          reportIssueUrl: 'mailto:hello@fieldindex.example?subject=Broken%20{id}',
+        },
+      }),
+      'utf8',
+    )
+    const target = join(base, 'good-out')
+    await planOrCreateSite({ template: 'lite', configPath: goodCfg, targetPath: target, sampleOnly: true })
+    const saved = JSON.parse(readFileSync(join(target, 'site.config.json'), 'utf8'))
+    assert.equal(saved.directory.submitUrl, 'https://github.com/example-org/dir/issues/new')
+    assert.equal(saved.directory.reportIssueUrl, 'mailto:hello@fieldindex.example?subject=Broken%20{id}')
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('sync:plan and sync:site fast-forward untouched updates and never overwrite conflicts', async () => {
+  const base = makeTempDir()
+  try {
+    const target = join(base, 'sync-target')
+    await planOrCreateSite({
+      template: 'tool',
+      configPath: join(ROOT, 'examples/text-tool.json'),
+      targetPath: target,
+    })
+
+    const initialPlan = await syncOrPlanSite({ targetPath: target, apply: false })
+    assert.equal(initialPlan.summary.fastForward, 0)
+    assert.equal(initialPlan.summary.conflict, 0)
+    assert.equal(initialPlan.summary.localModified, 0)
+    assert.ok(initialPlan.summary.unchanged > 10)
+
+    // Simulate 1 fast-forward file (untouched relative to older baseline) + 1 conflict file (both changed)
+    const starterPath = join(target, 'starter.json')
+    const starter = JSON.parse(readFileSync(starterPath, 'utf8'))
+    const ffRel = 'scripts/dev-ports.mjs'
+    const conflictRel = 'src/lib/analytics.ts'
+    const oldContent = '// simulated old version\n'
+    const crypto = await import('node:crypto')
+    const oldHash = crypto.createHash('sha256').update(oldContent).digest('hex')
+
+    writeFileSync(join(target, ffRel), oldContent, 'utf8')
+    starter.managedFiles[ffRel] = oldHash
+    writeFileSync(join(target, conflictRel), '// local custom edit\n', 'utf8')
+    starter.managedFiles[conflictRel] = oldHash
+    writeFileSync(starterPath, `${JSON.stringify(starter, null, 2)}\n`, 'utf8')
+
+    const planReport = await syncOrPlanSite({ targetPath: target, apply: false })
+    assert.equal(planReport.summary.fastForward, 1)
+    assert.equal(planReport.fastForward[0].path, ffRel)
+    assert.equal(planReport.summary.conflict, 1)
+    assert.equal(planReport.conflict[0].path, conflictRel)
+    assert.equal(readFileSync(join(target, ffRel), 'utf8'), oldContent)
+
+    const applyReport = await syncOrPlanSite({ targetPath: target, apply: true })
+    assert.equal(applyReport.summary.applied, 1)
+    assert.deepEqual(applyReport.applied, [ffRel])
+    assert.notEqual(readFileSync(join(target, ffRel), 'utf8'), oldContent)
+    assert.equal(readFileSync(join(target, conflictRel), 'utf8'), '// local custom edit\n')
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

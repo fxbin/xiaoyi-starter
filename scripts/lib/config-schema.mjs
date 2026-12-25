@@ -26,6 +26,29 @@ function assertHexColor(value, fieldPath, errors) {
   return value.trim()
 }
 
+function assertSafeActionUrl(value, fieldPath, errors) {
+  if (value === undefined || value === null || value === '') return undefined
+  if (typeof value !== 'string') {
+    errors.push(`Config field "${fieldPath}" must be a string URL (https:// or mailto:).`)
+    return undefined
+  }
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+  try {
+    // Allow template placeholders like {id} and {title} when validating URL scheme
+    const probe = trimmed.replaceAll('{id}', 'entry-id').replaceAll('{title}', 'entry-title')
+    const parsed = new URL(probe)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'mailto:') {
+      errors.push(`Config field "${fieldPath}" must use https:// or mailto: (got "${parsed.protocol}").`)
+      return undefined
+    }
+    return trimmed
+  } catch {
+    errors.push(`Config field "${fieldPath}" must be a valid https:// or mailto: URL.`)
+    return undefined
+  }
+}
+
 function slugifyPackageName(raw) {
   const slug = String(raw ?? '')
     .toLowerCase()
@@ -124,6 +147,8 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride) {
       ? seo.titleTemplate.trim()
       : `%s | ${brandName}`
   const defaultDescription = requireString(seo, ['seo', 'defaultDescription'], errors)
+  const ogImage =
+    typeof seo.ogImage === 'string' && seo.ogImage.trim() ? seo.ogImage.trim() : '/og-card.png'
   const twitterCard =
     seo.twitterCard === 'summary' || seo.twitterCard === 'summary_large_image'
       ? seo.twitterCard
@@ -189,6 +214,22 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride) {
           ? rawDir.sampleNotice.trim()
           : 'Entries are catalogued by metadata only. Untested items are marked honestly and linked directly to their original source.',
     }
+    const submitUrl = assertSafeActionUrl(rawDir.submitUrl, 'directory.submitUrl', errors)
+    if (submitUrl) {
+      directory.submitUrl = submitUrl
+      directory.submitLabel =
+        typeof rawDir.submitLabel === 'string' && rawDir.submitLabel.trim()
+          ? rawDir.submitLabel.trim()
+          : 'Submit resource'
+    }
+    const reportIssueUrl = assertSafeActionUrl(rawDir.reportIssueUrl, 'directory.reportIssueUrl', errors)
+    if (reportIssueUrl) {
+      directory.reportIssueUrl = reportIssueUrl
+      directory.reportIssueLabel =
+        typeof rawDir.reportIssueLabel === 'string' && rawDir.reportIssueLabel.trim()
+          ? rawDir.reportIssueLabel.trim()
+          : 'Report broken link'
+    }
     if (isRecord(rawConfig.dataSource) && typeof rawConfig.dataSource.localPath === 'string' && rawConfig.dataSource.localPath.trim()) {
       localDataPath = rawConfig.dataSource.localPath.trim()
     }
@@ -253,7 +294,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride) {
     seo: {
       titleTemplate,
       defaultDescription,
-      ogImage: '/og-card.svg',
+      ogImage,
       twitterCard,
       indexNow: {
         enabled: indexNowEnabled,

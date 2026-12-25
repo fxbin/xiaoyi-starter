@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
@@ -103,4 +104,66 @@ test('built dist output contains readable no-JS pages when dist exists', () => {
   assert.match(html, /content="noindex, nofollow"/)
   assert.equal(existsSync(resolve('dist/404.html')), true)
   assert.equal(existsSync(resolve('dist/robots.txt')), true)
+  assert.equal(existsSync(resolve('dist/rss.xml')), true)
+})
+
+test('emits RSS 2.0, sitemap lastmod, ItemList/BreadcrumbList JSON-LD, PNG OG metadata, and security headers', () => {
+  const liveSite = {
+    ...site,
+    environment: 'production',
+    noindex: false,
+    allowIndexingInProduction: true,
+    site: { ...site.site, url: 'https://real-directory.org' },
+    directory: {
+      ...site.directory,
+      submitUrl: 'https://github.com/example-org/catalog/issues/new',
+      submitLabel: 'Submit entry',
+      reportIssueUrl: 'mailto:team@real-directory.org?subject={id}',
+      reportIssueLabel: 'Report issue',
+    },
+  }
+  const { pages, resources } = buildAllLitePages(liveSite, dataset, 'live', {
+    cssHref: '/assets/app.css',
+    directoryScript: '/assets/directory.js',
+    detailScript: '/assets/detail.js',
+  })
+
+  assert.match(resources['rss.xml'], /<rss version="2\.0"/)
+  assert.match(resources['rss.xml'], /<item>/)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dataset.asOf ?? '')) {
+    assert.match(resources['sitemap.xml'], new RegExp(`<lastmod>${dataset.asOf}</lastmod>`))
+  }
+  assert.match(resources._headers, /X-Content-Type-Options:\s*nosniff/)
+  assert.match(resources._headers, /Referrer-Policy:/)
+  assert.doesNotMatch(resources._headers, /X-Robots-Tag:\s*noindex/)
+
+  const home = pages.find((p) => p.route === '/')
+  const detail = pages.find((p) => p.route.startsWith('/skills/'))
+  assert.ok(home && detail)
+  assert.match(home.html, /"@type":"ItemList"/)
+  assert.match(home.html, /property="og:image:type" content="image\/png"/)
+  assert.match(home.html, /property="og:image:width" content="1200"/)
+  assert.match(home.html, /application\/rss\+xml/)
+  assert.match(home.html, /Submit entry/)
+  assert.match(detail.html, /"@type":"BreadcrumbList"/)
+  assert.match(detail.html, /Report issue/)
+
+  // When submit/report hooks are unset, links must not render
+  const { pages: cleanPages, resources: previewRes } = buildAllLitePages(
+    { ...site, directory: { ...site.directory, submitUrl: undefined, reportIssueUrl: undefined } },
+    dataset,
+    'preview',
+    { cssHref: '/assets/app.css' },
+  )
+  assert.doesNotMatch(cleanPages[0].html, /Submit entry|Report issue/)
+  assert.match(previewRes._headers, /X-Robots-Tag:\s*noindex,\s*nofollow/)
+})
+
+test('check-links --dry-run runs with zero network calls and outputs valid JSON', () => {
+  const scriptPath = resolve('scripts/check-links.mjs')
+  const stdout = execFileSync(process.execPath, [scriptPath, '--dry-run', '--json'], { encoding: 'utf8' })
+  const report = JSON.parse(stdout)
+  assert.equal(report.mode, 'dry-run')
+  assert.equal(report.totalItems, dataset.items.length)
+  assert.equal(typeof report.uniqueUrls, 'number')
 })

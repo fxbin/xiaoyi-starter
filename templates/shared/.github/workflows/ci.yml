@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Security scan
+        run: pnpm security:scan
+
+      - name: Preview build (noindex)
+        run: pnpm build
+
+      - name: Bundle budget check
+        run: pnpm budget:check
+
+      - name: Release integrity check (preview)
+        run: pnpm deploy:check
+
+# Optional production deploy & IndexNow reference (enable ONLY after explicit authorization):
+#   deploy-live:
+#     needs: verify
+#     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+#     runs-on: ubuntu-latest
+#     steps:
+#       - uses: actions/checkout@v4
+#       - uses: pnpm/action-setup@v4
+#         with: { version: 10 }
+#       - uses: actions/setup-node@v4
+#         with: { node-version: 24, cache: pnpm }
+#       - run: pnpm install --frozen-lockfile
+#       - run: pnpm build:live && pnpm deploy:check:live
+#       # 1) Deploy dist-live/ via Cloudflare Workers Static Assets / Wrangler using repo secrets.
+#       # 2) After production health check & https://<host>/<key>.txt HTTP 200 verification:
+#       #    pnpm seo:indexnow -- --dry-run
+#       #    pnpm seo:indexnow || echo "::warning::IndexNow submission failed (non-blocking)"

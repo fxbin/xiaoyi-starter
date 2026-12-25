@@ -2,9 +2,10 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 
-// Workers Static Assets supports up to 100 rules. Never broaden a rule to /assets/*
-// because fixed public files can share this directory with Vite's build output.
-const maxRules = 100
+// Workers Static Assets supports up to 100 rules. Reserve 1 rule for the global
+// /* security/noindex header emitted by build-site.mjs. Never broaden a rule to
+// /assets/* because fixed public files can share this directory with Vite's build output.
+const maxRules = 99
 const clientAsset = /^assets\/[\w.-]+-[\w-]{8}\.(?:js|css|woff2?)$/
 
 export const assetHeaders = {

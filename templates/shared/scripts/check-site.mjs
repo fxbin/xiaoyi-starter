@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Release & build integrity checker (adapted from A7s Builder v1.8.0 first-draft-check.mjs).
- * Validates site.config.json, starter.json, HTML headings/metadata, robots/sitemap/llms,
- * privacy parity (zero external tracker scripts when disabled), and live-mode production guards.
+ * Validates site.config.json, starter.json, PNG OG / icon binaries, manifest.webmanifest,
+ * HTML headings/metadata, security _headers, internal links & hreflang targets,
+ * robots/sitemap/rss/llms, privacy parity, and live-mode production guards.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
@@ -23,6 +24,8 @@ const publicDir = resolve(process.cwd(), 'public')
 
 const errors = []
 const warnings = []
+
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
 const PLACEHOLDER_TEXT_PATTERNS = [
   /\[Your Brand\]/i,
@@ -66,6 +69,20 @@ function isPlaceholderUrl(rawUrl) {
   }
 }
 
+function parsePngDimensions(filePath) {
+  const buf = readFileSync(filePath)
+  if (buf.length < 24 || !buf.subarray(0, 8).equals(PNG_MAGIC)) {
+    return null
+  }
+  const chunkType = buf.subarray(12, 16).toString('ascii')
+  if (chunkType !== 'IHDR') return null
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+    bytes: buf.length,
+  }
+}
+
 function collectHtmlFiles(dir, acc = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name)
@@ -73,6 +90,18 @@ function collectHtmlFiles(dir, acc = []) {
     else if (entry.isFile() && entry.name.endsWith('.html')) acc.push(full)
   }
   return acc
+}
+
+function internalTargetExists(rawPath) {
+  const clean = rawPath.split('?')[0].split('#')[0]
+  if (!clean || clean === '/') return existsSync(join(outDir, 'index.html'))
+  const stripped = clean.replace(/^\/+/, '')
+  if (!stripped) return existsSync(join(outDir, 'index.html'))
+  const direct = join(outDir, stripped)
+  if (existsSync(direct) && statSync(direct).isFile()) return true
+  if (existsSync(join(direct, 'index.html'))) return true
+  if (!stripped.endsWith('.html') && existsSync(join(outDir, `${stripped}.html`))) return true
+  return false
 }
 
 if (!existsSync(sitePath)) {
@@ -109,6 +138,11 @@ if (mode === 'live') {
   if (typeof site.brand?.contactEmail === 'string' && /example\.(com|org|net)|your-domain\.com/i.test(site.brand.contactEmail)) {
     errors.push(`Live build rejected placeholder contact email: "${site.brand.contactEmail}".`)
   }
+  if (typeof site.seo?.ogImage === 'string' && /\.svg(?:$|[?#])/i.test(site.seo.ogImage)) {
+    errors.push(
+      `Live build rejected SVG og:image "${site.seo.ogImage}". Major social platforms require raster PNG/JPEG (1200x630).`,
+    )
+  }
   if (site.seo?.indexNow?.enabled) {
     const keys = existsSync(publicDir)
       ? readdirSync(publicDir).filter((file) => /^[0-9a-f]{32}\.txt$/i.test(file))
@@ -130,9 +164,83 @@ if (mode === 'live') {
   }
 }
 
-for (const required of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'llms.txt', 'favicon.svg', 'og-card.svg']) {
+const requiredArtifacts = [
+  'index.html',
+  '404.html',
+  'robots.txt',
+  'sitemap.xml',
+  'llms.txt',
+  'favicon.svg',
+  'og-card.png',
+  'apple-touch-icon.png',
+  'manifest.webmanifest',
+  '_headers',
+]
+if (site.template === 'lite') {
+  requiredArtifacts.push('rss.xml')
+}
+
+for (const required of requiredArtifacts) {
   if (!existsSync(join(outDir, required))) {
     errors.push(`Missing required build artifact: ${required}`)
+  }
+}
+
+// Validate PNG brand asset integrity & dimensions
+const ogPngPath = join(outDir, 'og-card.png')
+if (existsSync(ogPngPath)) {
+  const ogInfo = parsePngDimensions(ogPngPath)
+  if (!ogInfo) {
+    errors.push('og-card.png is not a valid PNG binary.')
+  } else {
+    if (ogInfo.width !== 1200 || ogInfo.height !== 630) {
+      errors.push(`og-card.png must be 1200x630 (found ${ogInfo.width}x${ogInfo.height}).`)
+    }
+    if (ogInfo.bytes > 1024 * 1024) {
+      errors.push(`og-card.png exceeds 1 MB limit (${ogInfo.bytes} bytes).`)
+    } else if (ogInfo.bytes > 300 * 1024) {
+      warnings.push(`og-card.png is larger than 300 KB target (${ogInfo.bytes} bytes).`)
+    }
+  }
+}
+
+const touchIconPath = join(outDir, 'apple-touch-icon.png')
+if (existsSync(touchIconPath)) {
+  const touchInfo = parsePngDimensions(touchIconPath)
+  if (!touchInfo) {
+    errors.push('apple-touch-icon.png is not a valid PNG binary.')
+  } else if (touchInfo.width !== 180 || touchInfo.height !== 180) {
+    errors.push(`apple-touch-icon.png must be 180x180 (found ${touchInfo.width}x${touchInfo.height}).`)
+  }
+}
+
+const manifestPath = join(outDir, 'manifest.webmanifest')
+if (existsSync(manifestPath)) {
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+    if (!manifest.name || !Array.isArray(manifest.icons) || manifest.icons.length === 0) {
+      errors.push('manifest.webmanifest must define name and non-empty icons array.')
+    }
+  } catch {
+    errors.push('manifest.webmanifest is not valid JSON.')
+  }
+}
+
+// Validate _headers security & indexing policy in both modes
+const headersPath = join(outDir, '_headers')
+if (existsSync(headersPath)) {
+  const headers = readFileSync(headersPath, 'utf8')
+  if (!/X-Content-Type-Options:\s*nosniff/i.test(headers)) {
+    errors.push('_headers missing X-Content-Type-Options: nosniff.')
+  }
+  if (!/Referrer-Policy:/i.test(headers)) {
+    errors.push('_headers missing Referrer-Policy header.')
+  }
+  if (mode === 'preview' && !/X-Robots-Tag:\s*noindex,\s*nofollow/i.test(headers)) {
+    errors.push('Preview _headers must include X-Robots-Tag: noindex, nofollow.')
+  }
+  if (mode === 'live' && /X-Robots-Tag:\s*noindex/i.test(headers)) {
+    errors.push('Live _headers must NOT include X-Robots-Tag: noindex.')
   }
 }
 
@@ -159,6 +267,13 @@ if (existsSync(sitemapPath)) {
   if (mode === 'live' && /example\.(com|org|net)|\.example\b|localhost/i.test(sitemap)) {
     errors.push('Live sitemap.xml contains a placeholder or local domain.')
   }
+}
+
+let siteOrigin = null
+try {
+  siteOrigin = new URL(site.site?.url ?? '').origin
+} catch {
+  siteOrigin = null
 }
 
 const htmlFiles = collectHtmlFiles(outDir)
@@ -194,6 +309,14 @@ for (const file of htmlFiles) {
     if (!/<link\s+rel="canonical"\s+href="https:\/\//i.test(html)) {
       errors.push(`${rel}: live build missing https:// canonical link.`)
     }
+    const ogImageMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)
+    const twitterImageMatch = html.match(/<meta\s+name="twitter:image"\s+content="([^"]+)"/i)
+    if (ogImageMatch && /\.svg(?:$|[?#])/i.test(ogImageMatch[1])) {
+      errors.push(`${rel}: live og:image must not be SVG (${ogImageMatch[1]}).`)
+    }
+    if (twitterImageMatch && /\.svg(?:$|[?#])/i.test(twitterImageMatch[1])) {
+      errors.push(`${rel}: live twitter:image must not be SVG (${twitterImageMatch[1]}).`)
+    }
   }
 
   for (const pattern of PLACEHOLDER_TEXT_PATTERNS) {
@@ -217,10 +340,25 @@ for (const file of htmlFiles) {
   if (site.site?.supportedLocales?.length <= 1 && /hreflang=/i.test(html)) {
     errors.push(`${rel}: single-locale site should not emit unused hreflang links.`)
   }
-}
 
-if (mode === 'preview' && !existsSync(join(outDir, '_headers'))) {
-  warnings.push('Preview build missing _headers file for X-Robots-Tag.')
+  // Static internal link & asset integrity check (zero network calls)
+  for (const attrMatch of html.matchAll(/\b(?:href|src)="(\/(?!\/)[^"]*)"/gi)) {
+    const target = attrMatch[1]
+    if (!internalTargetExists(target)) {
+      errors.push(`${rel}: broken internal reference "${target}".`)
+    }
+  }
+
+  // Guard against same-origin hreflang links pointing to missing static routes
+  for (const hreflangMatch of html.matchAll(/<link\s+[^>]*hreflang="[^"]+"[^>]*href="([^"]+)"/gi)) {
+    const href = hreflangMatch[1]
+    if (siteOrigin && href.startsWith(siteOrigin)) {
+      const targetPath = href.slice(siteOrigin.length) || '/'
+      if (!internalTargetExists(targetPath)) {
+        errors.push(`${rel}: hreflang points to missing route "${targetPath}".`)
+      }
+    }
+  }
 }
 
 for (const warning of warnings) {
@@ -235,4 +373,6 @@ if (errors.length > 0) {
   process.exit(1)
 }
 
-console.log(`[check-site] PASSED (${mode}) · ${htmlFiles.length} HTML pages verified in ${relative(process.cwd(), outDir) || '.'}`)
+console.log(
+  `[check-site] PASSED (${mode}) · ${htmlFiles.length} HTML pages, brand PNGs, security headers & internal links verified in ${relative(process.cwd(), outDir) || '.'}`,
+)

@@ -1,4 +1,12 @@
-import { escapeHtml, renderLlmsTxt, renderRobotsTxt, renderSitemapXml } from '../lib/seo.ts'
+import {
+  escapeHtml,
+  normalizeOrigin,
+  renderLlmsTxt,
+  renderRobotsTxt,
+  renderRssXml,
+  renderSecurityHeaders,
+  renderSitemapXml,
+} from '../lib/seo.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
 import { renderLayout } from './layout.ts'
 import { type DirectoryDataset, type DirectoryItem, getCategories } from './types.ts'
@@ -84,8 +92,36 @@ export function buildAllLitePages(
     sampleNotice: 'Metadata-only catalog. Untested entries are labeled honestly.',
   }
   const categories = getCategories(dataset.items)
+  const origin = normalizeOrigin(site.site.url)
+  const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(dataset.asOf ?? '') ? dataset.asOf : undefined
   const pages: BuiltPage[] = []
-  const sitemapEntries: Array<{ path: string; title: string; description: string }> = []
+  const sitemapEntries: Array<{ path: string; title: string; description: string; lastmod?: string }> = []
+
+  const absoluteOrPath = (routePath: string) => (origin ? `${origin}${routePath}` : routePath)
+  const makeItemListJsonLd = (name: string, items: ReadonlyArray<DirectoryItem>) => ({
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.map((entry, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: entry.title,
+      url: absoluteOrPath(`/skills/${entry.slug}/`),
+    })),
+  })
+  const makeBreadcrumbJsonLd = (crumbs: ReadonlyArray<{ name: string; path: string }>) => ({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((crumb, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: crumb.name,
+      item: absoluteOrPath(crumb.path),
+    })),
+  })
+  const reportIssueTemplate = site.directory?.reportIssueUrl
+  const reportIssueLabel = site.directory?.reportIssueLabel ?? 'Report broken link'
 
   // 1. Homepage (/) — interactive filtering enhanced by lightweight directory.js
   const categoryPills = [
@@ -165,19 +201,24 @@ export function buildAllLitePages(
       bodyHtml: homeBody,
       cssHref: assets.cssHref,
       scriptSrc: assets.directoryScript,
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@type': 'CollectionPage',
-        name: site.brand.name,
-        description: site.seo.defaultDescription,
-        inLanguage: site.site.defaultLocale,
-      },
+      rssPath: '/rss.xml',
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: site.brand.name,
+          description: site.seo.defaultDescription,
+          inLanguage: site.site.defaultLocale,
+        },
+        makeItemListJsonLd(site.brand.name, dataset.items),
+      ],
     }),
   })
   sitemapEntries.push({
     path: '/',
     title: site.brand.name,
     description: site.seo.defaultDescription,
+    lastmod,
   })
 
   // 2. Category pages (/categories/<slug>/index.html) — ZERO JS
@@ -225,9 +266,24 @@ export function buildAllLitePages(
         activeNav: 'categories',
         bodyHtml,
         cssHref: assets.cssHref,
+        rssPath: '/rss.xml',
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: `${cat.name} entries`,
+            description,
+            inLanguage: site.site.defaultLocale,
+          },
+          makeItemListJsonLd(`${cat.name} entries`, items),
+          makeBreadcrumbJsonLd([
+            { name: 'Directory', path: '/' },
+            { name: cat.name, path: route },
+          ]),
+        ],
       }),
     })
-    sitemapEntries.push({ path: route, title: cat.name, description })
+    sitemapEntries.push({ path: route, title: cat.name, description, lastmod })
   }
 
   // 3. Detail pages (/skills/<unique-slug>/index.html) — minimal detail.js for back-state + event tracking
@@ -243,6 +299,16 @@ export function buildAllLitePages(
 
     const licenseAction = item.licenseSource
       ? `<a class="btn btn-secondary motion-press" href="${escapeHtml(item.licenseSource)}" target="_blank" rel="noopener noreferrer" data-source-link="license" data-item-id="${escapeHtml(item.id)}" data-repository="${escapeHtml(item.repository)}" data-tested="${item.tested}">Inspect license ↗</a>`
+      : ''
+
+    const reportAction = reportIssueTemplate
+      ? (() => {
+          const href = reportIssueTemplate
+            .replaceAll('{id}', encodeURIComponent(item.id))
+            .replaceAll('{title}', encodeURIComponent(item.title))
+          const isExternal = href.startsWith('https://')
+          return `<a class="btn btn-secondary motion-press" href="${escapeHtml(href)}"${isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>${escapeHtml(reportIssueLabel)}${isExternal ? ' ↗' : ''}</a>`
+        })()
       : ''
 
     const bodyHtml = `      <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -271,6 +337,7 @@ export function buildAllLitePages(
           <div class="detail-actions">
             ${sourceAction}
             ${licenseAction}
+            ${reportAction}
             <a class="btn btn-secondary" href="/" data-back-to-directory>← Back to directory</a>
           </div>
         </article>
@@ -349,19 +416,28 @@ export function buildAllLitePages(
         bodyHtml,
         cssHref: assets.cssHref,
         scriptSrc: assets.detailScript,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@type': 'WebPage',
-          name: item.title,
-          description: item.summary,
-          identifier: item.id,
-        },
+        rssPath: '/rss.xml',
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebPage',
+            name: item.title,
+            description: item.summary,
+            identifier: item.id,
+          },
+          makeBreadcrumbJsonLd([
+            { name: 'Directory', path: '/' },
+            { name: item.category, path: `/categories/${item.categorySlug}/` },
+            { name: item.name, path: route },
+          ]),
+        ],
       }),
     })
     sitemapEntries.push({
       path: route,
       title: `${item.title} (${item.repository})`,
       description: item.summary,
+      lastmod,
     })
   }
 
@@ -401,12 +477,14 @@ export function buildAllLitePages(
       activeNav: 'about',
       bodyHtml: aboutBody,
       cssHref: assets.cssHref,
+      rssPath: '/rss.xml',
     }),
   })
   sitemapEntries.push({
     path: '/about/',
     title: 'Method & status',
     description: `How ${site.brand.name} organizes entries and labels verification status honestly.`,
+    lastmod,
   })
 
   // 5. Privacy (/privacy/index.html) — ZERO JS
@@ -448,9 +526,10 @@ export function buildAllLitePages(
       activeNav: 'privacy',
       bodyHtml: privacyBody,
       cssHref: assets.cssHref,
+      rssPath: '/rss.xml',
     }),
   })
-  sitemapEntries.push({ path: '/privacy/', title: 'Privacy', description: site.privacy.summary })
+  sitemapEntries.push({ path: '/privacy/', title: 'Privacy', description: site.privacy.summary, lastmod })
 
   // 6. 404 page (404.html) — ZERO JS, always noindex
   const notFoundBody = `      <section class="panel prose-card">
@@ -478,11 +557,20 @@ export function buildAllLitePages(
   const resources: Record<string, string> = {
     'robots.txt': renderRobotsTxt(site, mode),
     'sitemap.xml': renderSitemapXml(site, sitemapEntries, mode),
+    'rss.xml': renderRssXml({
+      site,
+      lastBuildDate: lastmod,
+      items: dataset.items.map((item) => ({
+        title: `${item.title} (${item.repository})`,
+        path: `/skills/${item.slug}/`,
+        description: item.summary,
+        category: item.category,
+        guid: absoluteOrPath(`/skills/${item.slug}/`),
+        pubDate: lastmod,
+      })),
+    }),
     'llms.txt': renderLlmsTxt({ site, pages: sitemapEntries }),
-  }
-
-  if (mode === 'preview') {
-    resources['_headers'] = '/*\n  X-Robots-Tag: noindex, nofollow\n'
+    _headers: renderSecurityHeaders(mode),
   }
 
   return { pages, resources }

@@ -2,7 +2,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 export const STARTER_NAME = 'xiaoyi-starter'
-export const STARTER_VERSION = '0.3.0'
+export const STARTER_VERSION = '0.4.0'
 
 export const UPSTREAM_A7S = {
   repo: 'https://github.com/A7s-AI/a7s-builder',
@@ -40,6 +40,7 @@ export const REQUIRED_SITE_SCRIPTS = {
   'security:scan': 'node .agents/skills/security-scan/scripts/scan.mjs',
   'design:use': 'node scripts/design.mjs use',
   'design:compile': 'node scripts/design.mjs compile',
+  'brand:assets': 'node scripts/generate-brand-assets.mjs',
   'indexnow:init': 'node scripts/init-indexnow.mjs',
   'seo:indexnow': 'node scripts/submit-indexnow.mjs',
 }

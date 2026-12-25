@@ -1,4 +1,11 @@
-import { escapeHtml, renderHeadHtml, renderLlmsTxt, renderRobotsTxt, renderSitemapXml } from '../lib/seo.ts'
+import {
+  escapeHtml,
+  renderHeadHtml,
+  renderLlmsTxt,
+  renderRobotsTxt,
+  renderSecurityHeaders,
+  renderSitemapXml,
+} from '../lib/seo.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
 import { cleanTextList, formatVisibleWhitespace, SAMPLE_TEXT } from '../lib/text-cleaner.ts'
 
@@ -214,6 +221,12 @@ export function buildAllToolPages(
           description: site.seo.defaultDescription,
           applicationCategory: 'UtilitiesApplication',
           operatingSystem: 'Web browser',
+          isAccessibleForFree: true,
+          offers: {
+            '@type': 'Offer',
+            price: '0',
+            priceCurrency: 'USD',
+          },
         },
       }),
     },
@@ -256,10 +269,7 @@ export function buildAllToolPages(
     'robots.txt': renderRobotsTxt(site, mode),
     'sitemap.xml': renderSitemapXml(site, sitemapEntries, mode),
     'llms.txt': renderLlmsTxt({ site, pages: sitemapEntries }),
-  }
-
-  if (mode === 'preview') {
-    resources['_headers'] = '/*\n  X-Robots-Tag: noindex, nofollow\n'
+    _headers: renderSecurityHeaders(mode),
   }
 
   return { pages, resources }

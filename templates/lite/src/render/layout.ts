@@ -12,11 +12,12 @@ export interface LayoutOptions {
   bodyHtml: string
   cssHref: string
   scriptSrc?: string
-  jsonLd?: Record<string, unknown>
+  rssPath?: string
+  jsonLd?: Record<string, unknown> | ReadonlyArray<Record<string, unknown>>
 }
 
 export function renderLayout(options: LayoutOptions): string {
-  const { site, mode, activeNav, cssHref, scriptSrc } = options
+  const { site, mode, activeNav, cssHref, scriptSrc, rssPath } = options
   const head = renderHeadHtml({
     site,
     title: options.title,
@@ -24,11 +25,22 @@ export function renderLayout(options: LayoutOptions): string {
     canonicalPath: options.canonicalPath,
     forceNoIndex: options.forceNoIndex,
     mode,
+    rssPath,
     jsonLd: options.jsonLd,
   })
 
   const navItem = (href: string, label: string, key: LayoutOptions['activeNav']) =>
     `<a class="nav-link" href="${href}"${activeNav === key ? ' aria-current="page"' : ''}>${escapeHtml(label)}</a>`
+
+  const submitUrl = site.directory?.submitUrl
+  const submitLabel = site.directory?.submitLabel ?? 'Submit resource'
+  const submitExternal = submitUrl?.startsWith('https://') ?? false
+  const submitNavLink = submitUrl
+    ? `\n          <a class="nav-link" href="${escapeHtml(submitUrl)}"${submitExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>${escapeHtml(submitLabel)}${submitExternal ? ' ↗' : ''}</a>`
+    : ''
+  const submitFooterLink = submitUrl
+    ? `\n          <a href="${escapeHtml(submitUrl)}"${submitExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>${escapeHtml(submitLabel)}${submitExternal ? ' ↗' : ''}</a>`
+    : ''
 
   const styleAttr = `--brand-accent:${escapeHtml(site.brand.accentColor)}`
   const scriptTag = scriptSrc ? `\n    <script type="module" src="${escapeHtml(scriptSrc)}"></script>` : ''
@@ -52,7 +64,7 @@ export function renderLayout(options: LayoutOptions): string {
         <nav class="header-nav" aria-label="Primary">
           ${navItem('/', 'Directory', 'directory')}
           ${navItem('/about/', 'Method', 'about')}
-          ${navItem('/privacy/', 'Privacy', 'privacy')}
+          ${navItem('/privacy/', 'Privacy', 'privacy')}${submitNavLink}
         </nav>
       </div>
     </header>
@@ -68,6 +80,7 @@ ${options.bodyHtml}
           <a href="/">Directory</a>
           <a href="/about/">Method &amp; Status</a>
           <a href="/privacy/">Privacy</a>
+          <a href="/rss.xml">RSS</a>${submitFooterLink}
         </div>
       </div>
     </footer>

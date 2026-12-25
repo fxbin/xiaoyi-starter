@@ -3,7 +3,21 @@
  * Centralized brand, locale, domain, theme, SEO, privacy, and feature switches.
  */
 
-export type ThemePreset = 'vercel' | 'claude' | 'slate'
+export type ThemePreset =
+  | 'vercel'
+  | 'apple'
+  | 'claude'
+  | 'airbnb'
+  | 'supabase'
+  | 'wise'
+  | 'ibm'
+  | 'clickhouse'
+  | 'posthog'
+  | 'resend'
+  | 'editorial-paper'
+  | 'slate'
+  | 'design-md'
+  | 'designbookmark'
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type SiteEnvironment = 'preview' | 'production'
 
@@ -34,6 +48,7 @@ export interface SiteConfig {
   }
   theme: {
     preset: ThemePreset
+    designSlug?: string
     mode: ThemeMode
   }
   seo: {
@@ -58,6 +73,10 @@ export interface SiteConfig {
     searchPlaceholder: string
     sourceLabel: string
     sampleNotice: string
+    submitUrl?: string
+    submitLabel?: string
+    reportIssueUrl?: string
+    reportIssueLabel?: string
   }
   tool?: {
     heroEyebrow: string

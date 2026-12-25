@@ -1,9 +1,12 @@
 /**
- * Shared SEO & metadata generator.
+ * Shared SEO, security headers, RSS 2.0, and metadata generator.
  * Derived from A7s Builder v1.8.0 (template/src/seo.ts), enhanced to:
  * - Refuse placeholder domains in production builds
+ * - Default og:image to static 1200x630 PNG with explicit dimensions/type/alt
+ * - Emit Apple touch icon, web manifest, theme-color, and optional RSS discovery
+ * - Support single or multiple JSON-LD blocks (ItemList, BreadcrumbList, WebApplication)
  * - Emit hreflang only when multiple locales genuinely exist
- * - Keep robots.txt aligned with actual routes (no phantom /zh/admin entries)
+ * - Emit global security headers in both preview and live modes
  */
 
 import { isPlaceholderDomain, type SiteConfig } from './site-config.ts'
@@ -14,21 +17,34 @@ export interface RobotsFlags {
   allowIndexingInProduction?: boolean
 }
 
+export type JsonLdBlock = Record<string, unknown>
+
 export interface HeadMetaInput {
   site: SiteConfig
   title: string
   description: string
   canonicalPath?: string
   ogType?: 'website' | 'article'
+  ogImageAlt?: string
+  rssPath?: string
   forceNoIndex?: boolean
   mode: 'preview' | 'live'
-  jsonLd?: Record<string, unknown>
+  jsonLd?: JsonLdBlock | ReadonlyArray<JsonLdBlock>
 }
 
 export interface SitemapEntry {
   path: string
   lastmod?: string
   alternates?: ReadonlyArray<{ hreflang: string; href: string }>
+}
+
+export interface RssFeedItem {
+  title: string
+  path: string
+  description: string
+  category?: string
+  guid?: string
+  pubDate?: string
 }
 
 export function escapeHtml(value: string): string {
@@ -83,8 +99,24 @@ export function formatTitle(site: SiteConfig, pageTitle?: string): string {
   return site.seo.titleTemplate.replace('%s', clean).replace('%brand%', site.brand.name)
 }
 
+function detectOgImageMime(imagePath: string): 'image/png' | 'image/jpeg' | null {
+  const clean = imagePath.split('?')[0].split('#')[0].toLowerCase()
+  if (clean.endsWith('.png')) return 'image/png'
+  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg'
+  return null
+}
+
+function toRfc2822Date(raw?: string): string {
+  if (raw) {
+    const normalized = /^\d{4}-\d{2}-\d{2}$/.test(raw.trim()) ? `${raw.trim()}T00:00:00Z` : raw.trim()
+    const parsed = new Date(normalized)
+    if (!Number.isNaN(parsed.getTime())) return parsed.toUTCString()
+  }
+  return new Date('2026-01-01T00:00:00Z').toUTCString()
+}
+
 export function renderHeadHtml(input: HeadMetaInput): string {
-  const { site, description, mode, ogType = 'website', forceNoIndex = false, jsonLd } = input
+  const { site, description, mode, ogType = 'website', forceNoIndex = false, jsonLd, rssPath } = input
   const title = formatTitle(site, input.title)
   const origin = normalizeOrigin(site.site.url)
   const noindex = shouldNoIndex(site, mode, forceNoIndex)
@@ -94,17 +126,20 @@ export function renderHeadHtml(input: HeadMetaInput): string {
       ? `/${input.canonicalPath}`
       : undefined
   const canonicalUrl = !noindex && origin && canonicalPath ? `${origin}${canonicalPath}` : undefined
-  const imagePath = site.seo.ogImage || '/og-card.svg'
+  const imagePath = site.seo.ogImage || '/og-card.png'
   const ogImage = imagePath.startsWith('http')
     ? imagePath
     : origin
       ? `${origin}${imagePath.startsWith('/') ? imagePath : `/${imagePath}`}`
       : undefined
+  const ogImageAlt = (input.ogImageAlt ?? `${site.brand.name} — ${site.brand.tagline}`).trim()
+  const ogImageMime = detectOgImageMime(imagePath)
 
   const lines: string[] = [
     `<title>${escapeHtml(title)}</title>`,
     `<meta name="description" content="${escapeHtml(description.trim())}" />`,
     `<meta name="robots" content="${robotsDirective(site, mode, forceNoIndex)}" />`,
+    `<meta name="theme-color" content="${escapeHtml(site.brand.accentColor)}" />`,
     `<meta property="og:type" content="${ogType}" />`,
     `<meta property="og:site_name" content="${escapeHtml(site.brand.name)}" />`,
     `<meta property="og:title" content="${escapeHtml(title)}" />`,
@@ -114,7 +149,15 @@ export function renderHeadHtml(input: HeadMetaInput): string {
     `<meta name="twitter:title" content="${escapeHtml(title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(description.trim())}" />`,
     '<link rel="icon" type="image/svg+xml" href="/favicon.svg" />',
+    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />',
+    '<link rel="manifest" href="/manifest.webmanifest" />',
   ]
+
+  if (rssPath) {
+    lines.push(
+      `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(site.brand.name)} RSS" href="${escapeHtml(rssPath)}" />`,
+    )
+  }
 
   if (canonicalUrl) {
     lines.push(`<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`)
@@ -122,7 +165,14 @@ export function renderHeadHtml(input: HeadMetaInput): string {
   }
   if (ogImage) {
     lines.push(`<meta property="og:image" content="${escapeHtml(ogImage)}" />`)
+    if (ogImageMime) {
+      lines.push(`<meta property="og:image:type" content="${ogImageMime}" />`)
+      lines.push('<meta property="og:image:width" content="1200" />')
+      lines.push('<meta property="og:image:height" content="630" />')
+    }
+    lines.push(`<meta property="og:image:alt" content="${escapeHtml(ogImageAlt)}" />`)
     lines.push(`<meta name="twitter:image" content="${escapeHtml(ogImage)}" />`)
+    lines.push(`<meta name="twitter:image:alt" content="${escapeHtml(ogImageAlt)}" />`)
   }
 
   // Only emit hreflang alternates when the site genuinely configures >1 locale.
@@ -136,12 +186,28 @@ export function renderHeadHtml(input: HeadMetaInput): string {
     lines.push(`<link rel="alternate" hreflang="x-default" href="${escapeHtml(canonicalUrl)}" />`)
   }
 
-  if (jsonLd) {
-    const safeJson = JSON.stringify(jsonLd).replaceAll('<', '\\u003c')
+  const blocks = !jsonLd ? [] : Array.isArray(jsonLd) ? jsonLd : [jsonLd]
+  for (const block of blocks) {
+    const safeJson = JSON.stringify(block).replaceAll('<', '\\u003c')
     lines.push(`<script type="application/ld+json">${safeJson}</script>`)
   }
 
   return lines.join('\n    ')
+}
+
+export function renderSecurityHeaders(mode: 'preview' | 'live'): string {
+  const lines = [
+    '/*',
+    '  X-Content-Type-Options: nosniff',
+    '  Referrer-Policy: strict-origin-when-cross-origin',
+    '  X-Frame-Options: DENY',
+    '  Permissions-Policy: camera=(), microphone=(), geolocation=()',
+  ]
+  if (mode === 'preview') {
+    lines.push('  X-Robots-Tag: noindex, nofollow')
+  }
+  lines.push('')
+  return lines.join('\n')
 }
 
 export function renderRobotsTxt(site: SiteConfig, mode: 'preview' | 'live'): string {
@@ -190,6 +256,48 @@ export function renderSitemapXml(site: SiteConfig, entries: SitemapEntry[], mode
     ? 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml"'
     : 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
   return ['<?xml version="1.0" encoding="UTF-8"?>', `<urlset ${xmlns}>`, ...rows, '</urlset>', ''].join('\n')
+}
+
+export function renderRssXml(input: {
+  site: SiteConfig
+  items: ReadonlyArray<RssFeedItem>
+  lastBuildDate?: string
+}): string {
+  const origin = normalizeOrigin(input.site.site.url) ?? 'https://placeholder.invalid'
+  const feedUrl = `${origin}/rss.xml`
+  const buildDate = toRfc2822Date(input.lastBuildDate)
+  const itemRows = input.items.map((item) => {
+    const path = item.path.startsWith('/') ? item.path : `/${item.path}`
+    const link = `${origin}${path}`
+    const guid = item.guid ?? link
+    const parts = [
+      `      <title>${escapeXml(item.title)}</title>`,
+      `      <link>${escapeXml(link)}</link>`,
+      `      <guid isPermaLink="${guid.startsWith('http') ? 'true' : 'false'}">${escapeXml(guid)}</guid>`,
+      `      <description>${escapeXml(item.description)}</description>`,
+      `      <pubDate>${escapeXml(toRfc2822Date(item.pubDate ?? input.lastBuildDate))}</pubDate>`,
+    ]
+    if (item.category) {
+      parts.push(`      <category>${escapeXml(item.category)}</category>`)
+    }
+    return `    <item>\n${parts.join('\n')}\n    </item>`
+  })
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    '  <channel>',
+    `    <title>${escapeXml(input.site.brand.name)}</title>`,
+    `    <link>${escapeXml(origin)}/</link>`,
+    `    <description>${escapeXml(input.site.seo.defaultDescription)}</description>`,
+    `    <language>${escapeXml(input.site.site.defaultLocale)}</language>`,
+    `    <lastBuildDate>${escapeXml(buildDate)}</lastBuildDate>`,
+    `    <atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml" />`,
+    ...itemRows,
+    '  </channel>',
+    '</rss>',
+    '',
+  ].join('\n')
 }
 
 export function renderLlmsTxt(input: {

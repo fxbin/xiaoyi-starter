@@ -5,10 +5,12 @@
     "build:live": "tsc --noEmit && vite build --mode live --outDir dist-live && node scripts/build-site.mjs --live",
     "lint": "biome check src scripts tests",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "check:links": "node scripts/check-links.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@resvg/resvg-js": "2.6.2",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "^24.0.0",
     "tailwindcss": "4.3.5",
