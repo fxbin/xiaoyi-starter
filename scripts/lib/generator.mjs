@@ -142,6 +142,7 @@ function renderSiteAgentsMd({ siteConfig }) {
 - 集中配置：\`site.config.json\`（修改品牌、域名、主题、SEO、开关优先改这里）。
 - 预览与生产隔离：\`pnpm build\` 输出 \`dist/\`（强制 \`noindex\`）；\`pnpm build:live\` 输出 \`dist-live/\` 并拒绝占位域名。
 - 隐私底线：登录、支付、AI、广告、第三方统计默认关闭；用户文本不上传、不写日志、不进统计事件。
+- 内部文档隔离：内部调研与运营复盘文档请放在 \`docs/internal/\`（已加入 \`.gitignore\`，不提交进 Git，不进入构建产物）。
 - 验证门禁：改动后执行 \`pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm deploy:check\`。
 - 云端操作边界：未经授权不得部署、绑域名、连接真实支付或提交 IndexNow。
 `
@@ -309,7 +310,7 @@ export async function planOrCreateSite({
   outputs.set(
     '.gitignore',
     Buffer.from(
-      'node_modules/\ndist/\ndist-live/\n.cloudflare/\n.dev.vars\n.dev.vars.*\n.env\n.env.*\n*.secrets.json\n.DS_Store\n',
+      'node_modules/\ndist/\ndist-live/\n.cloudflare/\n.dev.vars\n.dev.vars.*\n.env\n.env.*\n*.secrets.json\n.DS_Store\ndocs/internal/\n',
       'utf8',
     ),
   )

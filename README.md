@@ -5,6 +5,7 @@
 > 上游版本对比、逐文件复用与升级方法见 [UPSTREAM.md](UPSTREAM.md)。
 > 账号、订阅、积分、D1/R2 等未来扩展方案见 [docs/saas-expansion.md](docs/saas-expansion.md)。
 > 给后续 AI 的立项需求表见 [docs/new-site-intake.md](docs/new-site-intake.md)。
+> 内部调研与运营复盘类文档仅保留在本机 `docs/internal/`（已加入 `.gitignore`，不提交进 Git，不随新站分发）。
 
 ## 1. v0.4.0 核心升级（基于海外调研补齐 P0 生产与运营基线）
 

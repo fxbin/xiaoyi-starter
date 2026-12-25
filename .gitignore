@@ -13,3 +13,4 @@ dist-live/
 test-results/
 playwright-report/
 tmp/
+docs/internal/

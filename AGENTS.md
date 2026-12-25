@@ -21,6 +21,7 @@
 4. **诚实与隐私**：不编造作者、外链、评分或使用数字；未实测技能保持 `tested: false`；用户粘贴或输入的文本严禁上传、写日志或进入统计事件；发起下载只能写“Download started”与 `download_initiated`。
 5. **环境要求**：Node.js >= 24.0.0，pnpm >= 10（不硬编码 `packageManager` 版本以免阻断 pnpm 11 环境）。
 6. **不擅自操作云端或远端 Git**：不添加 remote、不推送代码、不连接真实支付、不部署 Cloudflare、不向 IndexNow 正式提交。
+7. **内部文档不入 Git**：内部调研类与运营复盘类文档统一放在 `docs/internal/`（已加入 `.gitignore`，不提交进 Git、不复制进新站、不进入构建产物）。
 
 ## 常用验证命令
 

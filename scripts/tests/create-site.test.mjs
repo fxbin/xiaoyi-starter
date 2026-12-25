@@ -313,6 +313,7 @@ test('generates valid raster PNG OG/touch icons, manifest, CI workflow, and mana
     assert.equal(existsSync(join(target, '.github/workflows/ci.yml')), true)
     assert.equal(existsSync(join(target, 'scripts/generate-brand-assets.mjs')), true)
     assert.equal(existsSync(join(target, 'scripts/check-links.mjs')), true)
+    assert.match(readFileSync(join(target, '.gitignore'), 'utf8'), /^docs\/internal\/$/m)
 
     const siteCfg = JSON.parse(readFileSync(join(target, 'site.config.json'), 'utf8'))
     assert.equal(siteCfg.seo.ogImage, '/og-card.png')
