@@ -39,11 +39,13 @@ export interface LocalizedSiteOverrides {
   }
   privacy?: Partial<SiteConfig['privacy']>
   directory?: Partial<NonNullable<SiteConfig['directory']>>
+  wiki?: Partial<NonNullable<SiteConfig['wiki']>>
   tool?: Partial<NonNullable<SiteConfig['tool']>>
+  saas?: Partial<NonNullable<SiteConfig['saas']>>
 }
 
 export interface SiteConfig {
-  template: 'lite' | 'tool'
+  template: 'lite' | 'wiki' | 'tool' | 'saas'
   environment: SiteEnvironment
   noindex: boolean
   allowIndexingInProduction: boolean
@@ -90,7 +92,10 @@ export interface SiteConfig {
       name: string
       description: string
       amountCents: number
+      currency?: string
       billing: 'one_time' | 'subscription'
+      credits?: number
+      entitlementTier?: string
     }>
   }
   directory?: {
@@ -105,12 +110,31 @@ export interface SiteConfig {
     reportIssueUrl?: string
     reportIssueLabel?: string
   }
+  wiki?: {
+    heroEyebrow: string
+    heroTitle: string
+    heroDescription: string
+    searchPlaceholder: string
+    editBaseUrl?: string
+    editLabel?: string
+  }
   tool?: {
     heroEyebrow: string
     heroTitle: string
     heroDescription: string
     privacyBadge: string
     downloadFilename: string
+  }
+  saas?: {
+    heroEyebrow: string
+    heroTitle: string
+    heroDescription: string
+    appTitle: string
+    appDescription: string
+    signupBonusCredits: number
+    jobCreditCost: number
+    featuresList: Array<{ title: string; description: string }>
+    faq: Array<{ question: string; answer: string }>
   }
 }
 

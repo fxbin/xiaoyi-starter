@@ -1,13 +1,23 @@
-# XiaoYi Starter (`v0.7.0`)
+# XiaoYi Starter (`v0.8.0`)
 
 我自持源码的海外独立开发建站模板工程，基于 **A7s Builder v1.8.0**（commit `88de6702858e4d7497622851ee4fbb059d715b75`）深度裁剪并整合其成熟设计规范体系。
 
 > 上游版本对比、逐文件复用与升级方法见 [UPSTREAM.md](UPSTREAM.md)。
-> 账号、订阅、积分、D1/R2 等未来扩展方案与可选支付套件说明见 [docs/saas-expansion.md](docs/saas-expansion.md)。
+> 账号、订阅、积分、D1/R2 等 SaaS 扩展路径与可选支付套件说明见 [docs/saas-expansion.md](docs/saas-expansion.md)。
 > 给后续 AI 的立项需求表见 [docs/new-site-intake.md](docs/new-site-intake.md)。
 > 内部调研与运营复盘类文档（含上线后 GEO 复查手册）仅保留在本机 `docs/internal/`（已加入 `.gitignore`，不提交进 Git，不随新站分发）。
 
-## 1. v0.7.0 核心升级（静态多语言路由、内置三语字典与双向 `hreflang` 门禁）
+## 1. v0.8.0 核心升级（四模板矩阵：新增 `wiki` 知识库与 `saas` 全栈工作台）
+
+- **新增 `wiki`（Markdown 知识库 / Wiki 站）**：纯静态零后端架构；三栏文档布局（左侧栏分组树、中间正文、右侧粘性目录 TOC），内置零依赖安全 Markdown 编译器（转义原始 HTML、拦截 `javascript:` 链接、提取标题锚点）、`[[slug]]` 双向链接与自动反向链接（断链直接阻断构建）、上一篇/下一篇导航、离线 `search-index.json` 即时搜索（支持 `/` 与 `Escape` 快捷键）、RSS 2.0、多语言内容覆盖与 `<details>` 零 JS 移动端导航，首页闭包严格控制在 **< 35 KB gzip**。
+- **新增 `saas`（全栈 SaaS 工作台站）**：公开页面（`/`、`/pricing/`、`/privacy/`、`/terms/`）保持 **0 KB JS 纯静态 SEO/GEO 交付**；私有认证与工作台路由（`/login/`、`/app/`）复用 A7s Base UI + React 19，始终标记 `noindex, nofollow`、排除出 `sitemap.xml` 并在 `live` `robots.txt` 中自动禁止 `/api/`、`/app/`、`/login/`。内置：
+  - Web Crypto 加盐 PBKDF2-SHA256 密码哈希 + `HttpOnly; SameSite=Lax` 会话 Cookie（零原生依赖，Node 24 与 Cloudflare Workers 通用）。
+  - 双仓库适配器：`MemorySaasRepository`（本地开发与测试）+ `D1SaasRepository`（Cloudflare D1 原子 `db.batch([...])` 写操作，配套 `migrations/0002_saas_core.sql`）。
+  - 幂等积分账本、账号隔离任务接口（防 IDOR）与 `402` 余额不足保护。
+  - 原生复用 `templates/payments/`（默认 Waffo Pancake，备选 Dodo Payments），支持 `metadata` 绑定用户与 `onOrderPaid` 验签后幂等入账；内置 `pnpm dev:server` 本地全栈服务（仅非生产开放模拟签名回调）。
+- **支付套件兼容增强**：`payment-routes.ts` 改为动态按需加载 Waffo SDK，Dodo 站不安装、不引入 `@waffo/pancake-ts` 即可独立通过类型检查、模拟测试与构建。
+
+## 2. v0.7.0 既有升级（静态多语言路由、内置三语字典与双向 `hreflang` 门禁）
 
 - **参考 `game-site-starter` 物理目录式多语言路由（`src/lib/i18n.ts`）**：默认语言保留根路径（`/`、`/privacy/`、`/skills/<slug>/`），次语言输出独立物理目录（如 `/zh-CN/`、`/ja/privacy/`、`/zh-CN/rss.xml`）；单语言站保持 0 前缀、0 切换器、0 `hreflang`。
 - **内置 `en` / `zh-CN` / `ja` 等键 UI 字典**：Lite 与 Tool 均自带零依赖多语言字典（含 `translationPending` 诚实提示，Client JS 仅读取当前页面 `data-locale` 与 DOM 模板，不重复打包字典）；支持 `site.config.json` `locales` 覆盖和建站参数 `--locales en,zh-CN,ja`。
@@ -43,12 +53,14 @@
 - **工程与性能护栏脚本**：复用 `asset-headers.ts`（自动生成 Cloudflare 不可变缓存 `_headers`，preview 自动前置合并 `X-Robots-Tag: noindex, nofollow`）、`dev-ports.mjs`（IPv4/IPv6 双栈端口顺延）、`bundle-budget.mjs`（静态首页闭包 gzip 预算校验）与 `install-source.mjs`（大陆时区自动提示 npmmirror 加速）。
 - **轻量克制动效层 (`src/styles/motion.css`，v0.3.0)**：提炼自 `https://designbookmark.com/motion` 的 5 项零依赖 CSS + 极轻 DOM 微交互（滑动分类胶囊、复制图标变形与文字纵滚、`/` 快捷键闪按、按压微缩/开关回弹、统计数值变化微脉冲），严格遵循 `prefers-reduced-motion: reduce` 且已写入 `.agents/skills/design-theme/references/design-craft.md`；不引入第三方物理引擎。
 
-## 6. 两种可用模板（及可选支付套件）
+## 6. 四种可用模板（`lite` / `wiki` / `tool` / `saas`）
 
 | 模板 | 适用场景 | 打包与交互策略 | 示例配置 |
 | --- | --- | --- | --- |
 | **`lite`** | 内容站、导航站、资源目录站 | 静态预渲染全部 HTML；分类/方法/隐私/404 **0 KB JS**；首页与详情页仅加载极轻原生 TS | [examples/directory.json](examples/directory.json)（`designbookmark`） |
-| **`tool`** | 浏览器端小工具（输入 → 实时处理 → Diff → 复制/下载） | 静态预渲染首屏壳与 5 行示例表；`/privacy/` 与 `/404.html` **0 KB JS**；交互工作台复用 A7s Base UI 原语 + React 19 | [examples/text-tool.json](examples/text-tool.json)（`vercel`） |
+| **`wiki`** | Wiki、知识库、产品文档手册 | 静态 Markdown 编译 + 双向 `[[wikilinks]]` / 反向链接 / 三栏 TOC / 离线搜索 / RSS（**< 35 KB gzip**） | [examples/wiki.json](examples/wiki.json)（`designbookmark`） |
+| **`tool`** | 纯浏览器端小工具（输入 → 处理 → Diff → 复制/下载） | 静态预渲染首屏壳与 5 行示例表；`/privacy/` 与 `/404.html` **0 KB JS**；复用 A7s Base UI 原语 + React 19 | [examples/text-tool.json](examples/text-tool.json)（`vercel`） |
+| **`saas`** | 全栈 SaaS（登录、积分账本、任务、付费） | 公开页 **0 KB JS** 静态 SEO/GEO；`/login/` 与 `/app/` 私有 `noindex` 工作台；Worker API + D1 `db.batch` + Waffo/Dodo | [examples/saas-app.json](examples/saas-app.json)（`vercel`） |
 
 ## 7. 从零创建下一站的最短命令
 
@@ -61,20 +73,23 @@ pnpm create:site --template lite --config examples/directory.json --design desig
 # 2) 生成 Lite 目录站（默认使用内置示例）
 pnpm create:site --template lite --config examples/directory.json --design designbookmark --target ../xiaoyi-starter-verify/demo-directory
 
-# 3) 生成 Tool 浏览器工具站（也可加 --design apple / ibm / claude 等一键换肤）
+# 3) 生成 Wiki 知识库站（支持 --locales en,zh-CN,ja 多语言）
+pnpm create:site --template wiki --config examples/wiki.json --design designbookmark --target ../xiaoyi-starter-verify/demo-wiki
+
+# 4) 生成 Tool 纯浏览器工具站（也可加 --design apple / ibm / claude 等一键换肤）
 pnpm create:site --template tool --config examples/text-tool.json --target ../xiaoyi-starter-verify/demo-tool
 
-# 3b) 仅在明确需要收款时，按需注入 Waffo Pancake（默认）或 Dodo Payments（备选）
+# 5) 生成 SaaS 全栈工作台站（默认 Waffo Pancake；加 --with-payments dodo 切换备选 Dodo Payments）
+pnpm create:site --template saas --config examples/saas-app.json --design vercel --target ../xiaoyi-starter-verify/demo-saas
+cd ../xiaoyi-starter-verify/demo-saas && pnpm install && pnpm test && pnpm security:scan && pnpm build && pnpm budget:check && pnpm dev:server
+
+# 5b) 仅在明确需要收款时，按需为 Tool 注入 Waffo Pancake（默认）或 Dodo Payments（备选）
 pnpm create:site --template tool --config examples/tool-paid-waffo.json --target ../xiaoyi-starter-verify/demo-tool-waffo
 
-# 3c) 多语言站示例（Lite 双语 / Tool 三语，也可加 --locales en,zh-CN）
+# 5c) 多语言站示例（Lite 双语 / Tool 三语 / Wiki 三语，也可加 --locales en,zh-CN）
 pnpm create:site --template lite --config examples/directory-i18n.json --sample-only --target ../xiaoyi-starter-verify/demo-directory-i18n
 pnpm create:site --template tool --config examples/tool-i18n.json --target ../xiaoyi-starter-verify/demo-tool-i18n
-
-# 4) 进入任意生成站独立运行全套检查与本地预览
-cd ../xiaoyi-starter-verify/demo-directory
-pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm security:scan && pnpm build && pnpm budget:check && pnpm deploy:check
-pnpm preview -- --port 4181
+pnpm create:site --template wiki --config examples/wiki.json --locales en,zh-CN,ja --target ../xiaoyi-starter-verify/demo-wiki-i18n
 ```
 
 ## 8. 站点内常用规范命令

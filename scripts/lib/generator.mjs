@@ -72,6 +72,8 @@ async function listTemplateFiles(dir, prefix = '') {
 
 function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
   const isLite = siteConfig.template === 'lite'
+  const isWiki = siteConfig.template === 'wiki'
+  const isSaas = siteConfig.template === 'saas'
   const lines = [
     `# ${siteConfig.brand.name}`,
     '',
@@ -83,12 +85,13 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
     '',
     '```sh',
     'pnpm install',
-    'pnpm dev              # 本地开发预览',
+    ...(isSaas
+      ? ['pnpm build            # 预览构建（dist/，默认 noindex）', 'pnpm dev:server       # 本地全栈服务（静态站 + /api/* + 非生产模拟支付回调）']
+      : ['pnpm dev              # 本地开发预览', 'pnpm build            # 预览构建（dist/，默认 noindex）']),
     'pnpm lint             # Biome 静态检查',
     'pnpm typecheck        # TypeScript 类型检查',
     'pnpm test             # 自动化测试',
     'pnpm security:scan    # A7s 确定性安全与密钥扫描',
-    'pnpm build            # 预览构建（dist/，默认 noindex）',
     'pnpm budget:check     # 客户端首页闭包 gzip 预算校验',
     'pnpm deploy:check     # 发布前检查（preview 模式）',
     'pnpm preview          # 本地静态预览（端口占用自动顺延）',
@@ -111,6 +114,19 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
       '- 可选投稿/纠错入口：在 `site.config.json` 的 `directory.submitUrl` / `directory.reportIssueUrl` 填入 `https://` 或 `mailto:` 地址',
       '- 页面结构与渲染：`src/render/pages.ts`、`src/render/layout.ts`',
       `- 当前数据来源：${datasetMeta.originLabel}`,
+    )
+  } else if (isWiki) {
+    lines.push(
+      '- Markdown 知识库文章：`content/articles/*.md`（写作规范见 `docs/content-guide.md`）',
+      '- Markdown 编译与双向链接：`src/lib/markdown.ts`、`src/lib/wiki-loader.ts`',
+      '- 三栏页面渲染与离线搜索：`src/render/pages.ts`、`src/client/wiki-search.ts`',
+    )
+  } else if (isSaas) {
+    lines.push(
+      '- 公开静态页（0 JS）：`src/render/static-pages.ts`（`/`、`/pricing/`、`/privacy/`、`/terms/`）',
+      '- 私有工作台与认证界面：`src/components/SaasWorkspaceApp.tsx`（`/login/`、`/app/`，始终 `noindex`）',
+      '- API 路由、认证与账本：`src/server/saas-router.ts`、`src/lib/saas/auth.ts`、`src/lib/saas/store.ts`',
+      '- 数据库迁移：`migrations/0001_payments.sql`、`migrations/0002_saas_core.sql`（详见 `docs/saas-architecture.md`）',
     )
   } else {
     lines.push(
@@ -139,13 +155,23 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
 }
 
 function renderSiteAgentsMd({ siteConfig }) {
+  const labelMap = {
+    lite: 'Lite 内容/目录站',
+    wiki: 'Wiki Markdown 知识库站',
+    tool: 'Tool 纯浏览器工具站',
+    saas: 'SaaS 全栈工作台站',
+  }
+  const privacyLine =
+    siteConfig.template === 'saas'
+      ? '- 隐私与计费底线：广告与第三方统计默认关闭；`/login/`、`/app/`、`/api/` 始终禁止收录；四态支付渠道严格隔离，只有 `live_customer` 计入客户收入；密钥仅放 `.dev.vars` 或平台 Secrets。'
+      : '- 隐私底线：登录、支付、AI、广告、第三方统计默认关闭；用户文本不上传、不写日志、不进统计事件。'
   return `# AGENTS.md — ${siteConfig.brand.name}
 
-本项目是独立的 **${siteConfig.template === 'lite' ? 'Lite 内容/目录站' : 'Tool 浏览器工具站'}**，由 \`xiaoyi-starter\` 基于 A7s Builder v1.8.0（\`${UPSTREAM_A7S.commit}\`）深度裁剪生成。
+本项目是独立的 **${labelMap[siteConfig.template] ?? siteConfig.template}**，由 \`xiaoyi-starter\` 基于 A7s Builder v1.8.0（\`${UPSTREAM_A7S.commit}\`）深度裁剪生成。
 
 - 集中配置：\`site.config.json\`（修改品牌、域名、主题、SEO、开关优先改这里）。
 - 预览与生产隔离：\`pnpm build\` 输出 \`dist/\`（强制 \`noindex\`）；\`pnpm build:live\` 输出 \`dist-live/\` 并拒绝占位域名。
-- 隐私底线：登录、支付、AI、广告、第三方统计默认关闭；用户文本不上传、不写日志、不进统计事件。
+${privacyLine}
 - 内部文档隔离：内部调研与运营复盘文档请放在 \`docs/internal/\`（已加入 \`.gitignore\`，不提交进 Git，不进入构建产物）。
 - 验证门禁：改动后执行 \`pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm deploy:check\`。
 - 云端操作边界：未经授权不得部署、绑域名、连接真实支付或提交 IndexNow。
@@ -251,6 +277,22 @@ export async function planOrCreateSite({
     }
   }
 
+  // 1b. For SaaS template, reuse Base UI primitives & cn helper from Tool template (zero duplication)
+  if (resolvedTemplate === 'saas') {
+    const toolSrcDir = join(ROOT_DIR, 'templates', 'tool', 'src')
+    const sharedUiFiles = [
+      'lib/cn.ts',
+      'components/patterns/EmptyState.tsx',
+    ]
+    for (const rel of sharedUiFiles) {
+      outputs.set(`src/${rel}`, await readFile(join(toolSrcDir, rel)))
+    }
+    const uiDir = join(toolSrcDir, 'components', 'ui')
+    for (const file of await listTemplateFiles(uiDir)) {
+      outputs.set(`src/components/ui/${file.rel}`, await readFile(file.full))
+    }
+  }
+
   // 2. Overlay template-specific files (skip template.package.json; map template.biome.json -> biome.json)
   for (const file of await listTemplateFiles(templateDir)) {
     if (file.rel === 'template.package.json') continue
@@ -261,7 +303,12 @@ export async function planOrCreateSite({
   // 2b. Optional opt-in payment kit (Waffo Pancake default, Dodo Payments alternative)
   if (siteConfig.features.payments && siteConfig.payments) {
     for (const file of await listTemplateFiles(PAYMENTS_DIR)) {
-      if (siteConfig.payments.provider !== 'waffo' && file.rel === 'scripts/setup-waffo.mjs') continue
+      if (
+        siteConfig.payments.provider !== 'waffo' &&
+        (file.rel === 'scripts/setup-waffo.mjs' || file.rel === 'src/lib/payments/waffo.ts')
+      ) {
+        continue
+      }
       outputs.set(file.rel, await readFile(file.full))
     }
     // Always preserve .dev.vars.example even though .dev.vars* is skipped in normal template walks

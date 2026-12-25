@@ -3,16 +3,20 @@
  * Supports Waffo Pancake (default) and Dodo Payments (alternative).
  * Always reads raw webhook body BEFORE JSON parsing so cryptographic verification succeeds.
  */
-import { WebhookEventType } from '@waffo/pancake-ts'
 import { randomUUID } from 'node:crypto'
 import { resolveDodoChannel, verifyDodoStandardWebhook, type DodoEnvironment } from '../lib/payments/dodo.ts'
-import type {
-  PaymentEnvironment,
-  PaymentPlanConfig,
-  PaymentProvider,
-  PaymentStore,
+import {
+  parseAmountToCents,
+  resolveChannelForProvider,
+  type PaymentEnvironment,
+  type PaymentOrderRecord,
+  type PaymentPlanConfig,
+  type PaymentProvider,
+  type PaymentStore,
+  type WebhookEventRecord,
 } from '../lib/payments/types.ts'
-import { parseAmountToCents, resolveWaffoChannel, verifyWaffoWebhookEvent } from '../lib/payments/waffo.ts'
+
+const WAFFO_ORDER_COMPLETED = 'order.completed'
 
 export interface CheckoutHandlerDeps {
   appEnv: 'preview' | 'production'
@@ -24,6 +28,7 @@ export interface CheckoutHandlerDeps {
   plans: ReadonlyArray<PaymentPlanConfig>
   productIds: Record<string, string>
   store: PaymentStore
+  metadata?: Record<string, string>
   isSimulation?: boolean
   createSession: (params: {
     orderId: string
@@ -31,6 +36,7 @@ export interface CheckoutHandlerDeps {
     productId: string
     currency: string
     successUrl: string
+    metadata?: Record<string, string>
   }) => Promise<{ sessionId: string; checkoutUrl: string }>
 }
 
@@ -83,7 +89,7 @@ export async function handleCheckoutRequest(
   const isSelfTest = Boolean(body.isSelfTest)
   const channel =
     deps.provider === 'waffo'
-      ? resolveWaffoChannel({
+      ? resolveChannelForProvider({
           environment: normalizedEnv,
           isSelfTest,
           isSimulation: deps.isSimulation,
@@ -100,6 +106,7 @@ export async function handleCheckoutRequest(
     productId,
     currency,
     successUrl,
+    ...(deps.metadata ? { metadata: deps.metadata } : {}),
   })
 
   await deps.store.createOrder({
@@ -112,6 +119,7 @@ export async function handleCheckoutRequest(
     currency,
     status: 'pending',
     sessionId: session.sessionId,
+    ...(deps.metadata ? { metadata: deps.metadata } : {}),
     createdAt: new Date().toISOString(),
   })
 
@@ -131,6 +139,7 @@ export interface WaffoWebhookDeps {
   publicKey?: string
   toleranceMs?: number
   store: PaymentStore
+  onOrderPaid?: (order: PaymentOrderRecord, event: WebhookEventRecord) => Promise<void>
 }
 
 export async function handleWaffoWebhookRequest(
@@ -147,9 +156,30 @@ export async function handleWaffoWebhookRequest(
     return Response.json({ error: 'Missing X-Waffo-Signature header' }, { status: 401 })
   }
 
-  let event: ReturnType<typeof verifyWaffoWebhookEvent>
+  const waffoModulePath = '../lib/payments/waffo.ts'
+  const waffoMod = (await import(/* @vite-ignore */ waffoModulePath)) as {
+    verifyWaffoWebhookEvent: (
+      raw: string,
+      sig: string,
+      opts: { environment: PaymentEnvironment; publicKey?: string; toleranceMs?: number },
+    ) => {
+      mode: string
+      storeId: string
+      eventType: string
+      eventId: string
+      data?: {
+        orderMerchantExternalId?: string
+        currency?: string
+        amount?: string | number
+        chargedAmount?: string | number
+        subtotal?: string | number
+        orderMetadata?: Record<string, string>
+      }
+    }
+  }
+  let event: ReturnType<typeof waffoMod.verifyWaffoWebhookEvent>
   try {
-    event = verifyWaffoWebhookEvent(rawBody, signature, {
+    event = waffoMod.verifyWaffoWebhookEvent(rawBody, signature, {
       environment: deps.environment,
       ...(deps.publicKey ? { publicKey: deps.publicKey } : {}),
       ...(deps.toleranceMs !== undefined ? { toleranceMs: deps.toleranceMs } : {}),
@@ -166,7 +196,7 @@ export async function handleWaffoWebhookRequest(
   }
 
   const receivedAt = new Date().toISOString()
-  if (event.eventType === WebhookEventType.OrderCompleted) {
+  if (event.eventType === WAFFO_ORDER_COMPLETED) {
     const data = event.data
     const metadata =
       data?.orderMetadata && typeof data.orderMetadata === 'object' ? data.orderMetadata : undefined
@@ -194,19 +224,20 @@ export async function handleWaffoWebhookRequest(
         return Response.json({ error: 'Webhook plan mismatch' }, { status: 400 })
       }
 
-      const result = await deps.store.recordWebhookEvent(
-        {
-          provider: 'waffo',
-          storeId: event.storeId,
-          environment: deps.environment,
-          eventType: event.eventType,
-          eventId: event.eventId,
-          orderId: order.id,
-          payloadJson: rawBody,
-          receivedAt,
-        },
-        true,
-      )
+      const eventRecord: WebhookEventRecord = {
+        provider: 'waffo',
+        storeId: event.storeId,
+        environment: deps.environment,
+        eventType: event.eventType,
+        eventId: event.eventId,
+        orderId: order.id,
+        payloadJson: rawBody,
+        receivedAt,
+      }
+      const result = await deps.store.recordWebhookEvent(eventRecord, true)
+      if (!result.duplicate && deps.onOrderPaid) {
+        await deps.onOrderPaid({ ...order, status: 'paid', paidAt: receivedAt }, eventRecord)
+      }
       return Response.json({ received: true, orderId: order.id, duplicate: result.duplicate })
     }
   }
@@ -234,6 +265,7 @@ export interface DodoWebhookDeps {
   toleranceSeconds?: number
   nowSeconds?: number
   store: PaymentStore
+  onOrderPaid?: (order: PaymentOrderRecord, event: WebhookEventRecord) => Promise<void>
 }
 
 export async function handleDodoWebhookRequest(
@@ -280,19 +312,21 @@ export async function handleDodoWebhookRequest(
     if (paidCents !== null && paidCents < order.amountCents) {
       return Response.json({ error: 'Webhook amount mismatch' }, { status: 400 })
     }
-    const result = await deps.store.recordWebhookEvent(
-      {
-        provider: 'dodo',
-        storeId: deps.storeId,
-        environment: normalizedEnv,
-        eventType,
-        eventId: webhookId ?? randomUUID(),
-        orderId: order.id,
-        payloadJson: rawBody,
-        receivedAt: new Date().toISOString(),
-      },
-      true,
-    )
+    const receivedAt = new Date().toISOString()
+    const eventRecord: WebhookEventRecord = {
+      provider: 'dodo',
+      storeId: deps.storeId,
+      environment: normalizedEnv,
+      eventType,
+      eventId: webhookId ?? randomUUID(),
+      orderId: order.id,
+      payloadJson: rawBody,
+      receivedAt,
+    }
+    const result = await deps.store.recordWebhookEvent(eventRecord, true)
+    if (!result.duplicate && deps.onOrderPaid) {
+      await deps.onOrderPaid({ ...order, status: 'paid', paidAt: receivedAt }, eventRecord)
+    }
     return Response.json({ received: true, orderId: order.id, duplicate: result.duplicate })
   }
 

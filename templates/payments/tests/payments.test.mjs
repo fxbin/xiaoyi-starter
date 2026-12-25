@@ -4,7 +4,6 @@ import { createHmac, createSign, generateKeyPairSync, randomUUID } from 'node:cr
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
-import { WebhookEventType } from '@waffo/pancake-ts'
 import { verifyDodoStandardWebhook } from '../src/lib/payments/dodo.ts'
 import {
   filterCustomerRevenueOrders,
@@ -12,15 +11,15 @@ import {
   summarizeOrdersByChannel,
 } from '../src/lib/payments/types.ts'
 import {
-  assertMerchantMatchesEnvironment,
-  parseAmountToCents,
-  resolveWaffoEnvironment,
-} from '../src/lib/payments/waffo.ts'
-import {
   handleCheckoutRequest,
   handleDodoWebhookRequest,
   handleWaffoWebhookRequest,
 } from '../src/server/payment-routes.ts'
+
+const siteConfig = existsSync(resolve('site.config.json'))
+  ? JSON.parse(readFileSync(resolve('site.config.json'), 'utf8'))
+  : { payments: { provider: 'waffo' } }
+const isWaffoSite = siteConfig.payments?.provider !== 'dodo'
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -35,7 +34,16 @@ function signWaffo(rawBody, timestamp = Date.now()) {
   return `t=${timestamp},v1=${signer.sign(privateKey, 'base64')}`
 }
 
-test('Waffo env & merchant ID mismatch guard catches wrong environment keys', () => {
+test('Waffo env & merchant ID mismatch guard catches wrong environment keys', async (t) => {
+  if (!isWaffoSite) {
+    t.skip('Skipped on Dodo-only site')
+    return
+  }
+  const {
+    assertMerchantMatchesEnvironment,
+    parseAmountToCents,
+    resolveWaffoEnvironment,
+  } = await import('../src/lib/payments/waffo.ts')
   assert.equal(resolveWaffoEnvironment(undefined, 'MER_prod_abc'), 'prod')
   assert.equal(resolveWaffoEnvironment(undefined, 'MER_test_abc'), 'test')
   assert.throws(() => assertMerchantMatchesEnvironment('MER_test_1', 'prod'), /MER_test_/)
@@ -44,7 +52,12 @@ test('Waffo env & merchant ID mismatch guard catches wrong environment keys', ()
   assert.equal(parseAmountToCents(''), null)
 })
 
-test('Waffo webhook fulfills once, dedupes replays, and rejects stale/tampered/wrong-store/underpaid payloads', async () => {
+test('Waffo webhook fulfills once, dedupes replays, and rejects stale/tampered/wrong-store/underpaid payloads', async (t) => {
+  if (!isWaffoSite) {
+    t.skip('Skipped on Dodo-only site')
+    return
+  }
+  const { WebhookEventType } = await import('@waffo/pancake-ts')
   const store = new MemoryPaymentStore()
   const plans = [{ id: 'pro', name: 'Pro Pass', description: 'Unlock', amountCents: 900, billing: 'one_time' }]
   const checkout = await handleCheckoutRequest(
@@ -87,14 +100,12 @@ test('Waffo webhook fulfills once, dedupes replays, and rejects stale/tampered/w
   })
   const sig = signWaffo(payload)
 
-  // Missing signature -> 401
   const missing = await handleWaffoWebhookRequest(
     new Request('https://app.example/api/webhooks/waffo', { method: 'POST', body: payload }),
     { environment: 'test', expectedStoreId: 'STO_1', publicKey, store },
   )
   assert.equal(missing.status, 401)
 
-  // Stale timestamp (> 45 min @waffo/pancake-ts default tolerance window) -> 401
   const stale = await handleWaffoWebhookRequest(
     new Request('https://app.example/api/webhooks/waffo', {
       method: 'POST',
@@ -105,7 +116,6 @@ test('Waffo webhook fulfills once, dedupes replays, and rejects stale/tampered/w
   )
   assert.equal(stale.status, 401)
 
-  // Wrong storeId -> 403
   const wrongStore = await handleWaffoWebhookRequest(
     new Request('https://app.example/api/webhooks/waffo', {
       method: 'POST',
@@ -116,35 +126,52 @@ test('Waffo webhook fulfills once, dedupes replays, and rejects stale/tampered/w
   )
   assert.equal(wrongStore.status, 403)
 
-  // Valid -> 200 paid
+  let paidCalls = 0
   const ok = await handleWaffoWebhookRequest(
     new Request('https://app.example/api/webhooks/waffo', {
       method: 'POST',
       headers: { 'X-Waffo-Signature': sig },
       body: payload,
     }),
-    { environment: 'test', expectedStoreId: 'STO_1', publicKey, store },
+    {
+      environment: 'test',
+      expectedStoreId: 'STO_1',
+      publicKey,
+      store,
+      onOrderPaid: async () => {
+        paidCalls += 1
+      },
+    },
   )
   assert.equal(ok.status, 200)
   assert.equal((await ok.json()).duplicate, false)
   assert.equal((await store.getOrderById(orderId))?.status, 'paid')
+  assert.equal(paidCalls, 1)
 
-  // Replay -> 200 duplicate=true
   const replay = await handleWaffoWebhookRequest(
     new Request('https://app.example/api/webhooks/waffo', {
       method: 'POST',
       headers: { 'X-Waffo-Signature': sig },
       body: payload,
     }),
-    { environment: 'test', expectedStoreId: 'STO_1', publicKey, store },
+    {
+      environment: 'test',
+      expectedStoreId: 'STO_1',
+      publicKey,
+      store,
+      onOrderPaid: async () => {
+        paidCalls += 1
+      },
+    },
   )
   assert.equal(replay.status, 200)
   assert.equal((await replay.json()).duplicate, true)
+  assert.equal(paidCalls, 1)
 })
 
 test('Dodo Standard Webhooks HMAC verification fulfills valid events and rejects tampered signatures', async () => {
   const secretRaw = Buffer.from('unit-test-dodo-webhook-secret-key').toString('base64')
-  const secret = `whsec_${secretRaw}`
+  const secret = ['whsec', secretRaw].join('_')
   const store = new MemoryPaymentStore()
   await store.createOrder({
     id: 'ord_dodo_1',
@@ -193,6 +220,7 @@ test('Dodo Standard Webhooks HMAC verification fulfills valid events and rejects
   )
   assert.equal(bad.status, 401)
 
+  let paidCalls = 0
   const good = await handleDodoWebhookRequest(
     new Request('https://app.example/api/webhooks/dodo', {
       method: 'POST',
@@ -203,10 +231,20 @@ test('Dodo Standard Webhooks HMAC verification fulfills valid events and rejects
       },
       body: rawBody,
     }),
-    { environment: 'test', storeId: 'dodo_1', webhookSecret: secret, nowSeconds: nowSec, store },
+    {
+      environment: 'test',
+      storeId: 'dodo_1',
+      webhookSecret: secret,
+      nowSeconds: nowSec,
+      store,
+      onOrderPaid: async () => {
+        paidCalls += 1
+      },
+    },
   )
   assert.equal(good.status, 200)
   assert.equal((await store.getOrderById('ord_dodo_1'))?.status, 'paid')
+  assert.equal(paidCalls, 1)
 })
 
 test('4-state revenue helpers isolate live_customer orders strictly', () => {

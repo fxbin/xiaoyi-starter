@@ -10,7 +10,14 @@ import {
   type WebhookEvent,
   type WebhookEventData,
 } from '@waffo/pancake-ts'
-import type { PaymentChannel, PaymentEnvironment } from './types.ts'
+import {
+  parseAmountToCents,
+  resolveChannelForProvider,
+  type PaymentChannel,
+  type PaymentEnvironment,
+} from './types.ts'
+
+export { parseAmountToCents }
 
 export interface WaffoCredentials {
   merchantId: string
@@ -56,23 +63,12 @@ export function assertMerchantMatchesEnvironment(
   }
 }
 
-export function parseAmountToCents(amount: string | number | undefined | null): number | null {
-  if (amount === undefined || amount === null) return null
-  const trimmed = typeof amount === 'string' ? amount.trim() : String(amount)
-  if (!trimmed) return null
-  const parsed = Number(trimmed)
-  if (!Number.isFinite(parsed) || parsed < 0) return null
-  return Math.round(parsed * 100)
-}
-
 export function resolveWaffoChannel(input: {
   environment: PaymentEnvironment
   isSelfTest?: boolean
   isSimulation?: boolean
 }): PaymentChannel {
-  if (input.isSimulation) return 'simulation'
-  if (input.environment === 'test') return 'sandbox'
-  return input.isSelfTest ? 'live_self_test' : 'live_customer'
+  return resolveChannelForProvider(input)
 }
 
 export function createWaffoClient(

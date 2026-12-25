@@ -1,0 +1,42 @@
+{
+  "template": "wiki",
+  "slug": "atlas-field-wiki",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "Atlas Field Wiki",
+    "shortName": "AW",
+    "tagline": "Plain-text Markdown knowledge base with bidirectional wikilinks and instant offline search.",
+    "accentColor": "#0f766e",
+    "contactEmail": "hello@atlaswiki.example"
+  },
+  "site": {
+    "url": "https://atlaswiki.example",
+    "defaultLocale": "en",
+    "supportedLocales": ["en"]
+  },
+  "theme": {
+    "preset": "designbookmark",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | Atlas Field Wiki",
+    "defaultDescription": "Structured static Markdown wiki featuring cross-linked reference guides, automatic backlinks, sticky TOC, and offline search.",
+    "ogImage": "/og-card.png",
+    "twitterCard": "summary_large_image"
+  },
+  "wiki": {
+    "heroEyebrow": "Operational knowledge base",
+    "heroTitle": "Atlas Field Wiki",
+    "heroDescription": "Reference documentation written in plain Markdown with verified bidirectional wikilinks, RSS updates, and zero-tracker offline search.",
+    "searchPlaceholder": "Search guides, headings, or tags... (/)"
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  }
+}

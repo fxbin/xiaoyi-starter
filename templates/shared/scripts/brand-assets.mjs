@@ -101,11 +101,20 @@ export function renderOgCardSvg({ name, shortName, tagline, accentColor, templat
   const fg = getLuminance(accentColor) > 0.58 ? '#171717' : '#ffffff'
   const safeName = escapeXml(String(name ?? '').slice(0, 42))
   const safeShort = escapeXml((shortName || String(name ?? '').slice(0, 2) || 'XY').slice(0, 2).toUpperCase())
-  const badgeText = template === 'lite' ? 'TASK DIRECTORY' : 'LOCAL BROWSER TOOL'
-  const footerNote =
-    template === 'lite'
-      ? 'Static HTML · Honest provenance · Zero trackers by default'
-      : 'Local browser processing · Zero uploads · Zero trackers by default'
+  const badgeByTemplate = {
+    lite: 'TASK DIRECTORY',
+    wiki: 'KNOWLEDGE WIKI',
+    tool: 'LOCAL BROWSER TOOL',
+    saas: 'SAAS WORKSPACE',
+  }
+  const footerByTemplate = {
+    lite: 'Static HTML · Honest provenance · Zero trackers by default',
+    wiki: 'Static Markdown · Cross-linked TOC · Offline instant search',
+    tool: 'Local browser processing · Zero uploads · Zero trackers by default',
+    saas: 'Account workspace · Atomic credit ledger · Verified billing',
+  }
+  const badgeText = badgeByTemplate[template] ?? 'WEB WORKSPACE'
+  const footerNote = footerByTemplate[template] ?? footerByTemplate.tool
 
   const taglineLines = wrapLines(tagline, 62, 3)
   const lineHeight = 40

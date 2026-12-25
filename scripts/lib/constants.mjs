@@ -2,7 +2,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 export const STARTER_NAME = 'xiaoyi-starter'
-export const STARTER_VERSION = '0.7.0'
+export const STARTER_VERSION = '0.8.0'
 
 export const UPSTREAM_A7S = {
   repo: 'https://github.com/A7s-AI/a7s-builder',
@@ -12,7 +12,7 @@ export const UPSTREAM_A7S = {
   mode: 'trimmed-core',
 }
 
-export const SUPPORTED_TEMPLATES = new Set(['lite', 'tool'])
+export const SUPPORTED_TEMPLATES = new Set(['lite', 'wiki', 'tool', 'saas'])
 export const SUPPORTED_PRESETS = new Set([
   'vercel',
   'apple',

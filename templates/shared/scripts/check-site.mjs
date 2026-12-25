@@ -261,13 +261,36 @@ const requiredArtifacts = [
   'manifest.webmanifest',
   '_headers',
 ]
-if (site.template === 'lite') {
+if (site.template === 'lite' || site.template === 'wiki') {
   requiredArtifacts.push('rss.xml')
+}
+if (site.template === 'wiki') {
+  requiredArtifacts.push('search-index.json')
+}
+if (site.template === 'saas') {
+  requiredArtifacts.push(
+    'pricing/index.html',
+    'privacy/index.html',
+    'terms/index.html',
+    'login/index.html',
+    'app/index.html',
+  )
 }
 
 for (const required of requiredArtifacts) {
   if (!existsSync(join(outDir, required))) {
     errors.push(`Missing required build artifact: ${required}`)
+  }
+}
+
+if (site.template === 'wiki' && existsSync(join(outDir, 'search-index.json'))) {
+  try {
+    const parsedIndex = JSON.parse(readFileSync(join(outDir, 'search-index.json'), 'utf8'))
+    if (!Array.isArray(parsedIndex) || parsedIndex.length === 0) {
+      errors.push('search-index.json must be a non-empty JSON array.')
+    }
+  } catch {
+    errors.push('search-index.json is not valid JSON.')
   }
 }
 
@@ -347,6 +370,16 @@ if (existsSync(robotsPath)) {
     if (wildcardBlocksRoot) {
       errors.push('Live robots.txt User-agent: * must not disallow /.')
     }
+    if (site.template === 'saas') {
+      for (const privatePrefix of ['/api/', '/app/', '/login/']) {
+        const blocked = groups.some(
+          (g) => g.agents.includes('*') && g.disallows.includes(privatePrefix),
+        )
+        if (!blocked) {
+          errors.push(`Live SaaS robots.txt must disallow ${privatePrefix} for User-agent: *.`)
+        }
+      }
+    }
     if (site.seo?.aiCrawlers !== 'block') {
       for (const bot of AI_CRAWLERS) {
         const blocked = groups.some(
@@ -404,6 +437,22 @@ const supportedLocales = Array.isArray(site.site?.supportedLocales) && site.site
 const defaultLocale = site.site?.defaultLocale ?? 'en'
 const isMultiLocale = supportedLocales.length > 1
 
+function stripLocalePrefix(route) {
+  for (const loc of supportedLocales) {
+    if (loc === defaultLocale) continue
+    const prefix = `/${loc}`
+    if (route === prefix || route === `${prefix}/`) return '/'
+    if (route.startsWith(`${prefix}/`)) return route.slice(prefix.length) || '/'
+  }
+  return route
+}
+
+function isPrivateAppRoute(route) {
+  if (site.template !== 'saas') return false
+  const stripped = stripLocalePrefix(route)
+  return stripped === '/login/' || stripped === '/app/'
+}
+
 for (const file of htmlFiles) {
   const rel = relative(outDir, file)
   const route = normalizeRouteFromRel(rel)
@@ -432,6 +481,7 @@ for (const file of htmlFiles) {
       errors.push('404.html must include noindex, nofollow.')
     }
   } else {
+    const privateAppRoute = isPrivateAppRoute(route)
     allNon404Routes.add(route)
     if (titleMatch) {
       const normalizedTitle = decodeBasicEntities(titleMatch[1]).trim()
@@ -464,9 +514,11 @@ for (const file of htmlFiles) {
       errors.push(`${rel}: static HTML readable text too short (${bodyText.length} chars, minimum 120).`)
     }
 
-    if (mode === 'preview') {
+    if (mode === 'preview' || privateAppRoute) {
       if (!/content="noindex,\s*nofollow"/i.test(html)) {
-        errors.push(`${rel}: preview build must include <meta name="robots" content="noindex, nofollow">.`)
+        errors.push(
+          `${rel}: ${privateAppRoute ? 'private SaaS app route' : 'preview build'} must include <meta name="robots" content="noindex, nofollow">.`,
+        )
       }
     } else if (mode === 'live') {
       if (!/content="index,\s*follow"/i.test(html)) {
@@ -584,6 +636,16 @@ for (const file of htmlFiles) {
   }
 }
 
+// Ensure SaaS private app routes stay excluded from live sitemap.xml
+if (mode === 'live' && site.template === 'saas' && existsSync(sitemapPath)) {
+  const sitemapXml = readFileSync(sitemapPath, 'utf8')
+  for (const privatePath of ['/login/', '/app/']) {
+    if (new RegExp(`<loc>[^<]*${privatePath.replaceAll('/', '\\/')}</loc>`, 'i').test(sitemapXml)) {
+      errors.push(`Live SaaS sitemap.xml must exclude private route "${privatePath}".`)
+    }
+  }
+}
+
 // Multi-locale landing parity & symmetric bidirectional hreflang verification
 if (isMultiLocale) {
   for (const loc of supportedLocales) {
@@ -602,6 +664,7 @@ if (isMultiLocale) {
       }
     }
     for (const route of allNon404Routes) {
+      if (isPrivateAppRoute(route)) continue
       const alts = hreflangByRoute.get(route)
       if (!alts) {
         errors.push(`Live multi-locale route "${route}" is missing hreflang alternate links.`)

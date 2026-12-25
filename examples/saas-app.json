@@ -1,0 +1,69 @@
+{
+  "template": "saas",
+  "slug": "ledgercraft",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "LedgerCraft",
+    "shortName": "LC",
+    "tagline": "Focused brief audit workspace with account auth, atomic credit ledger, and verified billing.",
+    "accentColor": "#111827",
+    "contactEmail": "hello@ledgercraft.example"
+  },
+  "site": {
+    "url": "https://ledgercraft.example",
+    "defaultLocale": "en",
+    "supportedLocales": ["en"]
+  },
+  "theme": {
+    "preset": "vercel",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | LedgerCraft",
+    "defaultDescription": "Full-stack SaaS starter workspace featuring PBKDF2 cookie auth, idempotent credit ledger, brief audit jobs, and Waffo Pancake billing.",
+    "ogImage": "/og-card.png",
+    "twitterCard": "summary_large_image"
+  },
+  "features": {
+    "login": true,
+    "payments": true,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "payments": {
+    "provider": "waffo",
+    "currency": "USD",
+    "plans": [
+      {
+        "id": "starter-pack",
+        "name": "Starter Credit Pack",
+        "description": "One-time top-up adding 100 brief audit credits to your account ledger.",
+        "amountCents": 900,
+        "billing": "one_time",
+        "credits": 100,
+        "entitlementTier": "pro"
+      },
+      {
+        "id": "pro-monthly",
+        "name": "Pro Monthly",
+        "description": "Monthly subscription with 300 credits included and priority queue readiness.",
+        "amountCents": 1900,
+        "billing": "subscription",
+        "credits": 300,
+        "entitlementTier": "pro"
+      }
+    ]
+  },
+  "saas": {
+    "heroEyebrow": "Full-stack SaaS workspace",
+    "heroTitle": "Audit product briefs with transparent credit billing",
+    "heroDescription": "Public static landing pages for search discovery paired with a private authenticated workspace, atomic D1-ready credit ledger, and cryptographically verified billing.",
+    "appTitle": "LedgerCraft Workspace",
+    "appDescription": "Run structured brief audits, review every ledger movement, and test verified payment top-ups.",
+    "signupBonusCredits": 5,
+    "jobCreditCost": 1
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "template": "wiki",
+  "slug": "northstar-ops-wiki",
+  "environment": "production",
+  "noindex": false,
+  "allowIndexingInProduction": true,
+  "brand": {
+    "name": "Northstar Ops Wiki",
+    "shortName": "NW",
+    "tagline": "Public operational playbooks and static engineering handbooks maintained in Git.",
+    "accentColor": "#1d4ed8",
+    "contactEmail": "hello@northstarwiki.org",
+    "sameAs": ["https://github.com/northstarwiki"]
+  },
+  "site": {
+    "url": "https://northstarwiki.org",
+    "defaultLocale": "en",
+    "supportedLocales": ["en"]
+  },
+  "theme": {
+    "preset": "vercel",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | Northstar Ops Wiki",
+    "defaultDescription": "Searchable static engineering wiki with cross-referenced architecture notes, release gates, and rollback procedures.",
+    "ogImage": "/og-card.png",
+    "twitterCard": "summary_large_image",
+    "aiCrawlers": "allow",
+    "indexNow": {
+      "enabled": true
+    }
+  },
+  "wiki": {
+    "heroEyebrow": "Engineering handbook",
+    "heroTitle": "Northstar Ops Wiki",
+    "heroDescription": "Concise deployment guides, architecture notes, and release checklists compiled from plain Markdown.",
+    "searchPlaceholder": "Search handbook articles... (/)"
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  }
+}

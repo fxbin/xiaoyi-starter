@@ -319,7 +319,7 @@ test('generates valid raster PNG OG/touch icons, manifest, CI workflow, and mana
     assert.equal(siteCfg.seo.ogImage, '/og-card.png')
 
     const starter = JSON.parse(readFileSync(join(target, 'starter.json'), 'utf8'))
-    assert.equal(starter.xiaoyiStarterVersion, '0.7.0')
+    assert.equal(starter.xiaoyiStarterVersion, '0.8.0')
     assert.ok(starter.managedFiles['src/lib/seo.ts'])
     assert.ok(starter.managedFiles['scripts/verify-live.mjs'])
     assert.equal('src/styles/design-tokens.css' in starter.managedFiles, false)
@@ -627,6 +627,103 @@ test('lite generated site surfaces ownerProject badges on cards, download MIME t
     assert.match(dirClient, /shouldDedupeClick/)
     assert.match(dirClient, /download_initiated/)
     assert.match(dirClient, /pillRail\.scrollLeft/, 'Pill indicator must account for horizontal rail scrollLeft')
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('wiki template plans/creates 6 cross-linked articles, supports multi-locale & rebrand cleanly', async () => {
+  const base = makeTempDir()
+  try {
+    const planned = join(base, 'plan-wiki')
+    const planRes = await planOrCreateSite({
+      template: 'wiki',
+      configPath: join(ROOT, 'examples/wiki.json'),
+      designSlug: 'designbookmark',
+      targetPath: planned,
+      plan: true,
+    })
+    assert.equal(planRes.mode, 'plan')
+    assert.equal(planRes.template, 'wiki')
+    assert.equal(existsSync(planned), false)
+
+    const wikiTarget = join(base, 'atlas-wiki')
+    await planOrCreateSite({
+      template: 'wiki',
+      configPath: join(ROOT, 'examples/wiki.json'),
+      designSlug: 'designbookmark',
+      localesOverride: 'en,zh-CN,ja',
+      targetPath: wikiTarget,
+    })
+    assert.equal(existsSync(join(wikiTarget, 'content/articles/01-overview.md')), true)
+    assert.equal(existsSync(join(wikiTarget, 'src/lib/markdown.ts')), true)
+    assert.equal(existsSync(join(wikiTarget, 'src/client/wiki-search.ts')), true)
+    assert.equal(existsSync(join(wikiTarget, 'public/og-card.png')), true)
+    const wikiCfg = JSON.parse(readFileSync(join(wikiTarget, 'site.config.json'), 'utf8'))
+    assert.deepEqual(wikiCfg.site.supportedLocales, ['en', 'zh-CN', 'ja'])
+    const syncWiki = await syncOrPlanSite({ targetPath: wikiTarget, apply: false })
+    assert.equal(syncWiki.summary.conflict, 0)
+    assert.equal(syncWiki.summary.fastForward, 0)
+
+    const liveWiki = join(base, 'northstar-wiki')
+    const liveRes = await planOrCreateSite({
+      template: 'wiki',
+      configPath: join(ROOT, 'examples/wiki-rebrand.json'),
+      targetPath: liveWiki,
+    })
+    assert.equal(liveRes.indexNow.enabled, true)
+    for (const rel of ['site.config.json', 'README.md', 'public/og-card.svg']) {
+      assert.doesNotMatch(readFileSync(join(liveWiki, rel), 'utf8'), /Atlas Field Wiki|atlaswiki\.example/i)
+    }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('saas template composes Base UI + payments (Waffo default / Dodo alt) with clean sync and IndexNow', async () => {
+  const base = makeTempDir()
+  try {
+    const waffoTarget = join(base, 'saas-waffo')
+    await planOrCreateSite({
+      template: 'saas',
+      configPath: join(ROOT, 'examples/saas-app.json'),
+      targetPath: waffoTarget,
+    })
+    const waffoPkg = JSON.parse(readFileSync(join(waffoTarget, 'package.json'), 'utf8'))
+    assert.equal(waffoPkg.dependencies['@waffo/pancake-ts'], '0.29.0')
+    assert.equal(waffoPkg.scripts['dev:server'], 'node scripts/dev-server.mjs')
+    assert.equal(existsSync(join(waffoTarget, 'src/components/ui/button.tsx')), true)
+    assert.equal(existsSync(join(waffoTarget, 'src/components/patterns/EmptyState.tsx')), true)
+    assert.equal(existsSync(join(waffoTarget, 'src/lib/cn.ts')), true)
+    assert.equal(existsSync(join(waffoTarget, 'migrations/0001_payments.sql')), true)
+    assert.equal(existsSync(join(waffoTarget, 'migrations/0002_saas_core.sql')), true)
+    assert.equal(existsSync(join(waffoTarget, '.dev.vars.example')), true)
+    assert.equal(existsSync(join(waffoTarget, 'src/worker.ts')), true)
+    assert.equal(existsSync(join(waffoTarget, 'src/lib/payments/waffo.ts')), true)
+    const syncSaas = await syncOrPlanSite({ targetPath: waffoTarget, apply: false })
+    assert.equal(syncSaas.summary.conflict, 0)
+    assert.equal(syncSaas.summary.fastForward, 0)
+
+    const dodoTarget = join(base, 'saas-dodo')
+    await planOrCreateSite({
+      template: 'saas',
+      configPath: join(ROOT, 'examples/saas-app.json'),
+      withPayments: 'dodo',
+      targetPath: dodoTarget,
+    })
+    const dodoPkg = JSON.parse(readFileSync(join(dodoTarget, 'package.json'), 'utf8'))
+    assert.equal('@waffo/pancake-ts' in (dodoPkg.dependencies ?? {}), false)
+    assert.equal(existsSync(join(dodoTarget, 'src/lib/payments/waffo.ts')), false)
+    assert.equal(existsSync(join(dodoTarget, 'scripts/setup-waffo.mjs')), false)
+    assert.equal(existsSync(join(dodoTarget, 'src/lib/payments/dodo.ts')), true)
+
+    const liveTarget = join(base, 'saas-live')
+    const liveRes = await planOrCreateSite({
+      template: 'saas',
+      configPath: join(ROOT, 'examples/saas-app-live.json'),
+      targetPath: liveTarget,
+    })
+    assert.equal(liveRes.indexNow.enabled, true)
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

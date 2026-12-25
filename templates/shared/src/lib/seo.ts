@@ -273,6 +273,9 @@ export function renderRobotsTxt(site: SiteConfig, mode: 'preview' | 'live'): str
   }
   const origin = normalizeOrigin(site.site.url)
   const lines = ['User-agent: *', 'Allow: /']
+  if (site.template === 'saas') {
+    lines.push('Disallow: /api/', 'Disallow: /app/', 'Disallow: /login/')
+  }
   if (site.seo.aiCrawlers === 'block') {
     for (const agent of AI_CRAWLER_AGENTS) {
       lines.push('', `User-agent: ${agent}`, 'Disallow: /')

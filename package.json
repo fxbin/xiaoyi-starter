@@ -1,8 +1,8 @@
 {
   "name": "xiaoyi-starter",
   "private": true,
-  "version": "0.7.0",
-  "description": "Self-owned website starter generator derived from A7s Builder v1.8.0 (Lite directory & Tool browser utility templates).",
+  "version": "0.8.0",
+  "description": "Self-owned website starter generator derived from A7s Builder v1.8.0 (Lite directory, Wiki knowledge base, Tool browser utility & SaaS full-stack app).",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -13,7 +13,7 @@
     "sync:plan": "node scripts/sync-site.mjs --plan",
     "sync:site": "node scripts/sync-site.mjs",
     "test": "node --test scripts/tests/*.test.mjs",
-    "lint": "biome check scripts templates/shared/scripts templates/lite/src templates/lite/scripts templates/tool/src templates/tool/scripts templates/payments/src templates/payments/scripts"
+    "lint": "biome check scripts templates/shared/scripts templates/lite/src templates/lite/scripts templates/wiki/src templates/wiki/scripts templates/tool/src templates/tool/scripts templates/saas/src templates/saas/scripts templates/payments/src templates/payments/scripts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

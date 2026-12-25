@@ -5,7 +5,7 @@
 - **上游仓库**：`https://github.com/A7s-AI/a7s-builder`
 - **此前基线**：`v1.4.1`（commit `ddb68a8481de28420d6924ce92cbcd31a6006758`）
 - **本次选定提交**：**`v1.8.0`（commit `88de6702858e4d7497622851ee4fbb059d715b75`，2026-12-24）**
-- **XiaoYi Starter 当前版本**：**`0.7.0`**（在 `0.6.0` 可选 Waffo/Dodo 支付套件与弹性外链巡检基础上，参考 `game-site-starter` 落地物理目录式静态多语言路由、内置 `en`/`zh-CN`/`ja` 等键 UI 字典、`--locales` 参数、`og:locale:alternate` 与双向对称 `hreflang` 校验门禁；内部调研与运营复盘文档保留在本机 `.gitignore` 的 `docs/internal/`，不提交进 Git）
+- **XiaoYi Starter 当前版本**：**`0.8.0`**（在 `0.7.0` 静态多语言与双向 `hreflang` 基础上，新增 **`--template wiki`** Markdown 知识库模板与 **`--template saas`** 全栈工作台模板，并改进支付套件使 Dodo 站完全解耦 `@waffo/pancake-ts`；`lite` / `wiki` / `tool` 保持零后端，`saas` 默认复用 A7s Base UI 原语、`db.batch([...])` D1 规范与四态账本隔离；内部调研与运营复盘文档保留在本机 `.gitignore` 的 `docs/internal/`，不提交进 Git）
 
 > 本工程属于深度裁剪的派生结构（`mode: "trimmed-core"`），仅保留静态内容/目录站和纯浏览器工具站所需的最小底座。新生成的网站会**实体复制**所需的共享源码与字体文件，绝不依赖本机某份 `a7s-builder` 或 `xiaoyi-starter` 目录。
 

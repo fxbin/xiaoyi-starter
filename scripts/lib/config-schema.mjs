@@ -270,8 +270,13 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     summary:
       typeof privacy.summary === 'string' && privacy.summary.trim()
         ? privacy.summary.trim()
-        : 'All content stays local to your browser with no accounts, ads, or third-party trackers enabled.',
-    dataStaysLocal: typeof privacy.dataStaysLocal === 'boolean' ? privacy.dataStaysLocal : true,
+        : template === 'saas'
+          ? 'Account email, salted password hashes, credit ledger entries, and job records are stored in the application database to deliver your workspace. Third-party trackers and ads are disabled by default.'
+          : 'All content stays local to your browser with no accounts, ads, or third-party trackers enabled.',
+    dataStaysLocal:
+      typeof privacy.dataStaysLocal === 'boolean'
+        ? privacy.dataStaysLocal
+        : template !== 'saas',
     analyticsNote:
       typeof privacy.analyticsNote === 'string' && privacy.analyticsNote.trim()
         ? privacy.analyticsNote.trim()
@@ -284,15 +289,25 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     errors.push(`--with-payments must be "waffo" or "dodo" (got "${withPayments}").`)
   }
   const features = {
-    login: Boolean(rawFeatures.login ?? false),
-    payments: Boolean(rawFeatures.payments ?? false) || Boolean(requestedPaymentProvider),
+    login:
+      template === 'saas'
+        ? Boolean(rawFeatures.login ?? true)
+        : Boolean(rawFeatures.login ?? false),
+    payments:
+      template === 'saas'
+        ? Boolean(rawFeatures.payments ?? true) || Boolean(requestedPaymentProvider)
+        : Boolean(rawFeatures.payments ?? false) || Boolean(requestedPaymentProvider),
     ai: Boolean(rawFeatures.ai ?? false),
     ads: Boolean(rawFeatures.ads ?? false),
     thirdPartyAnalytics: Boolean(rawFeatures.thirdPartyAnalytics ?? false),
   }
-  if (features.login || features.ai) {
+  if (template === 'saas') {
+    if (!features.login) {
+      errors.push('SaaS template requires features.login to be true.')
+    }
+  } else if (features.login || features.ai) {
     errors.push(
-      'XiaoYi Starter Lite/Tool templates do not install login or AI modules. Keep them false and see docs/saas-expansion.md.',
+      'XiaoYi Starter Lite/Wiki/Tool templates do not install login or AI modules. Keep them false or use --template saas.',
     )
   }
 
@@ -313,7 +328,28 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
         : 'USD'
     const rawPlans = Array.isArray(rawPayments.plans) ? rawPayments.plans : []
     const plans = []
-    if (rawPlans.length === 0 && requestedPaymentProvider) {
+    if (rawPlans.length === 0 && template === 'saas') {
+      plans.push(
+        {
+          id: 'starter-pack',
+          name: 'Starter Credit Pack',
+          description: 'One-time top-up of 100 workspace credits.',
+          amountCents: 900,
+          billing: 'one_time',
+          credits: 100,
+          entitlementTier: 'pro',
+        },
+        {
+          id: 'pro-monthly',
+          name: 'Pro Monthly',
+          description: 'Monthly workspace plan with 300 credits included.',
+          amountCents: 1900,
+          billing: 'subscription',
+          credits: 300,
+          entitlementTier: 'pro',
+        },
+      )
+    } else if (rawPlans.length === 0 && requestedPaymentProvider) {
       plans.push({
         id: 'pro-pass',
         name: `${brandName} Pro Pass`,
@@ -351,7 +387,30 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
         if (!billing) {
           errors.push(`Payment plan "${id || '?'}" billing must be "one_time" or "subscription".`)
         }
-        plans.push({ id, name, description: description || name, amountCents, billing })
+        let credits
+        if (entry.credits !== undefined) {
+          const parsedCredits = Number(entry.credits)
+          if (!Number.isInteger(parsedCredits) || parsedCredits <= 0) {
+            errors.push(`Payment plan "${id || '?'}" credits must be a positive integer.`)
+          } else {
+            credits = parsedCredits
+          }
+        }
+        const entitlementTier =
+          typeof entry.entitlementTier === 'string' && entry.entitlementTier.trim()
+            ? entry.entitlementTier.trim()
+            : template === 'saas'
+              ? 'pro'
+              : undefined
+        plans.push({
+          id,
+          name,
+          description: description || name,
+          amountCents,
+          billing,
+          ...(credits !== undefined ? { credits } : {}),
+          ...(entitlementTier ? { entitlementTier } : {}),
+        })
       }
     }
     paymentsConfig = {
@@ -362,7 +421,9 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
   }
 
   let directory
+  let wiki
   let tool
+  let saas
   let localDataPath = null
 
   if (template === 'lite') {
@@ -414,6 +475,36 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     }
   }
 
+  if (template === 'wiki') {
+    const rawWiki = isRecord(rawConfig.wiki) ? rawConfig.wiki : {}
+    wiki = {
+      heroEyebrow:
+        typeof rawWiki.heroEyebrow === 'string' && rawWiki.heroEyebrow.trim()
+          ? rawWiki.heroEyebrow.trim()
+          : 'Structured knowledge base',
+      heroTitle:
+        typeof rawWiki.heroTitle === 'string' && rawWiki.heroTitle.trim()
+          ? rawWiki.heroTitle.trim()
+          : brandName,
+      heroDescription:
+        typeof rawWiki.heroDescription === 'string' && rawWiki.heroDescription.trim()
+          ? rawWiki.heroDescription.trim()
+          : tagline,
+      searchPlaceholder:
+        typeof rawWiki.searchPlaceholder === 'string' && rawWiki.searchPlaceholder.trim()
+          ? rawWiki.searchPlaceholder.trim()
+          : 'Search articles, sections, or headings... (/)',
+    }
+    const editBaseUrl = assertSafeActionUrl(rawWiki.editBaseUrl, 'wiki.editBaseUrl', errors)
+    if (editBaseUrl) {
+      wiki.editBaseUrl = editBaseUrl
+      wiki.editLabel =
+        typeof rawWiki.editLabel === 'string' && rawWiki.editLabel.trim()
+          ? rawWiki.editLabel.trim()
+          : 'Edit this page'
+    }
+  }
+
   if (template === 'tool') {
     const rawTool = isRecord(rawConfig.tool) ? rawConfig.tool : {}
     const slug = slugifyPackageName(brandName)
@@ -438,6 +529,87 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
         typeof rawTool.downloadFilename === 'string' && /^[a-z0-9][a-z0-9._-]{0,60}\.txt$/i.test(rawTool.downloadFilename.trim())
           ? rawTool.downloadFilename.trim()
           : `${slug}-cleaned-list.txt`,
+    }
+  }
+
+  if (template === 'saas') {
+    const rawSaas = isRecord(rawConfig.saas) ? rawConfig.saas : {}
+    const signupBonusCredits =
+      rawSaas.signupBonusCredits === undefined ? 5 : Number(rawSaas.signupBonusCredits)
+    if (!Number.isInteger(signupBonusCredits) || signupBonusCredits < 0) {
+      errors.push('Config field "saas.signupBonusCredits" must be a non-negative integer.')
+    }
+    const jobCreditCost =
+      rawSaas.jobCreditCost === undefined ? 1 : Number(rawSaas.jobCreditCost)
+    if (!Number.isInteger(jobCreditCost) || jobCreditCost < 1) {
+      errors.push('Config field "saas.jobCreditCost" must be a positive integer.')
+    }
+    const defaultFeatures = [
+      {
+        title: 'Account & Session Auth',
+        description: 'Salted PBKDF2-SHA256 passwords with HttpOnly session cookies and owner-scoped workspace queries.',
+      },
+      {
+        title: 'Atomic Credit Ledger',
+        description: 'Every signup bonus, job run, and verified payment writes an idempotent ledger row backed by D1 batch writes.',
+      },
+      {
+        title: 'Verified Billing Flow',
+        description: 'Server-verified Waffo Pancake or Dodo Payments webhooks with four-state revenue isolation out of the box.',
+      },
+    ]
+    const featuresList =
+      Array.isArray(rawSaas.featuresList) && rawSaas.featuresList.length > 0
+        ? rawSaas.featuresList
+            .filter((item) => isRecord(item) && typeof item.title === 'string' && typeof item.description === 'string')
+            .map((item) => ({ title: item.title.trim(), description: item.description.trim() }))
+        : defaultFeatures
+    const defaultFaq = [
+      {
+        question: 'How are credits counted?',
+        answer: `New accounts start with ${Number.isInteger(signupBonusCredits) && signupBonusCredits >= 0 ? signupBonusCredits : 5} starter credits. Running a brief audit consumes ${Number.isInteger(jobCreditCost) && jobCreditCost >= 1 ? jobCreditCost : 1} credit and records an immutable ledger entry.`,
+      },
+      {
+        question: 'How does billing work?',
+        answer: 'Payments are processed via hosted checkout and fulfilled only after cryptographic server-side webhook verification. Duplicate webhook deliveries are safely deduplicated.',
+      },
+      {
+        question: 'Are private workspace pages indexed?',
+        answer: 'No. /login/, /app/, and /api/ stay excluded from search indexing and sitemaps while public marketing, pricing, privacy, and terms pages remain static HTML.',
+      },
+    ]
+    const faq =
+      Array.isArray(rawSaas.faq) && rawSaas.faq.length > 0
+        ? rawSaas.faq
+            .filter((item) => isRecord(item) && typeof item.question === 'string' && typeof item.answer === 'string')
+            .map((item) => ({ question: item.question.trim(), answer: item.answer.trim() }))
+        : defaultFaq
+
+    saas = {
+      heroEyebrow:
+        typeof rawSaas.heroEyebrow === 'string' && rawSaas.heroEyebrow.trim()
+          ? rawSaas.heroEyebrow.trim()
+          : 'Full-stack SaaS workspace',
+      heroTitle:
+        typeof rawSaas.heroTitle === 'string' && rawSaas.heroTitle.trim()
+          ? rawSaas.heroTitle.trim()
+          : brandName,
+      heroDescription:
+        typeof rawSaas.heroDescription === 'string' && rawSaas.heroDescription.trim()
+          ? rawSaas.heroDescription.trim()
+          : tagline,
+      appTitle:
+        typeof rawSaas.appTitle === 'string' && rawSaas.appTitle.trim()
+          ? rawSaas.appTitle.trim()
+          : `${brandName} Workspace`,
+      appDescription:
+        typeof rawSaas.appDescription === 'string' && rawSaas.appDescription.trim()
+          ? rawSaas.appDescription.trim()
+          : 'Run structured brief audits, inspect your credit ledger, and manage billing credits.',
+      signupBonusCredits: Number.isInteger(signupBonusCredits) && signupBonusCredits >= 0 ? signupBonusCredits : 5,
+      jobCreditCost: Number.isInteger(jobCreditCost) && jobCreditCost >= 1 ? jobCreditCost : 1,
+      featuresList,
+      faq,
     }
   }
 
@@ -486,7 +658,9 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     features,
     ...(paymentsConfig ? { payments: paymentsConfig } : {}),
     ...(directory ? { directory } : {}),
+    ...(wiki ? { wiki } : {}),
     ...(tool ? { tool } : {}),
+    ...(saas ? { saas } : {}),
   }
 
   return {

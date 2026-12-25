@@ -113,11 +113,27 @@ export function resolveLocalizedSite(site: SiteConfig, locale: string): SiteConf
           },
         }
       : {}),
+    ...(site.wiki
+      ? {
+          wiki: {
+            ...site.wiki,
+            ...(override.wiki ?? {}),
+          },
+        }
+      : {}),
     ...(site.tool
       ? {
           tool: {
             ...site.tool,
             ...(override.tool ?? {}),
+          },
+        }
+      : {}),
+    ...(site.saas
+      ? {
+          saas: {
+            ...site.saas,
+            ...(override.saas ?? {}),
           },
         }
       : {}),

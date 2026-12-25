@@ -23,7 +23,7 @@ const outDir = resolve(process.cwd(), getArg('--dir', 'dist'))
 const manifestPath = join(outDir, '.vite', 'manifest.json')
 const sitePath = resolve(process.cwd(), 'site.config.json')
 const site = existsSync(sitePath) ? JSON.parse(readFileSync(sitePath, 'utf8')) : {}
-const defaultMaxKb = site.template === 'lite' ? 35 : 140
+const defaultMaxKb = site.template === 'lite' || site.template === 'wiki' ? 35 : 140
 const maxBytes = (Number(getArg('--max-kb', String(process.env.BUNDLE_HOME_GZIP_KB ?? defaultMaxKb))) || defaultMaxKb) * 1024
 
 if (!existsSync(manifestPath) || !statSync(manifestPath).isFile()) {
@@ -57,7 +57,9 @@ function gzipSizeOf(relFile) {
 const entryKeys =
   site.template === 'lite'
     ? ['src/styles/lite.css', 'src/client/directory.ts'].filter((k) => manifest[k])
-    : Object.keys(manifest).filter((k) => manifest[k]?.isEntry)
+    : site.template === 'wiki'
+      ? ['src/styles/wiki.css', 'src/client/wiki-search.ts'].filter((k) => manifest[k])
+      : Object.keys(manifest).filter((k) => manifest[k]?.isEntry)
 
 if (entryKeys.length === 0) {
   console.error('[budget-check] No entry chunks found in manifest.')

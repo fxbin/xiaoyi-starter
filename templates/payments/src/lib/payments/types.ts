@@ -20,6 +20,8 @@ export interface PaymentPlanConfig {
   amountCents: number
   currency?: string
   billing: PaymentBilling
+  credits?: number
+  entitlementTier?: string
 }
 
 export interface SitePaymentsConfig {
@@ -70,6 +72,25 @@ export interface PaymentStore {
   getOrderById(id: string): Promise<PaymentOrderRecord | null>
   recordWebhookEvent(event: WebhookEventRecord, markOrderPaid: boolean): Promise<{ duplicate: boolean }>
   listOrders(): Promise<PaymentOrderRecord[]>
+}
+
+export function parseAmountToCents(amount: string | number | undefined | null): number | null {
+  if (amount === undefined || amount === null) return null
+  const trimmed = typeof amount === 'string' ? amount.trim() : String(amount)
+  if (!trimmed) return null
+  const parsed = Number(trimmed)
+  if (!Number.isFinite(parsed) || parsed < 0) return null
+  return Math.round(parsed * 100)
+}
+
+export function resolveChannelForProvider(input: {
+  environment: PaymentEnvironment
+  isSelfTest?: boolean
+  isSimulation?: boolean
+}): PaymentChannel {
+  if (input.isSimulation) return 'simulation'
+  if (input.environment === 'test') return 'sandbox'
+  return input.isSelfTest ? 'live_self_test' : 'live_customer'
 }
 
 export function isCustomerRevenueChannel(channel: PaymentChannel): boolean {

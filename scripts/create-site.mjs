@@ -4,7 +4,9 @@
  * Usage:
  *   pnpm create:site --template lite --config examples/directory.json --target ../demo-directory --plan
  *   pnpm create:site --template lite --config examples/directory.json --design designbookmark --target ../demo-directory
+ *   pnpm create:site --template wiki --config examples/wiki.json --design designbookmark --target ../demo-wiki
  *   pnpm create:site --template tool --config examples/text-tool.json --design vercel --target ../demo-tool
+ *   pnpm create:site --template saas --config examples/saas-app.json --design vercel --target ../demo-saas
  */
 import { parseArgs } from 'node:util'
 import { ensureSupportedNodeVersion } from './lib/node-version-guard.mjs'
@@ -13,13 +15,13 @@ import { planOrCreateSite } from './lib/generator.mjs'
 function printHelp() {
   console.log(
     [
-      'XiaoYi Starter — generate a standalone Lite directory or Tool web app.',
+      'XiaoYi Starter — generate a standalone Lite directory, Wiki knowledge base, Tool utility, or SaaS web app.',
       '',
       'Usage:',
-      '  pnpm create:site --template <lite|tool> --config <path> --target <path> [--design <slug>] [--locales <csv>] [--with-payments <waffo|dodo>] [--plan] [--data <path>] [--sample-only]',
+      '  pnpm create:site --template <lite|wiki|tool|saas> --config <path> --target <path> [--design <slug>] [--locales <csv>] [--with-payments <waffo|dodo>] [--plan] [--data <path>] [--sample-only]',
       '',
       'Options:',
-      '  --template <lite|tool>       Template to scaffold',
+      '  --template <lite|wiki|tool|saas>  Template to scaffold',
       '  --config <path>              Path to site configuration JSON',
       '  --target <path>              Empty or non-existent directory outside this repo',
       '  --design <slug>              Optional MIT DESIGN.md slug (11 offline curated incl. designbookmark, vercel, apple, claude, ibm...)',
@@ -95,7 +97,9 @@ async function main() {
       )
     }
     console.error(
-      `[next] cd "${result.target}" && pnpm install && pnpm test && pnpm security:scan && pnpm build && pnpm budget:check && pnpm preview`,
+      result.template === 'saas'
+        ? `[next] cd "${result.target}" && pnpm install && pnpm test && pnpm security:scan && pnpm build && pnpm budget:check && pnpm dev:server`
+        : `[next] cd "${result.target}" && pnpm install && pnpm test && pnpm security:scan && pnpm build && pnpm budget:check && pnpm preview`,
     )
   }
   process.stdout.write(JSON.stringify(result, null, 2) + '\n')
