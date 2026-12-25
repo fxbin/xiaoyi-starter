@@ -48,6 +48,15 @@ const EXTERNAL_TRACKER_PATTERNS = [
   /plausible\.io\/js/i,
 ]
 
+const PAYMENT_SECRET_PATTERNS = [
+  /\bWAFFO_PRIVATE_KEY\b/,
+  /\bMER_prod_[A-Za-z0-9_-]{6,}\b/,
+  /\bMER_test_[A-Za-z0-9_-]{6,}\b/,
+  /BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY/,
+  /\bDODO_API_KEY\b/,
+  /\bDODO_WEBHOOK_SECRET\b/,
+]
+
 function isPlaceholderUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return true
   try {
@@ -519,6 +528,13 @@ for (const file of htmlFiles) {
   if (site.features?.payments === false && /checkout\.stripe\.com|waffo\.ai\/checkout/i.test(html)) {
     errors.push(`${rel}: contains checkout link while payments feature is false.`)
   }
+  if (site.features?.payments === true) {
+    for (const pattern of PAYMENT_SECRET_PATTERNS) {
+      if (pattern.test(html)) {
+        errors.push(`${rel}: contains server-only payment secret marker matching ${pattern}.`)
+      }
+    }
+  }
   if (site.site?.supportedLocales?.length <= 1 && /hreflang=/i.test(html)) {
     errors.push(`${rel}: single-locale site should not emit unused hreflang links.`)
   }
@@ -569,6 +585,22 @@ for (const route of [...allNon404Routes].sort()) {
     errors.push(`Orphan page unreachable from /: "${route}".`)
   } else if ((depths.get(route) ?? 0) > 3) {
     warnings.push(`Page "${route}" click depth from / is ${depths.get(route)} (recommended <= 3).`)
+  }
+}
+
+// Scan built JS chunks for accidental server-only payment secret leaks
+if (site.features?.payments === true) {
+  const assetsDir = join(outDir, 'assets')
+  if (existsSync(assetsDir)) {
+    for (const entry of readdirSync(assetsDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.js')) continue
+      const content = readFileSync(join(assetsDir, entry.name), 'utf8')
+      for (const pattern of PAYMENT_SECRET_PATTERNS) {
+        if (pattern.test(content)) {
+          errors.push(`assets/${entry.name}: contains server-only payment secret marker matching ${pattern}.`)
+        }
+      }
+    }
   }
 }
 

@@ -2,7 +2,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 export const STARTER_NAME = 'xiaoyi-starter'
-export const STARTER_VERSION = '0.5.0'
+export const STARTER_VERSION = '0.6.0'
 
 export const UPSTREAM_A7S = {
   repo: 'https://github.com/A7s-AI/a7s-builder',

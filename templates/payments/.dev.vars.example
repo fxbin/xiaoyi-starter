@@ -1,0 +1,13 @@
+# Copy to .dev.vars (already gitignored) for local sandbox testing.
+# Never commit real merchant keys or put them in site.config.json or client code.
+
+# Default provider: Waffo Pancake (https://docs.waffo.ai/zh/integrate/ai-integration)
+WAFFO_ENV=test
+WAFFO_MERCHANT_ID=MER_test_replace_with_yours
+WAFFO_PRIVATE_KEY=replace-with-your-rsa-pem-or-base64-pem
+WAFFO_STORE_ID=
+
+# Optional alternative provider: Dodo Payments (https://docs.dodopayments.com/cn/developer-resources/build-with-ai-coding-agents)
+DODO_ENV=test
+DODO_API_KEY=
+DODO_WEBHOOK_SECRET=

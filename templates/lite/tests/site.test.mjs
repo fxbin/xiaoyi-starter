@@ -72,6 +72,8 @@ test('local analytics sanitizer drops forbidden content keys and isolates test t
   const payload = sanitizeEventPayload({
     page: 'detail',
     itemId: 'openai/skills/skills/.curated/pdf',
+    fileName: 'monthly-report-v2.pptx',
+    artifactId: 'monthly-kpi-v2',
     text: 'MUST_NOT_APPEAR',
     content: 'MUST_NOT_APPEAR',
     raw: 'MUST_NOT_APPEAR',
@@ -79,6 +81,8 @@ test('local analytics sanitizer drops forbidden content keys and isolates test t
   })
   assert.equal(payload.page, 'detail')
   assert.equal(payload.itemId, 'openai/skills/skills/.curated/pdf')
+  assert.equal(payload.fileName, 'monthly-report-v2.pptx')
+  assert.equal(payload.artifactId, 'monthly-kpi-v2')
   assert.equal('text' in payload, false)
   assert.equal('content' in payload, false)
   assert.equal('raw' in payload, false)

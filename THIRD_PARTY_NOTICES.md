@@ -1,6 +1,6 @@
 # Third-Party Notices & Attributions
 
-**XiaoYi Starter** (`0.4.0`) is derived from **A7s Builder v1.8.0** (`88de6702858e4d7497622851ee4fbb059d715b75`), licensed under the [MIT License](LICENSE).
+**XiaoYi Starter** (`0.6.0`) is derived from **A7s Builder v1.8.0** (`88de6702858e4d7497622851ee4fbb059d715b75`), licensed under the [MIT License](LICENSE).
 
 ## Upstream Project (MIT License)
 
@@ -29,6 +29,7 @@ Build-time static TTF subsets under `templates/shared/scripts/og-fonts/` (`Inter
 ## Libraries & Icons (Generated Sites)
 
 - **`@resvg/resvg-js`** — MPL-2.0 License (build-time devDependency for rasterizing SVG to `og-card.png` and `apple-touch-icon.png`).
+- **`@waffo/pancake-ts`** — MIT License (installed ONLY when opt-in `--with-payments waffo` / `features.payments: true` is enabled; zero runtime deps).
 
 - **Base UI (`@base-ui/react`)** — MIT License (Tool template).
 - **`class-variance-authority`** — Apache-2.0 License (Tool template).

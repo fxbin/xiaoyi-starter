@@ -33,8 +33,11 @@ function renderCard(item: DirectoryItem, sourceLabel: string): string {
     item.repository,
     item.category,
     item.summary,
+    item.check,
     item.licenseSignal,
+    item.ownerProject ? 'owner project' : '',
   ]
+    .filter(Boolean)
     .join(' ')
     .toLowerCase()
 
@@ -42,9 +45,14 @@ function renderCard(item: DirectoryItem, sourceLabel: string): string {
     ? `<a class="card-link card-link-muted" href="${escapeHtml(item.source)}" target="_blank" rel="noopener noreferrer" data-source-link="card" data-item-id="${escapeHtml(item.id)}" data-repository="${escapeHtml(item.repository)}" data-tested="${item.tested}">${escapeHtml(sourceLabel)} ↗</a>`
     : '<span class="card-link card-link-muted">Local sample</span>'
 
-  return `<article class="skill-card" data-skill-card data-category="${escapeHtml(item.categorySlug)}" data-search="${escapeHtml(searchBlob)}">
+  const ownerBadge = item.ownerProject ? '<span class="badge">Owner project</span>' : ''
+
+  return `<article class="skill-card" data-skill-card data-category="${escapeHtml(item.categorySlug)}" data-owner-project="${item.ownerProject}" data-search="${escapeHtml(searchBlob)}">
         <div class="card-top">
-          <span class="badge">${escapeHtml(item.category)}</span>
+          <div class="card-badges">
+            <span class="badge">${escapeHtml(item.category)}</span>
+            ${ownerBadge}
+          </div>
           ${renderStatusBadge(item)}
         </div>
         <h2 class="card-title"><a href="/skills/${escapeHtml(item.slug)}/">${escapeHtml(item.title)}</a></h2>

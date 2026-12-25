@@ -113,7 +113,8 @@ function slugifyPackageName(raw) {
   return /^[a-z]/.test(slug) ? slug : `site-${slug || 'app'}`
 }
 
-export function validateAndNormalizeConfig(rawConfig, templateOverride) {
+export function validateAndNormalizeConfig(rawConfig, templateOverride, options = {}) {
+  const { withPayments = null } = options
   const errors = []
   if (!isRecord(rawConfig)) {
     throw new Error('Config JSON must be an object.')
@@ -242,17 +243,86 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride) {
   }
 
   const rawFeatures = isRecord(rawConfig.features) ? rawConfig.features : {}
+  const requestedPaymentProvider = withPayments ? String(withPayments).trim().toLowerCase() : null
+  if (requestedPaymentProvider && requestedPaymentProvider !== 'waffo' && requestedPaymentProvider !== 'dodo') {
+    errors.push(`--with-payments must be "waffo" or "dodo" (got "${withPayments}").`)
+  }
   const features = {
     login: Boolean(rawFeatures.login ?? false),
-    payments: Boolean(rawFeatures.payments ?? false),
+    payments: Boolean(rawFeatures.payments ?? false) || Boolean(requestedPaymentProvider),
     ai: Boolean(rawFeatures.ai ?? false),
     ads: Boolean(rawFeatures.ads ?? false),
     thirdPartyAnalytics: Boolean(rawFeatures.thirdPartyAnalytics ?? false),
   }
-  if (features.login || features.payments || features.ai) {
+  if (features.login || features.ai) {
     errors.push(
-      'XiaoYi Starter v0.1 Lite/Tool templates do not install login, payments, or AI modules. Keep them false and see docs/saas-expansion.md.',
+      'XiaoYi Starter Lite/Tool templates do not install login or AI modules. Keep them false and see docs/saas-expansion.md.',
     )
+  }
+
+  let paymentsConfig
+  if (features.payments) {
+    const rawPayments = isRecord(rawConfig.payments) ? rawConfig.payments : {}
+    const provider = String(
+      requestedPaymentProvider ?? rawPayments.provider ?? 'waffo',
+    )
+      .trim()
+      .toLowerCase()
+    if (provider !== 'waffo' && provider !== 'dodo') {
+      errors.push(`Config field "payments.provider" must be "waffo" or "dodo" (got "${provider}").`)
+    }
+    const currency =
+      typeof rawPayments.currency === 'string' && /^[A-Z]{3}$/i.test(rawPayments.currency.trim())
+        ? rawPayments.currency.trim().toUpperCase()
+        : 'USD'
+    const rawPlans = Array.isArray(rawPayments.plans) ? rawPayments.plans : []
+    const plans = []
+    if (rawPlans.length === 0 && requestedPaymentProvider) {
+      plans.push({
+        id: 'pro-pass',
+        name: `${brandName} Pro Pass`,
+        description: `One-time supporter unlock for ${brandName}.`,
+        amountCents: 900,
+        billing: 'one_time',
+      })
+    } else if (rawPlans.length === 0) {
+      errors.push(
+        'Config field "payments.plans" must be a non-empty array when features.payments is true (or pass --with-payments waffo|dodo).',
+      )
+    } else {
+      const seenPlanIds = new Set()
+      for (const entry of rawPlans) {
+        if (!isRecord(entry)) {
+          errors.push('Every item in "payments.plans" must be an object.')
+          continue
+        }
+        const id = typeof entry.id === 'string' ? entry.id.trim() : ''
+        const name = typeof entry.name === 'string' ? entry.name.trim() : ''
+        const description = typeof entry.description === 'string' ? entry.description.trim() : ''
+        const amountCents = Number(entry.amountCents)
+        const billing = entry.billing === 'subscription' ? 'subscription' : entry.billing === 'one_time' ? 'one_time' : ''
+        if (!id || !/^[a-z0-9][a-z0-9_-]{0,48}$/i.test(id)) {
+          errors.push(`Invalid payment plan id "${id}".`)
+        } else if (seenPlanIds.has(id)) {
+          errors.push(`Duplicate payment plan id "${id}".`)
+        } else {
+          seenPlanIds.add(id)
+        }
+        if (!name) errors.push(`Payment plan "${id || '?'}" requires a non-empty name.`)
+        if (!Number.isInteger(amountCents) || amountCents <= 0) {
+          errors.push(`Payment plan "${id || '?'}" amountCents must be a positive integer.`)
+        }
+        if (!billing) {
+          errors.push(`Payment plan "${id || '?'}" billing must be "one_time" or "subscription".`)
+        }
+        plans.push({ id, name, description: description || name, amountCents, billing })
+      }
+    }
+    paymentsConfig = {
+      provider: provider === 'dodo' ? 'dodo' : 'waffo',
+      currency,
+      plans,
+    }
   }
 
   let directory
@@ -377,6 +447,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride) {
     },
     privacy: normalizedPrivacy,
     features,
+    ...(paymentsConfig ? { payments: paymentsConfig } : {}),
     ...(directory ? { directory } : {}),
     ...(tool ? { tool } : {}),
   }

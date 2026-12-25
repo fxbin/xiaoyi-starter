@@ -18,6 +18,8 @@ import { isPlaceholderDomain } from '../../templates/shared/src/lib/site-config.
 
 const ROOT_DIR = fileURLToPath(new URL('../../', import.meta.url))
 const SHARED_DIR = join(ROOT_DIR, 'templates', 'shared')
+const PAYMENTS_DIR = join(ROOT_DIR, 'templates', 'payments')
+const WAFFO_SDK_VERSION = '0.29.0'
 
 async function statIfExists(path) {
   try {
@@ -150,7 +152,17 @@ function renderSiteAgentsMd({ siteConfig }) {
 `
 }
 
-function renderSitePackageJson({ packageSlug, template, templatePkg }) {
+function renderSitePackageJson({ packageSlug, template, templatePkg, payments }) {
+  const dependencies = {
+    ...(templatePkg.dependencies ?? {}),
+    ...(payments?.provider === 'waffo' ? { '@waffo/pancake-ts': WAFFO_SDK_VERSION } : {}),
+  }
+  const paymentScripts = payments
+    ? {
+        'payment:simulate': 'node scripts/simulate-payment.mjs',
+        ...(payments.provider === 'waffo' ? { 'waffo:setup': 'node scripts/setup-waffo.mjs' } : {}),
+      }
+    : {}
   return JSON.stringify(
     {
       name: packageSlug,
@@ -164,12 +176,14 @@ function renderSitePackageJson({ packageSlug, template, templatePkg }) {
       scripts: {
         ...templatePkg.scripts,
         ...REQUIRED_SITE_SCRIPTS,
+        ...paymentScripts,
       },
-      ...(templatePkg.dependencies ? { dependencies: templatePkg.dependencies } : {}),
+      ...(Object.keys(dependencies).length > 0 ? { dependencies } : {}),
       devDependencies: templatePkg.devDependencies,
       metadata: {
         template,
         generatedBy: `${STARTER_NAME}@${STARTER_VERSION}`,
+        ...(payments ? { paymentsProvider: payments.provider } : {}),
       },
     },
     null,
@@ -185,6 +199,7 @@ export async function planOrCreateSite({
   dataPath = null,
   sampleOnly = false,
   designSlug = null,
+  withPayments = null,
 }) {
   if (!configPath) throw new Error('Missing required flag: --config <path>')
   if (!targetPath) throw new Error('Missing required flag: --target <path>')
@@ -217,7 +232,7 @@ export async function planOrCreateSite({
 
   const rawConfig = JSON.parse(await readFile(resolvedConfigPath, 'utf8'))
   const { template: resolvedTemplate, packageSlug, siteConfig, localDataPath } =
-    validateAndNormalizeConfig(rawConfig, template)
+    validateAndNormalizeConfig(rawConfig, template, { withPayments })
 
   const templateDir = join(ROOT_DIR, 'templates', resolvedTemplate)
   const templatePkgPath = join(templateDir, 'template.package.json')
@@ -240,6 +255,17 @@ export async function planOrCreateSite({
     if (file.rel === 'template.package.json') continue
     const targetRel = file.rel === 'template.biome.json' ? 'biome.json' : file.rel
     outputs.set(targetRel, await readFile(file.full))
+  }
+
+  // 2b. Optional opt-in payment kit (Waffo Pancake default, Dodo Payments alternative)
+  if (siteConfig.features.payments && siteConfig.payments) {
+    for (const file of await listTemplateFiles(PAYMENTS_DIR)) {
+      if (siteConfig.payments.provider !== 'waffo' && file.rel === 'scripts/setup-waffo.mjs') continue
+      outputs.set(file.rel, await readFile(file.full))
+    }
+    // Always preserve .dev.vars.example even though .dev.vars* is skipped in normal template walks
+    const devVarsExample = join(PAYMENTS_DIR, '.dev.vars.example')
+    outputs.set('.dev.vars.example', await readFile(devVarsExample))
   }
 
   // 3. Load dataset for Lite template
@@ -302,7 +328,7 @@ export async function planOrCreateSite({
 
   outputs.set('starter.json', Buffer.from(JSON.stringify(starterMeta, null, 2) + '\n', 'utf8'))
   outputs.set('site.config.json', Buffer.from(JSON.stringify(siteConfig, null, 2) + '\n', 'utf8'))
-  outputs.set('package.json', Buffer.from(renderSitePackageJson({ packageSlug, template: resolvedTemplate, templatePkg }), 'utf8'))
+  outputs.set('package.json', Buffer.from(renderSitePackageJson({ packageSlug, template: resolvedTemplate, templatePkg, payments: siteConfig.payments }), 'utf8'))
   const brandAssets = generateBrandAssets(siteConfig)
   for (const [assetName, content] of Object.entries(brandAssets)) {
     outputs.set(`public/${assetName}`, content)

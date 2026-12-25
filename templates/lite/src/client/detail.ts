@@ -50,14 +50,42 @@ if (copyIdBtn) {
   })
 }
 
+const recentActionTimestamps = new Map<string, number>()
+
+function shouldDedupeClick(key: string, windowMs = 500): boolean {
+  const now = Date.now()
+  const prev = recentActionTimestamps.get(key)
+  if (prev !== undefined && now - prev < windowMs) {
+    return true
+  }
+  recentActionTimestamps.set(key, now)
+  return false
+}
+
 document.addEventListener('click', (event) => {
+  const downloadLink = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('[data-download-link]')
+  if (downloadLink) {
+    const fileName = downloadLink.dataset.fileName ?? ''
+    const artifactId = downloadLink.dataset.artifactId ?? fileName
+    if (shouldDedupeClick(`download:${artifactId}:${downloadLink.href}`)) return
+    trackLocalEvent('download_initiated', {
+      page: 'detail',
+      artifactId,
+      fileName,
+    })
+    return
+  }
+
   const sourceLink = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('[data-source-link]')
   if (sourceLink) {
+    const itemId = sourceLink.dataset.itemId ?? ''
+    const linkType = sourceLink.dataset.sourceLink ?? 'detail'
+    if (shouldDedupeClick(`source:${linkType}:${itemId}:${sourceLink.href}`)) return
     trackLocalEvent('source_click', {
       page: 'detail',
-      itemId: sourceLink.dataset.itemId ?? '',
+      itemId,
       repository: sourceLink.dataset.repository ?? '',
-      linkType: sourceLink.dataset.sourceLink ?? 'detail',
+      linkType,
       tested: sourceLink.dataset.tested === 'true',
     })
     return

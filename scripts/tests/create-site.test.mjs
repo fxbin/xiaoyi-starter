@@ -319,7 +319,7 @@ test('generates valid raster PNG OG/touch icons, manifest, CI workflow, and mana
     assert.equal(siteCfg.seo.ogImage, '/og-card.png')
 
     const starter = JSON.parse(readFileSync(join(target, 'starter.json'), 'utf8'))
-    assert.equal(starter.xiaoyiStarterVersion, '0.5.0')
+    assert.equal(starter.xiaoyiStarterVersion, '0.6.0')
     assert.ok(starter.managedFiles['src/lib/seo.ts'])
     assert.ok(starter.managedFiles['scripts/verify-live.mjs'])
     assert.equal('src/styles/design-tokens.css' in starter.managedFiles, false)
@@ -513,6 +513,78 @@ test('validates brand.sameAs, seo.aiCrawlers, and blocks indexNow on preview/noi
     const saved = JSON.parse(readFileSync(join(out, 'site.config.json'), 'utf8'))
     assert.deepEqual(saved.brand.sameAs, ['https://github.com/example-org'])
     assert.equal(saved.seo.aiCrawlers, 'block')
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('opt-in payments kit stays excluded by default and scaffolds Waffo/Dodo cleanly when requested', async () => {
+  const base = makeTempDir()
+  try {
+    const defaultTool = join(base, 'default-tool')
+    await planOrCreateSite({
+      template: 'tool',
+      configPath: join(ROOT, 'examples/text-tool.json'),
+      targetPath: defaultTool,
+    })
+    const defaultPkg = JSON.parse(readFileSync(join(defaultTool, 'package.json'), 'utf8'))
+    assert.equal('@waffo/pancake-ts' in (defaultPkg.dependencies ?? {}), false)
+    assert.equal(existsSync(join(defaultTool, 'src/lib/payments/waffo.ts')), false)
+
+    const waffoTool = join(base, 'waffo-tool')
+    await planOrCreateSite({
+      template: 'tool',
+      configPath: join(ROOT, 'examples/tool-paid-waffo.json'),
+      targetPath: waffoTool,
+    })
+    const waffoPkg = JSON.parse(readFileSync(join(waffoTool, 'package.json'), 'utf8'))
+    assert.equal(waffoPkg.dependencies['@waffo/pancake-ts'], '0.29.0')
+    assert.equal(waffoPkg.scripts['payment:simulate'], 'node scripts/simulate-payment.mjs')
+    assert.equal(waffoPkg.scripts['waffo:setup'], 'node scripts/setup-waffo.mjs')
+    assert.equal(existsSync(join(waffoTool, 'src/lib/payments/waffo.ts')), true)
+    assert.equal(existsSync(join(waffoTool, 'src/server/payment-routes.ts')), true)
+    assert.equal(existsSync(join(waffoTool, 'migrations/0001_payments.sql')), true)
+    assert.equal(existsSync(join(waffoTool, '.dev.vars.example')), true)
+
+    const dodoTool = join(base, 'dodo-tool')
+    await planOrCreateSite({
+      template: 'tool',
+      configPath: join(ROOT, 'examples/text-tool.json'),
+      withPayments: 'dodo',
+      targetPath: dodoTool,
+    })
+    const dodoCfg = JSON.parse(readFileSync(join(dodoTool, 'site.config.json'), 'utf8'))
+    const dodoPkg = JSON.parse(readFileSync(join(dodoTool, 'package.json'), 'utf8'))
+    assert.equal(dodoCfg.features.payments, true)
+    assert.equal(dodoCfg.payments.provider, 'dodo')
+    assert.equal('@waffo/pancake-ts' in (dodoPkg.dependencies ?? {}), false)
+    assert.equal(existsSync(join(dodoTool, 'src/lib/payments/dodo.ts')), true)
+    assert.equal(existsSync(join(dodoTool, 'scripts/setup-waffo.mjs')), false)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('lite generated site surfaces ownerProject badges on cards, download MIME types, and event dedupe helpers', async () => {
+  const base = makeTempDir()
+  try {
+    const out = join(base, 'lite-regression')
+    await planOrCreateSite({
+      template: 'lite',
+      configPath: join(ROOT, 'examples/directory.json'),
+      targetPath: out,
+    })
+    const previewScript = readFileSync(join(out, 'scripts/preview.mjs'), 'utf8')
+    assert.match(previewScript, /'\.webmanifest':\s*'application\/manifest\+json/)
+    assert.match(previewScript, /'\.pptx':\s*'application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation'/)
+
+    const pagesTs = readFileSync(join(out, 'src/render/pages.ts'), 'utf8')
+    assert.match(pagesTs, /data-owner-project="\$\{item\.ownerProject\}"/)
+
+    const dirClient = readFileSync(join(out, 'src/client/directory.ts'), 'utf8')
+    assert.match(dirClient, /shouldDedupeClick/)
+    assert.match(dirClient, /download_initiated/)
+    assert.match(dirClient, /pillRail\.scrollLeft/, 'Pill indicator must account for horizontal rail scrollLeft')
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

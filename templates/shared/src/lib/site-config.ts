@@ -68,6 +68,17 @@ export interface SiteConfig {
     analyticsNote: string
   }
   features: SiteFeatures
+  payments?: {
+    provider: 'waffo' | 'dodo'
+    currency: string
+    plans: Array<{
+      id: string
+      name: string
+      description: string
+      amountCents: number
+      billing: 'one_time' | 'subscription'
+    }>
+  }
   directory?: {
     heroEyebrow: string
     heroTitle: string

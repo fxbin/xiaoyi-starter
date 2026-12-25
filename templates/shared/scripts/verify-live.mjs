@@ -9,6 +9,9 @@ import { join, resolve } from 'node:path'
 
 const dryRun = process.argv.includes('--dry-run')
 const asJson = process.argv.includes('--json')
+const allowLocalTest = process.argv.includes('--allow-local-test')
+const originArg = process.argv.find((arg) => arg.startsWith('--origin='))
+const overrideOrigin = originArg ? originArg.slice('--origin='.length).replace(/\/+$/, '') : null
 const sitePath = resolve(process.cwd(), 'site.config.json')
 const publicDir = resolve(process.cwd(), 'public')
 
@@ -41,14 +44,14 @@ if (!existsSync(sitePath)) {
 }
 
 const site = JSON.parse(readFileSync(sitePath, 'utf8'))
-if (isNonPublicUrl(site.site?.url)) {
+if (!allowLocalTest && isNonPublicUrl(site.site?.url)) {
   console.error(
     `[verify:live] Refused placeholder or non-HTTPS domain "${site.site?.url ?? ''}". Configure site.url first.`,
   )
   process.exit(1)
 }
 
-const origin = new URL(site.site.url).origin
+const origin = allowLocalTest && overrideOrigin ? overrideOrigin : new URL(site.site.url).origin
 const indexNowEnabled = Boolean(site.seo?.indexNow?.enabled)
 let keyInfo = null
 

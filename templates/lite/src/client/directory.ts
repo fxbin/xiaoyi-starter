@@ -28,18 +28,25 @@ function syncPillIndicator(scrollActiveIntoView = false): void {
   if (!pillRail) return
   const active = pills.find((pill) => pill.classList.contains('is-active')) ?? pills[0]
   if (!active) return
-  pillRail.style.setProperty('--pill-x', `${active.offsetLeft}px`)
-  pillRail.style.setProperty('--pill-y', `${active.offsetTop}px`)
-  pillRail.style.setProperty('--pill-w', `${active.offsetWidth}px`)
-  pillRail.style.setProperty('--pill-h', `${active.offsetHeight}px`)
-  if (pillRail.getAttribute('data-pill-ready') !== 'true') {
-    pillRail.setAttribute('data-pill-ready', 'true')
-  }
   if (scrollActiveIntoView) {
     active.scrollIntoView({
       inline: 'nearest',
       block: 'nearest',
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    })
+  }
+  const railRect = pillRail.getBoundingClientRect()
+  const activeRect = active.getBoundingClientRect()
+  const x = Math.round(activeRect.left - railRect.left - pillRail.clientLeft + pillRail.scrollLeft)
+  const y = Math.round(activeRect.top - railRect.top - pillRail.clientTop + pillRail.scrollTop)
+  pillRail.style.setProperty('--pill-x', `${x}px`)
+  pillRail.style.setProperty('--pill-y', `${y}px`)
+  pillRail.style.setProperty('--pill-w', `${Math.round(active.offsetWidth)}px`)
+  pillRail.style.setProperty('--pill-h', `${Math.round(active.offsetHeight)}px`)
+  if (pillRail.getAttribute('data-pill-ready') !== 'true') {
+    pillRail.setAttribute('data-pill-ready', 'true')
+    window.requestAnimationFrame(() => {
+      pillRail.setAttribute('data-pill-animate', 'true')
     })
   }
 }
@@ -73,6 +80,27 @@ function writeStateToUrl(q: string, category: string, replace = false): void {
 }
 
 let currentCategory = ''
+let lastSearchSignature = ''
+const recentActionTimestamps = new Map<string, number>()
+
+function shouldDedupeClick(key: string, windowMs = 500): boolean {
+  const now = Date.now()
+  const prev = recentActionTimestamps.get(key)
+  if (prev !== undefined && now - prev < windowMs) {
+    return true
+  }
+  recentActionTimestamps.set(key, now)
+  return false
+}
+
+function getCategoryDisplayName(slug: string): string {
+  if (!slug) return ''
+  const matching = pills.find((pill) => (pill.dataset.categoryPill ?? '') === slug)
+  if (!matching) return slug
+  const clone = matching.cloneNode(true) as HTMLElement
+  clone.querySelector('.pill-count')?.remove()
+  return clone.textContent?.trim() || slug
+}
 
 function applyFilter(q: string, category: string, scrollPill = false): number {
   const normalizedQuery = q.trim().toLowerCase()
@@ -98,8 +126,9 @@ function applyFilter(q: string, category: string, scrollPill = false): number {
   if (clearBtn) clearBtn.hidden = !hasFilters
   if (emptyState) emptyState.hidden = visible > 0
   if (resultCount) {
+    const categoryLabel = getCategoryDisplayName(category)
     resultCount.textContent = hasFilters
-      ? `Showing ${visible} of ${total} entries${category ? ` in ${category}` : ''}`
+      ? `Showing ${visible} of ${total} entries${categoryLabel ? ` in ${categoryLabel}` : ''}`
       : `Showing ${total} of ${total} entries`
   }
   return visible
@@ -108,6 +137,7 @@ function applyFilter(q: string, category: string, scrollPill = false): number {
 function resetFilters(): void {
   if (input) input.value = ''
   currentCategory = ''
+  lastSearchSignature = ''
   writeStateToUrl('', '')
   applyFilter('', '', true)
   input?.focus()
@@ -117,7 +147,8 @@ if (input && cards.length > 0) {
   const initial = readStateFromUrl()
   currentCategory = initial.category
   input.value = initial.q
-  const visible = applyFilter(initial.q, initial.category, false)
+  lastSearchSignature = `${initial.q.trim().toLowerCase()}::${initial.category}`
+  const visible = applyFilter(initial.q, initial.category, Boolean(initial.category))
   trackLocalEvent('directory_view', {
     page: 'home',
     category: initial.category || 'all',
@@ -152,6 +183,9 @@ if (input && cards.length > 0) {
     const q = input.value
     writeStateToUrl(q, currentCategory)
     const count = applyFilter(q, currentCategory, false)
+    const signature = `${q.trim().toLowerCase()}::${currentCategory}`
+    if (signature === lastSearchSignature) return
+    lastSearchSignature = signature
     trackLocalEvent('directory_view', {
       page: 'search',
       category: currentCategory || 'all',
@@ -163,8 +197,14 @@ if (input && cards.length > 0) {
     pill.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       event.preventDefault()
-      currentCategory = pill.dataset.categoryPill ?? ''
+      const nextCategory = pill.dataset.categoryPill ?? ''
+      if (nextCategory === currentCategory) {
+        syncPillIndicator(true)
+        return
+      }
+      currentCategory = nextCategory
       const q = input.value
+      lastSearchSignature = `${q.trim().toLowerCase()}::${currentCategory}`
       writeStateToUrl(q, currentCategory)
       const count = applyFilter(q, currentCategory, true)
       trackLocalEvent('directory_view', {
@@ -182,6 +222,7 @@ if (input && cards.length > 0) {
     const next = readStateFromUrl()
     currentCategory = next.category
     input.value = next.q
+    lastSearchSignature = `${next.q.trim().toLowerCase()}::${next.category}`
     applyFilter(next.q, next.category, true)
   })
 
@@ -195,15 +236,31 @@ if (input && cards.length > 0) {
     input.focus()
   })
 
-  // Track external source clicks separately from directory views
+  // Track external source clicks and sample downloads separately with rapid double-click guard
   document.addEventListener('click', (event) => {
+    const downloadAnchor = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('[data-download-link]')
+    if (downloadAnchor) {
+      const fileName = downloadAnchor.dataset.fileName ?? ''
+      const artifactId = downloadAnchor.dataset.artifactId ?? fileName
+      if (shouldDedupeClick(`download:${artifactId}:${downloadAnchor.href}`)) return
+      trackLocalEvent('download_initiated', {
+        page: 'home',
+        artifactId,
+        fileName,
+      })
+      return
+    }
+
     const anchor = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('[data-source-link]')
     if (!anchor) return
+    const itemId = anchor.dataset.itemId ?? ''
+    const linkType = anchor.dataset.sourceLink ?? 'card'
+    if (shouldDedupeClick(`source:${linkType}:${itemId}:${anchor.href}`)) return
     trackLocalEvent('source_click', {
       page: 'home',
-      itemId: anchor.dataset.itemId ?? '',
+      itemId,
       repository: anchor.dataset.repository ?? '',
-      linkType: anchor.dataset.sourceLink ?? 'card',
+      linkType,
       tested: anchor.dataset.tested === 'true',
     })
   })

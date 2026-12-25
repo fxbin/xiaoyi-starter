@@ -18,7 +18,9 @@
 | 需要调用大模型或音视频生成 API（超过 Worker 同步超时） | 异步队列（Queues）+ 任务状态表 + Cloudflare Containers | 本地纯前端规则计算或静态示例展示 |
 | 需要多语言博客 CMS、等候名单、订单与工单后台 | `modules/marketing` + Admin 控制台 | Markdown/JSON 数据驱动 + 静态构建 |
 
-## 3. 未来收款接入原则（明确授权后才执行）
+## 3. 未来收款接入原则（已内置可选套件，按项目显式启用）
+
+默认 Lite 与 Tool 站**不安装任何支付依赖**。当具体项目明确要求收款时，可在建站时传 `--with-payments waffo`（或 `--with-payments dodo`）注入 `templates/payments/` 套件（含结账/Webhook 服务端路由、四态账本 SQL、`pnpm payment:simulate` 零网络 RSA-SHA256 演练与 `pnpm waffo:setup --dry-run`），无需提前塞入重型后台。
 
 1. **渠道优先级**：
    - **默认首选**：**Waffo Pancake**（免公司主体、支持个人与 AIGC 场景），接入从[官方 AI 集成文档](https://docs.waffo.ai/zh/integrate/ai-integration)开始。

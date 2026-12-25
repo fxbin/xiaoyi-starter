@@ -46,6 +46,8 @@ const ALLOWED_KEYS = new Set([
   'linkType',
   'tested',
   'resultCount',
+  'fileName',
+  'artifactId',
   'inputLines',
   'outputLines',
   'trimmedCount',
