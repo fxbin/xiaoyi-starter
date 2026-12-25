@@ -85,7 +85,7 @@ export interface SiteConfig {
   }
   features: SiteFeatures
   payments?: {
-    provider: 'waffo' | 'dodo'
+    provider: 'waffo' | 'dodo' | 'stripe'
     currency: string
     plans: Array<{
       id: string
@@ -126,15 +126,10 @@ export interface SiteConfig {
     downloadFilename: string
   }
   saas?: {
-    heroEyebrow: string
-    heroTitle: string
-    heroDescription: string
-    appTitle: string
-    appDescription: string
-    signupBonusCredits: number
-    jobCreditCost: number
-    featuresList: Array<{ title: string; description: string }>
-    faq: Array<{ question: string; answer: string }>
+    a7sModules: string[]
+    audience?: string
+    primaryAction?: string
+    layout?: string
   }
 }
 

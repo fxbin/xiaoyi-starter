@@ -7,7 +7,7 @@
   "brand": {
     "name": "SpecVault",
     "shortName": "SV",
-    "tagline": "Review product specs inside an authenticated workspace with strict credit accounting.",
+    "tagline": "Commercial SaaS product workspace powered by A7s Builder v1.8.0 Commerce with verified production billing.",
     "accentColor": "#2563eb",
     "contactEmail": "hello@specvault.app",
     "sameAs": ["https://github.com/specvault"]
@@ -23,13 +23,21 @@
   },
   "seo": {
     "titleTemplate": "%s | SpecVault",
-    "defaultDescription": "Authenticated SaaS workspace for product spec audits with static SEO pages, private noindex app shells, and verified Waffo billing.",
+    "defaultDescription": "Full-stack SaaS platform powered by A7s Builder v1.8.0 Commerce with accounts, subscriptions, credit ledger, and IndexNow verification.",
     "ogImage": "/og-card.png",
     "twitterCard": "summary_large_image",
     "aiCrawlers": "allow",
     "indexNow": {
       "enabled": true
     }
+  },
+  "a7s": {
+    "modules": ["commerce"]
+  },
+  "saas": {
+    "audience": "Product teams and indie founders reviewing technical specs",
+    "primaryAction": "Open workspace",
+    "layout": "studio"
   },
   "features": {
     "login": true,
@@ -40,35 +48,6 @@
   },
   "payments": {
     "provider": "waffo",
-    "currency": "USD",
-    "plans": [
-      {
-        "id": "credits-100",
-        "name": "100 Audit Credits",
-        "description": "One-time pack of 100 spec audit credits with zero recurring charge.",
-        "amountCents": 1200,
-        "billing": "one_time",
-        "credits": 100,
-        "entitlementTier": "pro"
-      },
-      {
-        "id": "team-monthly",
-        "name": "Team Monthly",
-        "description": "Monthly allowance of 400 credits with owner-scoped audit history.",
-        "amountCents": 2900,
-        "billing": "subscription",
-        "credits": 400,
-        "entitlementTier": "pro"
-      }
-    ]
-  },
-  "saas": {
-    "heroEyebrow": "Spec review SaaS",
-    "heroTitle": "Turn rough specs into decision-ready briefs",
-    "heroDescription": "Fast zero-JS public pages built for search visibility, backed by a private account workspace with PBKDF2 authentication and verified credit billing.",
-    "appTitle": "SpecVault Workspace",
-    "appDescription": "Submit product specs, track credit usage, and review structured readiness audits.",
-    "signupBonusCredits": 5,
-    "jobCreditCost": 1
+    "currency": "USD"
   }
 }

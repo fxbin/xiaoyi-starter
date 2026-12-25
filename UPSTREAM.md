@@ -5,7 +5,7 @@
 - **上游仓库**：`https://github.com/A7s-AI/a7s-builder`
 - **此前基线**：`v1.4.1`（commit `ddb68a8481de28420d6924ce92cbcd31a6006758`）
 - **本次选定提交**：**`v1.8.0`（commit `88de6702858e4d7497622851ee4fbb059d715b75`，2026-12-24）**
-- **XiaoYi Starter 当前版本**：**`0.8.0`**（在 `0.7.0` 静态多语言与双向 `hreflang` 基础上，新增 **`--template wiki`** Markdown 知识库模板与 **`--template saas`** 全栈工作台模板，并改进支付套件使 Dodo 站完全解耦 `@waffo/pancake-ts`；`lite` / `wiki` / `tool` 保持零后端，`saas` 默认复用 A7s Base UI 原语、`db.batch([...])` D1 规范与四态账本隔离；内部调研与运营复盘文档保留在本机 `.gitignore` 的 `docs/internal/`，不提交进 Git）
+- **XiaoYi Starter 当前版本**：**`0.9.0`**（采纳**方案 A**：`lite` / `wiki` / `tool` 保留自研精简纯静态内核；`--template saas` 移除自研精简后端，改为通过 `scripts/lib/a7s-saas.mjs` 直接编排锁定版本的官方 **A7s Builder v1.8.0 `modules/commerce`**，仅施加无侵入 `templates/saas-overlay/` 叠加层，原字节保留 `starter.json` 与 `commerce/migrations/0001..0015`，100% 兼容上游 `scripts/upgrade.mjs` 升级流；内部调研与运营复盘文档保留在本机 `.gitignore` 的 `docs/internal/`，不提交进 Git）
 
 > 本工程属于深度裁剪的派生结构（`mode: "trimmed-core"`），仅保留静态内容/目录站和纯浏览器工具站所需的最小底座。新生成的网站会**实体复制**所需的共享源码与字体文件，绝不依赖本机某份 `a7s-builder` 或 `xiaoyi-starter` 目录。
 

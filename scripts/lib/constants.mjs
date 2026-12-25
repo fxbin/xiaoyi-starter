@@ -2,7 +2,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 export const STARTER_NAME = 'xiaoyi-starter'
-export const STARTER_VERSION = '0.8.0'
+export const STARTER_VERSION = '0.9.0'
 
 export const UPSTREAM_A7S = {
   repo: 'https://github.com/A7s-AI/a7s-builder',
@@ -11,6 +11,26 @@ export const UPSTREAM_A7S = {
   baselineCommit: 'ddb68a8481de28420d6924ce92cbcd31a6006758',
   mode: 'trimmed-core',
 }
+
+export const A7S_ALLOWED_MODULES = new Set([
+  'commerce',
+  'marketing',
+  'sandbox',
+  'credit-packs',
+  'media',
+  'image',
+  'video',
+  'tts',
+  'agent-api',
+  'a7s',
+])
+
+export const DEFAULT_A7S_CACHE_DIR = join(
+  homedir(),
+  '.cache',
+  'xiaoyi-starter',
+  `a7s-builder-${UPSTREAM_A7S.commit.slice(0, 12)}`,
+)
 
 export const SUPPORTED_TEMPLATES = new Set(['lite', 'wiki', 'tool', 'saas'])
 export const SUPPORTED_PRESETS = new Set([

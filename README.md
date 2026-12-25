@@ -1,21 +1,27 @@
-# XiaoYi Starter (`v0.8.0`)
+# XiaoYi Starter (`v0.9.0`)
 
-我自持源码的海外独立开发建站模板工程，基于 **A7s Builder v1.8.0**（commit `88de6702858e4d7497622851ee4fbb059d715b75`）深度裁剪并整合其成熟设计规范体系。
+我自持源码的海外独立开发建站模板工程，采用**双轨统一入口**（方案 A）：
+- **轻量静态三站（`lite` / `wiki` / `tool`）**：留在 `xiaoyi-starter` 自研精简内核（0 后端、17–99 KB gzip）。
+- **全栈 SaaS 站（`saas`）**：直接编排锁定版本的官方 **A7s Builder v1.8.0**（commit `88de6702858e4d7497622851ee4fbb059d715b75`，`modules/commerce`）+ **无侵入 XiaoYi 叠加层**（`og-card.png`、IndexNow、GEO 核查、`designbookmark` + `motion.css`、`docs/internal/` 隔离），**100% 兼容上游 `upgrade.mjs` 升级流**。
 
 > 上游版本对比、逐文件复用与升级方法见 [UPSTREAM.md](UPSTREAM.md)。
 > 账号、订阅、积分、D1/R2 等 SaaS 扩展路径与可选支付套件说明见 [docs/saas-expansion.md](docs/saas-expansion.md)。
 > 给后续 AI 的立项需求表见 [docs/new-site-intake.md](docs/new-site-intake.md)。
 > 内部调研与运营复盘类文档（含上线后 GEO 复查手册）仅保留在本机 `docs/internal/`（已加入 `.gitignore`，不提交进 Git，不随新站分发）。
 
-## 1. v0.8.0 核心升级（四模板矩阵：新增 `wiki` 知识库与 `saas` 全栈工作台）
+## 1. v0.9.0 核心升级（方案 A：`--template saas` 改为复用官方 A7s Builder v1.8.0 Commerce）
+
+- **移除 v0.8.0 自研精简 SaaS 后端**（`templates/saas/`），不再重复造账号/账本/结算/拒付轮子。
+- **改为原生编排官方 A7s Builder v1.8.0（`scripts/lib/a7s-saas.mjs`）**：自动校验或拉取锁定提交 `88de6702858e4d7497622851ee4fbb059d715b75` 至本机缓存 `~/.cache/xiaoyi-starter/a7s-builder-88de6702858e`（也可用 `--a7s-source <path>` 指定本地检出），调用官方 `scripts/create.mjs --modules commerce`（可通过 `--a7s-modules` 按需扩展 `marketing`、`sandbox`、`media` 等）。
+- **无侵入叠加层（`templates/saas-overlay/`）**：
+  - **原字节保留**上游 `starter.json`（`generator: "a7s-builder"`）与全部 15 个不可变迁移 `commerce/migrations/0001..0015`，**不删除/覆盖**任何上游脚本与依赖。
+  - 仅追加 `xiaoyi.overlay.json`、`public/og-card.png`（1200×630）、`apple-touch-icon.png`（180×180）、`manifest.webmanifest`、`src/styles/motion.css`、可选 `designbookmark` `DESIGN.md` 编译结果、`docs/internal/` `.gitignore` 规则，以及 `xiaoyi:check`、`verify:live`、`seo:indexnow` 三个增量脚本。
+  - `xiaoyi-starter sync:site` 自动拦截 `generator: "a7s-builder"` 项目，提示改用上游官方 `A7s scripts/upgrade.mjs` 升级。
+
+## 2. v0.8.0 既有能力（`wiki` 知识库模板与支付套件解耦）
 
 - **新增 `wiki`（Markdown 知识库 / Wiki 站）**：纯静态零后端架构；三栏文档布局（左侧栏分组树、中间正文、右侧粘性目录 TOC），内置零依赖安全 Markdown 编译器（转义原始 HTML、拦截 `javascript:` 链接、提取标题锚点）、`[[slug]]` 双向链接与自动反向链接（断链直接阻断构建）、上一篇/下一篇导航、离线 `search-index.json` 即时搜索（支持 `/` 与 `Escape` 快捷键）、RSS 2.0、多语言内容覆盖与 `<details>` 零 JS 移动端导航，首页闭包严格控制在 **< 35 KB gzip**。
-- **新增 `saas`（全栈 SaaS 工作台站）**：公开页面（`/`、`/pricing/`、`/privacy/`、`/terms/`）保持 **0 KB JS 纯静态 SEO/GEO 交付**；私有认证与工作台路由（`/login/`、`/app/`）复用 A7s Base UI + React 19，始终标记 `noindex, nofollow`、排除出 `sitemap.xml` 并在 `live` `robots.txt` 中自动禁止 `/api/`、`/app/`、`/login/`。内置：
-  - Web Crypto 加盐 PBKDF2-SHA256 密码哈希 + `HttpOnly; SameSite=Lax` 会话 Cookie（零原生依赖，Node 24 与 Cloudflare Workers 通用）。
-  - 双仓库适配器：`MemorySaasRepository`（本地开发与测试）+ `D1SaasRepository`（Cloudflare D1 原子 `db.batch([...])` 写操作，配套 `migrations/0002_saas_core.sql`）。
-  - 幂等积分账本、账号隔离任务接口（防 IDOR）与 `402` 余额不足保护。
-  - 原生复用 `templates/payments/`（默认 Waffo Pancake，备选 Dodo Payments），支持 `metadata` 绑定用户与 `onOrderPaid` 验签后幂等入账；内置 `pnpm dev:server` 本地全栈服务（仅非生产开放模拟签名回调）。
-- **支付套件兼容增强**：`payment-routes.ts` 改为动态按需加载 Waffo SDK，Dodo 站不安装、不引入 `@waffo/pancake-ts` 即可独立通过类型检查、模拟测试与构建。
+- **支付套件兼容增强（`templates/payments/`）**：供 `lite`/`wiki`/`tool` 按需通过 `--with-payments waffo|dodo` 启用，`payment-routes.ts` 动态按需加载 Waffo SDK，Dodo 站不安装、不引入 `@waffo/pancake-ts`。
 
 ## 2. v0.7.0 既有升级（静态多语言路由、内置三语字典与双向 `hreflang` 门禁）
 
@@ -60,7 +66,7 @@
 | **`lite`** | 内容站、导航站、资源目录站 | 静态预渲染全部 HTML；分类/方法/隐私/404 **0 KB JS**；首页与详情页仅加载极轻原生 TS | [examples/directory.json](examples/directory.json)（`designbookmark`） |
 | **`wiki`** | Wiki、知识库、产品文档手册 | 静态 Markdown 编译 + 双向 `[[wikilinks]]` / 反向链接 / 三栏 TOC / 离线搜索 / RSS（**< 35 KB gzip**） | [examples/wiki.json](examples/wiki.json)（`designbookmark`） |
 | **`tool`** | 纯浏览器端小工具（输入 → 处理 → Diff → 复制/下载） | 静态预渲染首屏壳与 5 行示例表；`/privacy/` 与 `/404.html` **0 KB JS**；复用 A7s Base UI 原语 + React 19 | [examples/text-tool.json](examples/text-tool.json)（`vercel`） |
-| **`saas`** | 全栈 SaaS（登录、积分账本、任务、付费） | 公开页 **0 KB JS** 静态 SEO/GEO；`/login/` 与 `/app/` 私有 `noindex` 工作台；Worker API + D1 `db.batch` + Waffo/Dodo | [examples/saas-app.json](examples/saas-app.json)（`vercel`） |
+| **`saas`** | 全栈 SaaS（账号、订阅、积分、拒付/退款） | **官方 A7s Builder v1.8.0 `modules/commerce`**（15 个不可变 D1 迁移 + Waffo/Dodo/Stripe + Admin）+ 无侵入 XiaoYi 叠加层 | [examples/saas-app.json](examples/saas-app.json)（`designbookmark`） |
 
 ## 7. 从零创建下一站的最短命令
 
@@ -79,9 +85,9 @@ pnpm create:site --template wiki --config examples/wiki.json --design designbook
 # 4) 生成 Tool 纯浏览器工具站（也可加 --design apple / ibm / claude 等一键换肤）
 pnpm create:site --template tool --config examples/text-tool.json --target ../xiaoyi-starter-verify/demo-tool
 
-# 5) 生成 SaaS 全栈工作台站（默认 Waffo Pancake；加 --with-payments dodo 切换备选 Dodo Payments）
-pnpm create:site --template saas --config examples/saas-app.json --design vercel --target ../xiaoyi-starter-verify/demo-saas
-cd ../xiaoyi-starter-verify/demo-saas && pnpm install && pnpm test && pnpm security:scan && pnpm build && pnpm budget:check && pnpm dev:server
+# 5) 生成全栈 SaaS 站（编排官方 A7s Builder v1.8.0 Commerce + XiaoYi 叠加层）
+pnpm create:site --template saas --config examples/saas-app.json --design designbookmark --target ../xiaoyi-starter-verify/demo-saas
+cd ../xiaoyi-starter-verify/demo-saas && pnpm install && pnpm typecheck && pnpm security:scan && pnpm xiaoyi:check && pnpm dev
 
 # 5b) 仅在明确需要收款时，按需为 Tool 注入 Waffo Pancake（默认）或 Dodo Payments（备选）
 pnpm create:site --template tool --config examples/tool-paid-waffo.json --target ../xiaoyi-starter-verify/demo-tool-waffo

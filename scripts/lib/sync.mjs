@@ -79,6 +79,11 @@ export async function syncOrPlanSite({ targetPath, apply = false }) {
   }
 
   const starter = JSON.parse(starterBuf.toString('utf8'))
+  if (starter.generator === 'a7s-builder') {
+    throw new Error(
+      `This project (${physicalTarget}) is an A7s Builder-backed SaaS site (generator: "a7s-builder"). Do NOT run xiaoyi-starter sync:site on it. Upgrade SaaS core using upstream A7s Builder scripts/upgrade.mjs (see docs/xiaoyi-saas-guide.md).`,
+    )
+  }
   const baselineHashes =
     starter.managedFiles && typeof starter.managedFiles === 'object' ? starter.managedFiles : {}
 

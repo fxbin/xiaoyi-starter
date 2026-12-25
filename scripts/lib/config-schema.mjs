@@ -1,4 +1,5 @@
 import {
+  A7S_ALLOWED_MODULES,
   SUPPORTED_ENVIRONMENTS,
   SUPPORTED_PRESETS,
   SUPPORTED_TEMPLATES,
@@ -114,7 +115,7 @@ function slugifyPackageName(raw) {
 }
 
 export function validateAndNormalizeConfig(rawConfig, templateOverride, options = {}) {
-  const { withPayments = null, localesOverride = null } = options
+  const { withPayments = null, localesOverride = null, a7sModulesOverride = null } = options
   const errors = []
   if (!isRecord(rawConfig)) {
     throw new Error('Config JSON must be an object.')
@@ -285,8 +286,12 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
 
   const rawFeatures = isRecord(rawConfig.features) ? rawConfig.features : {}
   const requestedPaymentProvider = withPayments ? String(withPayments).trim().toLowerCase() : null
-  if (requestedPaymentProvider && requestedPaymentProvider !== 'waffo' && requestedPaymentProvider !== 'dodo') {
-    errors.push(`--with-payments must be "waffo" or "dodo" (got "${withPayments}").`)
+  const validPaymentProviders =
+    template === 'saas' ? new Set(['waffo', 'dodo', 'stripe']) : new Set(['waffo', 'dodo'])
+  if (requestedPaymentProvider && !validPaymentProviders.has(requestedPaymentProvider)) {
+    errors.push(
+      `--with-payments must be one of ${[...validPaymentProviders].join(', ')} (got "${withPayments}").`,
+    )
   }
   const features = {
     login:
@@ -319,8 +324,10 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     )
       .trim()
       .toLowerCase()
-    if (provider !== 'waffo' && provider !== 'dodo') {
-      errors.push(`Config field "payments.provider" must be "waffo" or "dodo" (got "${provider}").`)
+    if (!validPaymentProviders.has(provider)) {
+      errors.push(
+        `Config field "payments.provider" must be one of ${[...validPaymentProviders].join(', ')} (got "${provider}").`,
+      )
     }
     const currency =
       typeof rawPayments.currency === 'string' && /^[A-Z]{3}$/i.test(rawPayments.currency.trim())
@@ -329,26 +336,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     const rawPlans = Array.isArray(rawPayments.plans) ? rawPayments.plans : []
     const plans = []
     if (rawPlans.length === 0 && template === 'saas') {
-      plans.push(
-        {
-          id: 'starter-pack',
-          name: 'Starter Credit Pack',
-          description: 'One-time top-up of 100 workspace credits.',
-          amountCents: 900,
-          billing: 'one_time',
-          credits: 100,
-          entitlementTier: 'pro',
-        },
-        {
-          id: 'pro-monthly',
-          name: 'Pro Monthly',
-          description: 'Monthly workspace plan with 300 credits included.',
-          amountCents: 1900,
-          billing: 'subscription',
-          credits: 300,
-          entitlementTier: 'pro',
-        },
-      )
+      // A7s Builder Commerce manages live product catalogs & plans in /admin + D1.
     } else if (rawPlans.length === 0 && requestedPaymentProvider) {
       plans.push({
         id: 'pro-pass',
@@ -414,7 +402,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
       }
     }
     paymentsConfig = {
-      provider: provider === 'dodo' ? 'dodo' : 'waffo',
+      provider: provider === 'dodo' ? 'dodo' : provider === 'stripe' ? 'stripe' : 'waffo',
       currency,
       plans,
     }
@@ -533,83 +521,37 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
   }
 
   if (template === 'saas') {
+    const rawA7s = isRecord(rawConfig.a7s) ? rawConfig.a7s : {}
     const rawSaas = isRecord(rawConfig.saas) ? rawConfig.saas : {}
-    const signupBonusCredits =
-      rawSaas.signupBonusCredits === undefined ? 5 : Number(rawSaas.signupBonusCredits)
-    if (!Number.isInteger(signupBonusCredits) || signupBonusCredits < 0) {
-      errors.push('Config field "saas.signupBonusCredits" must be a non-negative integer.')
+    const rawModules = a7sModulesOverride
+      ? String(a7sModulesOverride)
+          .split(',')
+          .map((m) => m.trim())
+          .filter(Boolean)
+      : Array.isArray(rawA7s.modules) && rawA7s.modules.length > 0
+        ? rawA7s.modules.map((m) => String(m).trim()).filter(Boolean)
+        : Array.isArray(rawSaas.a7sModules) && rawSaas.a7sModules.length > 0
+          ? rawSaas.a7sModules.map((m) => String(m).trim()).filter(Boolean)
+          : ['commerce']
+    const uniqueModules = [...new Set(rawModules)]
+    for (const mod of uniqueModules) {
+      if (!A7S_ALLOWED_MODULES.has(mod)) {
+        errors.push(
+          `Unknown A7s module "${mod}". Allowed: ${[...A7S_ALLOWED_MODULES].join(', ')}.`,
+        )
+      }
     }
-    const jobCreditCost =
-      rawSaas.jobCreditCost === undefined ? 1 : Number(rawSaas.jobCreditCost)
-    if (!Number.isInteger(jobCreditCost) || jobCreditCost < 1) {
-      errors.push('Config field "saas.jobCreditCost" must be a positive integer.')
-    }
-    const defaultFeatures = [
-      {
-        title: 'Account & Session Auth',
-        description: 'Salted PBKDF2-SHA256 passwords with HttpOnly session cookies and owner-scoped workspace queries.',
-      },
-      {
-        title: 'Atomic Credit Ledger',
-        description: 'Every signup bonus, job run, and verified payment writes an idempotent ledger row backed by D1 batch writes.',
-      },
-      {
-        title: 'Verified Billing Flow',
-        description: 'Server-verified Waffo Pancake or Dodo Payments webhooks with four-state revenue isolation out of the box.',
-      },
-    ]
-    const featuresList =
-      Array.isArray(rawSaas.featuresList) && rawSaas.featuresList.length > 0
-        ? rawSaas.featuresList
-            .filter((item) => isRecord(item) && typeof item.title === 'string' && typeof item.description === 'string')
-            .map((item) => ({ title: item.title.trim(), description: item.description.trim() }))
-        : defaultFeatures
-    const defaultFaq = [
-      {
-        question: 'How are credits counted?',
-        answer: `New accounts start with ${Number.isInteger(signupBonusCredits) && signupBonusCredits >= 0 ? signupBonusCredits : 5} starter credits. Running a brief audit consumes ${Number.isInteger(jobCreditCost) && jobCreditCost >= 1 ? jobCreditCost : 1} credit and records an immutable ledger entry.`,
-      },
-      {
-        question: 'How does billing work?',
-        answer: 'Payments are processed via hosted checkout and fulfilled only after cryptographic server-side webhook verification. Duplicate webhook deliveries are safely deduplicated.',
-      },
-      {
-        question: 'Are private workspace pages indexed?',
-        answer: 'No. /login/, /app/, and /api/ stay excluded from search indexing and sitemaps while public marketing, pricing, privacy, and terms pages remain static HTML.',
-      },
-    ]
-    const faq =
-      Array.isArray(rawSaas.faq) && rawSaas.faq.length > 0
-        ? rawSaas.faq
-            .filter((item) => isRecord(item) && typeof item.question === 'string' && typeof item.answer === 'string')
-            .map((item) => ({ question: item.question.trim(), answer: item.answer.trim() }))
-        : defaultFaq
-
     saas = {
-      heroEyebrow:
-        typeof rawSaas.heroEyebrow === 'string' && rawSaas.heroEyebrow.trim()
-          ? rawSaas.heroEyebrow.trim()
-          : 'Full-stack SaaS workspace',
-      heroTitle:
-        typeof rawSaas.heroTitle === 'string' && rawSaas.heroTitle.trim()
-          ? rawSaas.heroTitle.trim()
-          : brandName,
-      heroDescription:
-        typeof rawSaas.heroDescription === 'string' && rawSaas.heroDescription.trim()
-          ? rawSaas.heroDescription.trim()
-          : tagline,
-      appTitle:
-        typeof rawSaas.appTitle === 'string' && rawSaas.appTitle.trim()
-          ? rawSaas.appTitle.trim()
-          : `${brandName} Workspace`,
-      appDescription:
-        typeof rawSaas.appDescription === 'string' && rawSaas.appDescription.trim()
-          ? rawSaas.appDescription.trim()
-          : 'Run structured brief audits, inspect your credit ledger, and manage billing credits.',
-      signupBonusCredits: Number.isInteger(signupBonusCredits) && signupBonusCredits >= 0 ? signupBonusCredits : 5,
-      jobCreditCost: Number.isInteger(jobCreditCost) && jobCreditCost >= 1 ? jobCreditCost : 1,
-      featuresList,
-      faq,
+      a7sModules: uniqueModules.length > 0 ? uniqueModules : ['commerce'],
+      ...(typeof rawSaas.audience === 'string' && rawSaas.audience.trim()
+        ? { audience: rawSaas.audience.trim() }
+        : {}),
+      ...(typeof rawSaas.primaryAction === 'string' && rawSaas.primaryAction.trim()
+        ? { primaryAction: rawSaas.primaryAction.trim() }
+        : {}),
+      ...(typeof rawSaas.layout === 'string' && rawSaas.layout.trim()
+        ? { layout: rawSaas.layout.trim() }
+        : {}),
     }
   }
 

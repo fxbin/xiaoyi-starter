@@ -319,7 +319,7 @@ test('generates valid raster PNG OG/touch icons, manifest, CI workflow, and mana
     assert.equal(siteCfg.seo.ogImage, '/og-card.png')
 
     const starter = JSON.parse(readFileSync(join(target, 'starter.json'), 'utf8'))
-    assert.equal(starter.xiaoyiStarterVersion, '0.8.0')
+    assert.equal(starter.xiaoyiStarterVersion, '0.9.0')
     assert.ok(starter.managedFiles['src/lib/seo.ts'])
     assert.ok(starter.managedFiles['scripts/verify-live.mjs'])
     assert.equal('src/styles/design-tokens.css' in starter.managedFiles, false)
@@ -680,50 +680,110 @@ test('wiki template plans/creates 6 cross-linked articles, supports multi-locale
   }
 })
 
-test('saas template composes Base UI + payments (Waffo default / Dodo alt) with clean sync and IndexNow', async () => {
+function createMockA7sFixture(dir) {
+  mkdirSync(join(dir, 'scripts'), { recursive: true })
+  const createScript = `
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+const args = process.argv.slice(2)
+const get = (k) => { const i = args.indexOf(k); return i !== -1 ? args[i + 1] : null }
+const target = get('--target')
+const isPlan = args.includes('--plan')
+const name = get('--name') || 'mock-saas'
+const modules = (get('--modules') || '').split(',').filter(Boolean)
+if (isPlan) {
+  console.log(JSON.stringify({ mode: 'plan', project: name, modules }))
+  process.exit(0)
+}
+mkdirSync(join(target, 'commerce', 'migrations'), { recursive: true })
+mkdirSync(join(target, '.agents', 'skills', 'security-scan', 'scripts'), { recursive: true })
+const migrations = [
+  '0001_identity.sql', '0002_billing.sql', '0003_dodo_portal.sql', '0004_account_settings.sql',
+  '0005_resources.sql', '0006_auth_and_audit.sql', '0007_integrity_and_verification.sql',
+  '0008_consistency_and_hardening.sql', '0009_admin_platform.sql', '0010_admin_agent_control_plane.sql',
+  '0011_redeem_and_invoices.sql', '0012_disputes_signup_bonus_and_view_as.sql', '0013_read_path_indexes.sql',
+  '0014_account_scoped_balance_view.sql', '0015_payment_settlement.sql',
+]
+for (const m of migrations) writeFileSync(join(target, 'commerce', 'migrations', m), '-- mock\\n', 'utf8')
+writeFileSync(join(target, 'starter.json'), JSON.stringify({ generator: 'a7s-builder', version: '1.8.0', name }, null, 2) + '\\n', 'utf8')
+writeFileSync(join(target, 'site.config.json'), JSON.stringify({ officialDemo: false, theme: { preset: 'vercel', mode: 'system' }, seo: { siteName: 'Launch Studio', title: 'Launch Studio', description: '', siteUrl: '', ogImage: '', twitterCard: 'summary_large_image' }, supportEmail: '', legal: {} }, null, 2) + '\\n', 'utf8')
+writeFileSync(join(target, 'package.json'), JSON.stringify({ name, scripts: { dev: 'node scripts/dev.mjs', typecheck: 'tsc --noEmit' }, dependencies: { react: '19.2.7' } }, null, 2) + '\\n', 'utf8')
+writeFileSync(join(target, '.gitignore'), 'node_modules/\\n.dev.vars\\n.env*\\n*.secrets.json\\n', 'utf8')
+writeFileSync(join(target, '.agents', 'skills', 'security-scan', 'scripts', 'scan.mjs'), 'export {}', 'utf8')
+console.log(JSON.stringify({ mode: 'create', project: name, modules }))
+`
+  writeFileSync(join(dir, 'scripts', 'create.mjs'), createScript, 'utf8')
+}
+
+test('saas template bridges official A7s Builder with upgrade-safe XiaoYi overlay and blocks sync:site', async () => {
   const base = makeTempDir()
   try {
-    const waffoTarget = join(base, 'saas-waffo')
-    await planOrCreateSite({
+    const mockA7s = join(base, 'mock-a7s')
+    createMockA7sFixture(mockA7s)
+
+    const plannedTarget = join(base, 'saas-plan')
+    const planRes = await planOrCreateSite({
       template: 'saas',
       configPath: join(ROOT, 'examples/saas-app.json'),
-      targetPath: waffoTarget,
+      targetPath: plannedTarget,
+      plan: true,
+      a7sSource: mockA7s,
     })
-    const waffoPkg = JSON.parse(readFileSync(join(waffoTarget, 'package.json'), 'utf8'))
-    assert.equal(waffoPkg.dependencies['@waffo/pancake-ts'], '0.29.0')
-    assert.equal(waffoPkg.scripts['dev:server'], 'node scripts/dev-server.mjs')
-    assert.equal(existsSync(join(waffoTarget, 'src/components/ui/button.tsx')), true)
-    assert.equal(existsSync(join(waffoTarget, 'src/components/patterns/EmptyState.tsx')), true)
-    assert.equal(existsSync(join(waffoTarget, 'src/lib/cn.ts')), true)
-    assert.equal(existsSync(join(waffoTarget, 'migrations/0001_payments.sql')), true)
-    assert.equal(existsSync(join(waffoTarget, 'migrations/0002_saas_core.sql')), true)
-    assert.equal(existsSync(join(waffoTarget, '.dev.vars.example')), true)
-    assert.equal(existsSync(join(waffoTarget, 'src/worker.ts')), true)
-    assert.equal(existsSync(join(waffoTarget, 'src/lib/payments/waffo.ts')), true)
-    const syncSaas = await syncOrPlanSite({ targetPath: waffoTarget, apply: false })
-    assert.equal(syncSaas.summary.conflict, 0)
-    assert.equal(syncSaas.summary.fastForward, 0)
+    assert.equal(planRes.mode, 'plan')
+    assert.equal(planRes.backend, 'a7s-builder-commerce')
+    assert.deepEqual(planRes.a7sModules, ['commerce'])
+    assert.equal(existsSync(plannedTarget), false)
 
-    const dodoTarget = join(base, 'saas-dodo')
-    await planOrCreateSite({
+    const saasTarget = join(base, 'saas-created')
+    const createRes = await planOrCreateSite({
       template: 'saas',
       configPath: join(ROOT, 'examples/saas-app.json'),
-      withPayments: 'dodo',
-      targetPath: dodoTarget,
+      designSlug: 'designbookmark',
+      targetPath: saasTarget,
+      a7sSource: mockA7s,
     })
-    const dodoPkg = JSON.parse(readFileSync(join(dodoTarget, 'package.json'), 'utf8'))
-    assert.equal('@waffo/pancake-ts' in (dodoPkg.dependencies ?? {}), false)
-    assert.equal(existsSync(join(dodoTarget, 'src/lib/payments/waffo.ts')), false)
-    assert.equal(existsSync(join(dodoTarget, 'scripts/setup-waffo.mjs')), false)
-    assert.equal(existsSync(join(dodoTarget, 'src/lib/payments/dodo.ts')), true)
+    assert.equal(createRes.backend, 'a7s-builder-commerce')
+    assert.equal(createRes.a7sStarterGenerator, 'a7s-builder')
 
+    // Upstream starter.json stays untouched
+    const upstreamStarter = JSON.parse(readFileSync(join(saasTarget, 'starter.json'), 'utf8'))
+    assert.equal(upstreamStarter.generator, 'a7s-builder')
+    assert.equal(upstreamStarter.version, '1.8.0')
+
+    // Overlay files & additive scripts present without removing upstream scripts/deps
+    const pkg = JSON.parse(readFileSync(join(saasTarget, 'package.json'), 'utf8'))
+    assert.equal(pkg.scripts.dev, 'node scripts/dev.mjs')
+    assert.equal(pkg.dependencies.react, '19.2.7')
+    assert.equal(pkg.scripts['xiaoyi:check'], 'node scripts/xiaoyi-geo-check.mjs')
+    assert.equal(pkg.scripts['verify:live'], 'node scripts/xiaoyi-verify-live.mjs')
+    assert.equal(pkg.scripts['seo:indexnow'], 'node scripts/xiaoyi-indexnow.mjs')
+    assert.equal(existsSync(join(saasTarget, 'DESIGN.md')), true)
+    assert.equal(existsSync(join(saasTarget, 'src/styles/design-tokens.css')), true)
+    assert.equal(existsSync(join(saasTarget, 'src/styles/motion.css')), true)
+    assert.equal(existsSync(join(saasTarget, 'xiaoyi.overlay.json')), true)
+    assert.match(readFileSync(join(saasTarget, '.gitignore'), 'utf8'), /^docs\/internal\/$/m)
+
+    // Preview geo check passes cleanly
+    execFileSync(process.execPath, [join(saasTarget, 'scripts/xiaoyi-geo-check.mjs')], { cwd: saasTarget })
+
+    // sync:site explicitly rejects A7s-backed SaaS targets
+    await assert.rejects(
+      () => syncOrPlanSite({ targetPath: saasTarget, apply: false }),
+      /a7s-builder/i,
+    )
+
+    // Public production SaaS emits unique IndexNow key and passes dry-run checks
     const liveTarget = join(base, 'saas-live')
     const liveRes = await planOrCreateSite({
       template: 'saas',
       configPath: join(ROOT, 'examples/saas-app-live.json'),
       targetPath: liveTarget,
+      a7sSource: mockA7s,
     })
     assert.equal(liveRes.indexNow.enabled, true)
+    execFileSync(process.execPath, [join(liveTarget, 'scripts/xiaoyi-geo-check.mjs')], { cwd: liveTarget })
+    execFileSync(process.execPath, [join(liveTarget, 'scripts/xiaoyi-verify-live.mjs'), '--dry-run'], { cwd: liveTarget })
+    execFileSync(process.execPath, [join(liveTarget, 'scripts/xiaoyi-indexnow.mjs'), '--dry-run'], { cwd: liveTarget })
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

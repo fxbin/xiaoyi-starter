@@ -1,6 +1,6 @@
-# SaaS 扩展说明（已内置按需 `--template saas`）
+# SaaS 扩展说明（已切换为方案 A：编排官方 A7s Builder v1.8.0 `modules/commerce`）
 
-**XiaoYi Starter v0.8.0** 提供四套互补模板：零后端的 **Lite（内容/目录站）**、**Wiki（Markdown 知识库站）**、**Tool（纯浏览器工具站）**，以及按需启用的 **SaaS（全栈工作台站）**。本文件记录什么时候留在静态模板、什么时候直接选用 `--template saas` 或进一步升级到标准 A7s Builder 重型模块。
+**XiaoYi Starter v0.9.0** 采用双轨策略：纯静态轻量站（**Lite** / **Wiki** / **Tool**）留在自研精简内核；一旦项目需要真正的全栈商业化能力，**`--template saas`** 直接调用锁定提交的官方 **A7s Builder v1.8.0**（`modules/commerce`，15 个不可变迁移 + 三渠道支付 + 争议/退款/Admin），再叠加无侵入 XiaoYi Overlay（`xiaoyi.overlay.json`、PNG 品牌图、IndexNow、`motion.css`、`docs/internal/` 隔离），确保后续可直接使用官方 `A7s scripts/upgrade.mjs` 升级。
 
 ## 1. 为什么静态模板（Lite/Wiki/Tool）默认不装账号、后台和支付？
 

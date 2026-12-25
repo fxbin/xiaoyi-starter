@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { planOrCreateA7sSaasSite } from './a7s-saas.mjs'
 import {
   REQUIRED_SITE_SCRIPTS,
   STARTER_NAME,
@@ -227,6 +228,8 @@ export async function planOrCreateSite({
   designSlug = null,
   localesOverride = null,
   withPayments = null,
+  a7sSource = null,
+  a7sModules = null,
 }) {
   if (!configPath) throw new Error('Missing required flag: --config <path>')
   if (!targetPath) throw new Error('Missing required flag: --target <path>')
@@ -259,7 +262,24 @@ export async function planOrCreateSite({
 
   const rawConfig = JSON.parse(await readFile(resolvedConfigPath, 'utf8'))
   const { template: resolvedTemplate, packageSlug, siteConfig, localDataPath } =
-    validateAndNormalizeConfig(rawConfig, template, { withPayments, localesOverride })
+    validateAndNormalizeConfig(rawConfig, template, {
+      withPayments,
+      localesOverride,
+      a7sModulesOverride: a7sModules,
+    })
+
+  // Scheme A: Delegate full-stack SaaS directly to pinned official A7s Builder v1.8.0 (modules/commerce)
+  // and apply only an additive, upgrade-safe XiaoYi Overlay.
+  if (resolvedTemplate === 'saas') {
+    return planOrCreateA7sSaasSite({
+      siteConfig,
+      packageSlug,
+      targetPath: resolvedTarget,
+      plan,
+      designSlug,
+      a7sSource,
+    })
+  }
 
   const templateDir = join(ROOT_DIR, 'templates', resolvedTemplate)
   const templatePkgPath = join(templateDir, 'template.package.json')
@@ -274,22 +294,6 @@ export async function planOrCreateSite({
     outputs.set(file.rel, content)
     if (!UNMANAGED_SHARED_FILES.has(file.rel)) {
       managedFiles[file.rel] = sha256Hex(content)
-    }
-  }
-
-  // 1b. For SaaS template, reuse Base UI primitives & cn helper from Tool template (zero duplication)
-  if (resolvedTemplate === 'saas') {
-    const toolSrcDir = join(ROOT_DIR, 'templates', 'tool', 'src')
-    const sharedUiFiles = [
-      'lib/cn.ts',
-      'components/patterns/EmptyState.tsx',
-    ]
-    for (const rel of sharedUiFiles) {
-      outputs.set(`src/${rel}`, await readFile(join(toolSrcDir, rel)))
-    }
-    const uiDir = join(toolSrcDir, 'components', 'ui')
-    for (const file of await listTemplateFiles(uiDir)) {
-      outputs.set(`src/components/ui/${file.rel}`, await readFile(file.full))
     }
   }
 
