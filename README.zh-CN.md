@@ -1,0 +1,63 @@
+# XiaoYi Starter
+
+[English](README.md) · **简体中文** · [日本語](README.ja.md)
+
+用一份 JSON 配置生成目录站、Wiki、浏览器工具或 SaaS 应用。每个新站都有独立的源码和依赖。
+
+## 选一个起点
+
+| 模板 | 适用场景 | 示例配置 |
+|---|---|---|
+| `lite` | 资源目录，支持搜索、筛选和收藏 | [目录站](examples/directory.json) |
+| `wiki` | Markdown 知识库，支持搜索和双向链接 | [知识库](examples/wiki.json) |
+| `tool` | 在浏览器本地处理数据的小工具 | [列表去重](examples/tool-i18n.json) |
+| `saas` | 通过 A7s Builder v1.8.0 Commerce 提供账号、订阅和积分 | [SaaS 应用](examples/saas-app.json) |
+
+<details>
+<summary>桌面与手机示例</summary>
+
+| 目录站 | Wiki 搜索 |
+|---|---|
+| ![目录站](docs/verification/lite-desktop-1440.png) | ![Wiki 搜索](docs/verification/wiki-search-1440.png) |
+| [手机](docs/verification/lite-mobile-390.png) | [手机](docs/verification/wiki-mobile-390.png) |
+| **浏览器工具** | **SaaS 账户** |
+| [桌面](docs/verification/tool-desktop-1440.png) · [手机](docs/verification/tool-mobile-390.png) | [桌面](docs/verification/saas-a7s-account-1440.png) · [手机](docs/verification/saas-a7s-account-390.png) |
+
+静态站使用示例数据。SaaS 截图来自 A7s Commerce 本地演示。
+
+</details>
+
+## 跑通一个三语工具站
+
+准备 **Node.js 24+** 和 **pnpm 10+**。如已在仓库根目录，跳过前两行。目标目录应位于仓库外，可用空目录或新路径。先看 `--plan` 列出的文件，确认后再执行下一条命令。
+
+```sh
+git clone https://github.com/fxbin/xiaoyi-starter.git
+cd xiaoyi-starter
+pnpm install --frozen-lockfile
+pnpm create:site --config examples/tool-i18n.json --target ../my-tool --plan
+pnpm create:site --config examples/tool-i18n.json --target ../my-tool
+cd ../my-tool
+pnpm install --frozen-lockfile
+pnpm build
+pnpm preview
+```
+
+打开终端显示的本地网址。粘贴几行重复内容，对照去重结果，再下载 TXT 文件。预览默认设置 `noindex`，不会自动上线。
+
+![ListTidy 从多语言名单中删除空行和重复项](docs/readme/zh-CN.png)
+
+## 改成自己的站
+
+- **品牌与内容**　在新站的 `site.config.json` 修改品牌、主题、网址和 SEO 信息，修改后重新构建。
+- **多语言**　三种静态模板内置英语、简体中文和日语界面词典。示例可在 `/`、`/zh-CN/` 和 `/ja/` 之间切换。用 `site.defaultLocale` 和 `site.supportedLocales` 设置默认语言和语言列表，在 `locales` 填写译文。新增路由不会自动翻译内容。参考[双语目录配置](examples/directory-i18n.json)和 [Wiki 翻译指南](templates/wiki/docs/content-guide.md)。
+- **本地验收**　按 Ctrl+C 停止预览。安装 Chrome 后，在新静态站运行 `pnpm verify:local`。检查母工程使用 `pnpm lint && pnpm test`。
+- **SaaS**　开发和升级流程单独维护，见 [Commerce 操作指南](templates/saas-overlay/docs/xiaoyi-saas-guide.md)。
+
+## 详细指南
+
+[设计与体验](templates/shared/docs/experience.md) · [一次性购买](templates/one-time/docs/one-time.md) · [广告](templates/ads/docs/ads.md) · [部署与回滚](templates/shared/docs/deployment.md) · [维护与升级](docs/maintenance.md) · [早期版本](docs/history.md)
+
+[MIT 许可证](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
+
+[参与贡献](CONTRIBUTING.md) · [私下报告漏洞](SECURITY.md) · [CI](https://github.com/fxbin/xiaoyi-starter/actions/workflows/ci.yml)

@@ -19,7 +19,7 @@
 
 ## 本地验收
 
-安装 Chrome。执行 pnpm build、pnpm launch:check、pnpm ux:check。后者使用开发依赖 Playwright，默认选 Chrome。已安装对应 Chromium 时可设 XY_BROWSER=chromium。报告在 docs/internal/ux。六档宽度查横向溢出、主标题、首个任务位置和无名称按钮。390 与 1440 另验示例实际操作。换业务后改 scripts/ux-check.mjs 的任务选择器和断言。用户渲染输入和下载文件不要放进截图。
+安装 Chrome。在新静态站执行 pnpm verify:local。也可分步执行 pnpm build、pnpm launch:check、pnpm ux:check。预览构建生成 docs/internal/ux/build.json。修改源码、配置或产物后重建并重新验收。后者使用开发依赖 Playwright，默认选 Chrome。已安装对应 Chromium 时可设 XY_BROWSER=chromium。报告在 docs/internal/ux。六档宽度查横向溢出、主标题、首个任务位置和无名称按钮。390 与 1440 另验示例实际操作。换业务后改 scripts/ux-check.mjs 的任务选择器和断言。用户渲染输入和下载文件不要放进截图。
 
 确认画面后执行 pnpm ux:check --baseline，再次执行 pnpm ux:check 逐文件比对。固定操作系统、浏览器和字体，避免跨环境像素差异。不要用更新基线掩盖失败。截图检查不等同于完整的无障碍、实机或线上性能评估。另用键盘检查焦点和返回路径。用 pnpm budget:check 检查首页依赖闭包。动态脚本、广告及真实网络耗时单独测。
 

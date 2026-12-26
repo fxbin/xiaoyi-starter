@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 两个固定提交、官方升级工具、临时 Commerce 站与本地 D1。
+ * [INPUT]: 受管文件清单、两个固定提交、官方升级工具、临时 Commerce 站与本地 D1。
  * [OUTPUT]: 报告旧站升级、版本和迁移核对、新站构建、叠加层合并项。
  * [POS]: 只操作自己生成的临时站，不接受现有站路径和远程数据库参数。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -14,7 +14,7 @@ import { git, version, compare } from './releases.mjs'
 import { planOrCreateA7sSaasSite } from './a7s-saas.mjs'
 import { validateAndNormalizeConfig } from './config-schema.mjs'
 import { syncOrPlanSite } from './sync.mjs'
-import { sha256Hex } from './template-files.mjs'
+import { overlayPaths, sha256Hex } from './template-files.mjs'
 
 const json = (file) => JSON.parse(readFileSync(file, 'utf8'))
 function checkout(base, name, release, source) {
@@ -47,22 +47,40 @@ export function checkDatabase(report) {
   return report.histories.flatMap(item => item.pending)
 }
 
+export function checkFreshOverlay(plan) {
+  assert.equal(plan.layer, 'overlay')
+  assert.equal(plan.mode, 'plan')
+  assert.equal(plan.legacy, false, '新站缺少叠加层基线')
+  assert.deepEqual([...plan.unchangedPaths].sort(), [...overlayPaths].sort(), '新站叠加文件与清单不一致')
+  for (const key of ['baselineUpdates','fastForward','conflict','localModified','removedInTemplate','applied']) {
+    assert.deepEqual(plan[key], [], '新站叠加层存在差异 ' + key)
+  }
+  return plan.unchangedPaths
+}
+
 export async function rehearse({ from, to, source = DEFAULT_A7S_CACHE_DIR, mock = false }) {
   if (compare(from.tag, to.tag) >= 0) throw new Error('必须从较早版本向更新的正式版演练')
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'xiaoyi-upgrade-')))
   const home = join(base, 'home')
   mkdirSync(home)
+  const isolatedBrowsers=join(homedir(),'.cache','xiaoyi-starter','ms-playwright')
   const env = {
     PATH: process.env.PATH, HOME: home, TMPDIR: base, CI: '1',
     COREPACK_HOME: process.env.COREPACK_HOME || join(homedir(), '.cache/node/corepack'),
     PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ||
-      join(homedir(), process.platform === 'darwin' ? 'Library/Caches' : '.cache', 'ms-playwright'),
+      (existsSync(isolatedBrowsers) ? isolatedBrowsers :
+        join(homedir(), process.platform === 'darwin' ? 'Library/Caches' : '.cache', 'ms-playwright')),
   }
   const run = (cwd, cmd, ...args) => {
     const result = spawnSync(cmd, args, { cwd, env, encoding: 'utf8', timeout: 420000, maxBuffer: 32 * 1024 * 1024 })
     if (result.status !== 0) {
-      const detail = String(result.error?.message || result.stderr || result.stdout).replaceAll(base, '<临时目录>')
-      throw new Error([cmd, ...args].join(' ').replaceAll(base, '<临时目录>') + ' 失败\n' + detail.slice(-750))
+      const lines=[result.error?.message,result.stderr,result.stdout].filter(Boolean).join('\n').split('\n')
+      const reason=lines.find(line=>/Error:|Executable doesn't exist|ENOENT/.test(line))
+      if(mock && lines.some(line=>line.includes('Executable doesn') || (line.includes('chromium') && line.includes('ENOENT')))) {
+        throw new Error('缺少匹配的 Chromium。请按 docs/maintenance.md 的模拟交易环境说明安装，或设置 PLAYWRIGHT_BROWSERS_PATH。')
+      }
+      const detail=(reason ? reason.slice(0,350)+'\n':'') + lines.join('\n').slice(-700)
+      throw new Error(([cmd, ...args].join(' ')+' 失败\n'+detail).replaceAll(base,'<临时目录>'))
     }
     return result.stdout
   }
@@ -123,7 +141,7 @@ export async function rehearse({ from, to, source = DEFAULT_A7S_CACHE_DIR, mock 
     assert.deepEqual(migrations(fresh), expected)
     assert.equal(json(join(fresh, 'starter.json')).source, to.commit)
     const sync = await syncOrPlanSite({ targetPath: fresh, overlay: true })
-    assert.equal(sync.summary.unchanged, 7)
+    const verifiedOverlay = checkFreshOverlay(sync)
     const overlayPlan = upgrade(fresh, '--plan')
     assert.deepEqual(overlayPlan.conflicts, [])
     const manual = overlayPlan.needsAgentMerge.map(item => typeof item === 'string' ? item : item.path ?? item.file)
@@ -136,7 +154,7 @@ export async function rehearse({ from, to, source = DEFAULT_A7S_CACHE_DIR, mock 
     }
     return { from, to, upgrade: checked.status, safeFiles: applied.written.length, ownerPreserved: true,
       localD1: { previous: before.length, current: expected.length, pendingBefore: pending, pendingAfter: [] },
-      tests, overlayManualMerge: manual, readyForAutomaticPromotion: false,
+      tests, verifiedOverlay, overlayManualMerge: manual, readyForAutomaticPromotion: false,
       recommendation: manual.length ? '演练通过，升级前仍须复核手工合并项' : '演练通过，等待人工决定是否更新锁定版本' }
   } finally {
     rmSync(base, { recursive: true, force: true })

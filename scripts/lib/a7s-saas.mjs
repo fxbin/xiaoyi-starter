@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 读取规范化站点配置与锁定版本的 A7s Git 检出。
- * [OUTPUT]: 写入三个助手的设计导航。生成 Commerce 站，记录叠加文件的同步基线。
+ * [OUTPUT]: 写入三个助手的设计导航。生成 Commerce 站，分开记录叠加同步基线和站点初始文件。
  * [POS]: 保留上游 starter.json 与迁移，只在新站接管首页展示并叠加配置和检查。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -16,6 +16,7 @@ import {
   STARTER_VERSION,
   UPSTREAM_A7S,
 } from './constants.mjs'
+import { siteInputs } from '../../templates/shared/scripts/ux-evidence.mjs'
 import { overlayFiles, overlayPaths, sha256Hex } from './template-files.mjs'
 import { generateBrandAssets } from './favicon.mjs'
 import { suggestInstallRegistry } from './install-source.mjs'
@@ -388,6 +389,7 @@ export async function planOrCreateA7sSaasSite({
   // 9. Write xiaoyi.overlay.json (separate from A7s starter.json — NEVER touch starter.json!)
   const overlayMeta = {
     overlay: STARTER_NAME,
+    generatedFiles: siteInputs(physicalTarget),
     managedFiles,
     xiaoyiStarterVersion: STARTER_VERSION,
     backend: 'a7s-builder-commerce',

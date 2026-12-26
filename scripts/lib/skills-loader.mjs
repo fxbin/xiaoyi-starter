@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 本地资源或技能数据。
+ * [INPUT]: 仅按显式路径读取资源或技能数据。默认返回示例。
  * [OUTPUT]: 去除本机路径的目录数据。
  * [POS]: 把通用链接和技能卡片统一成稳定条目。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -221,7 +221,7 @@ export function loadDirectoryDataset({ explicitDataPath = null, sampleOnly = fal
     asOf: typeof parsed.asOf === 'string' && parsed.asOf.trim() ? parsed.asOf.trim() : 'local-import',
     count: items.length,
     isSampleDataset: false,
-    // Do NOT persist local filesystem paths (/Users/...) into generated sites.
+    // 只记录条数，避免把源文件路径写入站点。
     originLabel: `Local JSON import (${items.length} entries)`,
     items,
   }

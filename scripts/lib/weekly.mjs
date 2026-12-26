@@ -1,6 +1,6 @@
 /**
  * [INPUT]: GitHub 发布、差异清单、可选隔离演练、站点登记。
- * [OUTPUT]: 日期化中文周报和本机 JSON 证据。
+ * [OUTPUT]: 站点分层改动周报和本机 JSON 证据。
  * [POS]: 周期检查与发布解耦，联网失败也保留站点结果。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -35,16 +35,16 @@ export function renderReport({ at, release, diff, drill, sites, error }) {
     '需人工合并 ' + (drill.overlayManualMerge.join('、') || '无') + '。')
   else lines.push('', '本次未运行跨版本演练。')
   if (error) lines.push('', '**核对未完成** ' + cell(error))
-  lines.push('', '## 站点与结果', '', '| 站点 | 模板 | 创建版 / 共享版 | A7s | 耗时（分） | 公共文件 / 站内定制 | 建议 |',
+  lines.push('', '## 站点与结果', '', '| 站点 | 模板 | 创建版 / 共享版 | A7s | 耗时（分） | 公共 / 站型 / 行业 / 站内 | 建议 |',
     '|---|---|---|---|---:|---|---|')
   for (const site of sites) {
     const ready = site.ready
     let advice = site.recommended
     if (diff?.count && site.a7s) advice += '，复核上游影响'
     if (diff?.groups.static.length && !site.a7s) advice += '，按需比对复用文件'
-    lines.push('| ' + [site.name ?? site.target, site.template, site.version ? site.version + ' / ' + site.sharedVersion : null,
+    lines.push('| ' + [site.name ?? site.target, site.profile ? site.template + '/' + site.profile : site.template, site.version ? site.version + ' / ' + site.sharedVersion : null,
       site.a7s ?? '—', ready ? (ready.seconds / 60).toFixed(1) : null,
-      ready ? ready.sharedFiles + ' / ' + ready.siteOverrides.length : null, advice].map(cell).join(' | ') + ' |')
+      ready ? [ready.sharedFiles, ready.templateFiles, ready.profileFiles, ready.customFiles].map(n=>n ?? '待核').join(' / ') : null, advice].map(cell).join(' | ') + ' |')
   }
   lines.push('', '### 文件复核', '')
   for (const site of sites) {
@@ -54,7 +54,7 @@ export function renderReport({ at, release, diff, drill, sites, error }) {
       continue
     }
     const { fastForward, conflict, localModified, conflictPaths, removedPaths } = site.changes
-    lines.push('- ' + label + ' 可更新 ' + fastForward + '，本地定制 ' + localModified + '，冲突 ' + conflict +
+    lines.push('- ' + label + ' 可更新 ' + fastForward + '，当前受管文件有本地改动 ' + localModified + '，冲突 ' + conflict +
       '，上游移除 ' + removedPaths.length + '。')
     for (const file of conflictPaths) lines.push('  - 先核对 ' + cell(file))
   }

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 独立站版本清单、母工程文件指纹和站主确认的分期汇总。
- * [OUTPUT]: 生成本机站点登记、交付耗时、公共改动、广告及其他上线证据。
+ * [OUTPUT]: 生成本机站点登记、交付耗时、公共与站型改动、站点定制、广告及其他上线证据。
  * [POS]: 只读目标站；记录写入母工程的本机内部目录。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -8,6 +8,7 @@ import { existsSync, realpathSync } from 'node:fs'
 import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { siteInputs, isSiteInput, validateReport } from '../../templates/shared/scripts/ux-evidence.mjs'
 import { isInsideDir, listTemplateFiles, sha256Hex } from './template-files.mjs'
 import { readSiteFile, syncOrPlanSite } from './sync.mjs'
 import { STARTER_NAME, STARTER_VERSION, UPSTREAM_A7S } from './constants.mjs'
@@ -16,7 +17,7 @@ import { isPlaceholderDomain } from '../../templates/shared/src/lib/site-config.
 
 export const root = resolve(import.meta.dirname, '../..')
 export const internal = join(root, 'docs/internal/maintenance')
-const codeRoots = ['scripts/lib', 'templates/shared', 'templates/payments', 'templates/ads', 'templates/one-time', 'templates/saas-overlay']
+const codeRoots = ['scripts/lib', 'templates/shared', 'templates/payments', 'templates/ads', 'templates/one-time']
 
 function canonical(target) {
   if (!target) throw new Error('请传入 --target 站点目录')
@@ -26,14 +27,32 @@ function canonical(target) {
   return abs
 }
 
-async function snapshot(repo) {
+const templateRoots=['lite','wiki','tool','saas-overlay','wiki-game','wiki-farm'].map(name=>'templates/'+name)
+async function snapshot(repo,folders) {
   const hashes = {}
-  for (const folder of codeRoots) {
+  for (const folder of folders) {
+    if(!existsSync(join(repo,folder))) continue
     for (const { full, rel } of await listTemplateFiles(join(repo, folder))) {
-      if (/\.(mjs|js|css|tsx?|json)$/.test(rel)) hashes[folder + '/' + rel] = sha256Hex(await readFile(full))
+      if (/\.(mjs|js|css|tsx?|json|sql|svg|webp|png|jpe?g|woff2?)$/.test(rel) || /^content\/.+\.md$/.test(rel)) hashes[folder + '/' + rel] = sha256Hex(await readFile(full))
     }
   }
   return hashes
+}
+
+function difference(before,after) {
+  const keys=new Set([...Object.keys(before),...Object.keys(after)])
+  return [...keys].filter(k=>before[k]!==after[k]).sort()
+}
+
+// ---- 同步维护的文件用最近基线。其他站内文件保持创建时基线 ----
+async function ownerChanges(target,site) {
+  const layer=JSON.parse(await readSiteFile(target,site.a7s?'xiaoyi.overlay.json':'starter.json'))
+  if(!layer.generatedFiles) return null
+  const base={...layer.generatedFiles}
+  for(const [key,hash] of Object.entries(layer.managedFiles ?? {})){
+    if(isSiteInput(key)) base[key]=hash
+  }
+  return difference(base,siteInputs(target))
 }
 
 async function identify(target) {
@@ -50,6 +69,7 @@ async function identify(target) {
   const indexable = publicSite.environment === 'production' && publicSite.noindex === false &&
     publicSite.allowIndexingInProduction === true && (!overlay || config.testProtection === false)
   return {
+    profile: config.wiki?.profile ?? null,
     name: core.name ?? basename(target), target, template, version: layer.xiaoyiStarterVersion,
     sharedVersion: layer.sharedVersion ?? layer.xiaoyiStarterVersion,
     a7s: overlay ? core.version : null, source: overlay ? core.source : null,
@@ -129,7 +149,8 @@ export async function recordSite(action, options, storage = internal, repo = roo
     if (record.startedAt) throw new Error('已有起点，已保留原始记录')
     record.goal = text(options.goal, '--goal')
     record.startedAt = now
-    record.baseline = await snapshot(repo)
+    record.baseline = await snapshot(repo,codeRoots)
+    record.templates = await snapshot(repo,templateRoots)
   } else if (action === 'ready') {
     if (!record.startedAt || record.ready) throw new Error('需要已开始且未完成的建站记录')
     const site = await identify(target)
@@ -137,14 +158,29 @@ export async function recordSite(action, options, storage = internal, repo = roo
     if (!proof.length) throw new Error('验收证据为空')
     const artifact = site.a7s ? '.cloudflare/output/v1/workers/default/bundle/index.js' : 'dist/index.html'
     if (!(await readSiteFile(target, artifact))?.length) throw new Error('缺少实际构建产物 ' + artifact)
-    const after = await snapshot(repo)
-    const keys = new Set([...Object.keys(record.baseline), ...Object.keys(after)])
-    const changed = [...keys].filter(k => record.baseline[k] !== after[k]).sort()
+    const browserEvidence=options.evidence.toLowerCase().endsWith('.json')
+    if(browserEvidence){
+      const result=validateReport(target,JSON.parse(proof))
+      if(result.earned!==60) throw new Error('浏览器验收未通过')
+    }
+    // 旧登记将 SaaS 计入公共目录。按旧口径比对，未采集的列留空。
+    const sharedRoots=record.templates ? codeRoots : [...codeRoots,'templates/saas-overlay']
+    const changed=difference(record.baseline,await snapshot(repo,sharedRoots))
+    const templateChanges=record.templates ? difference(record.templates,await snapshot(repo,templateRoots)) : null
+    const family=site.a7s ? 'saas-overlay' : site.template
+    const templateChanged=templateChanges?.filter(k=>k.startsWith('templates/'+family+'/')) ?? null
+    const profileChanged=templateChanges?.filter(k=>site.profile && k.startsWith('templates/'+site.template+'-'+site.profile+'/')) ?? null
+    const custom=await ownerChanges(target,site)
     const report = await syncOrPlanSite({ targetPath: target, overlay: Boolean(site.a7s) })
     record.ready = { at: now, seconds: Math.round((Date.parse(now) - Date.parse(record.startedAt)) / 1000),
+      templateFiles:templateChanged?.length ?? null, templateChanged,
+      profileFiles:profileChanged?.length ?? null, profileChanged,
+      customFiles:custom?.length ?? null, custom,
+      evidenceType:browserEvidence ? 'browser' : 'manual',
       sharedFiles: changed.length, changed, evidence: basename(options.evidence), evidenceHash: sha256Hex(proof),
       siteOverrides: [...report.localModified, ...report.conflict].map(item => item.path) }
     delete record.baseline
+    delete record.templates
   } else if (action === 'feedback') {
     const observation = normalizeFeedback(JSON.parse(await readFile(text(options.input, '--input'))), await identify(target))
     const prior = record.observations.find(row => row.start === observation.start && row.end === observation.end &&
@@ -160,7 +196,7 @@ export async function recordSite(action, options, storage = internal, repo = roo
     record.observations.sort((a, b) => a.end.localeCompare(b.end))
   } else throw new Error('未知登记操作')
   await saveLocal(file, record)
-  const { baseline, ...result } = record
+  const { baseline, templates, ...result } = record
   return result
 }
 

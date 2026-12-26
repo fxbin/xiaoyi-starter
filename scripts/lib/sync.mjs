@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 读取静态站共享层、选配商业模块或 SaaS 叠加层基线。
- * [OUTPUT]: 提供 syncOrPlanSite，报告差异并按需快进。
+ * [OUTPUT]: 提供 syncOrPlanSite，报告叠加层一致路径与差异并按需快进。
  * [POS]: 保留业务修改，禁止通过叠加同步改写 A7s 核心。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -176,6 +176,7 @@ export async function syncOrPlanSite({ targetPath, apply = false, overlay = fals
     fromVersion,
     layer: overlay ? 'overlay' : 'shared',
     baselineUpdates,
+    ...(overlay ? { unchangedPaths: unchanged } : {}),
     legacy,
     modules,
     manualReview: overlay ? ['tests/e2e-commerce/vite.e2e.config.ts', 'site.config.json', 'package.json'] : kit.modules.length ? [...manual, 'package.json', 'pnpm-lock.yaml', 'site.config.json'] : [],

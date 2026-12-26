@@ -1,11 +1,12 @@
 /**
  * [INPUT]: 站点选项与静态构建产物。
- * [OUTPUT]: 选配同意入口及支付、广告、统计检查。
+ * [OUTPUT]: 保存预览指纹并检查许可、支付、广告与统计。
  * [POS]: 只检查本机文件，服务状态另由线上检查核对。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { readFileSync, copyFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { recordBuild } from './ux-evidence.mjs'
 
 const site = JSON.parse(readFileSync('site.config.json'))
 const live = process.argv.includes('--live')
@@ -77,4 +78,5 @@ if (mode==='launch' && live) {
       pages.every(([,html])=>html.includes('data-privacy-choices') && html.includes('/consent-bridge.js')), 'Missing consent or preference control')
   }
 }
+if(mode==='build' && !live) recordBuild(process.cwd())
 if (mode!=='build') console.log(JSON.stringify({mode,live,paid,ads,metrics,scope:'local artifacts only'}))

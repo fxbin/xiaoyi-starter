@@ -1,6 +1,6 @@
 # XiaoYi Starter 维护手册
 
-v0.13.0 · 从母工程根目录执行以下命令。需要 Node 24、pnpm 10 或更新版、Git 和 curl。维护结果存入本机 `docs/internal/maintenance/`，不要提交或随站分发。
+v0.14.0 · 从母工程根目录执行以下命令。需要 Node 24、pnpm 10 或更新版、Git 和 curl。维护结果存入本机 `docs/internal/maintenance/`，不要提交或随站分发。
 
 ## 每周先读报告
 
@@ -29,8 +29,18 @@ pnpm upstream:verify --mock
 1. 用原版生成器创建旧版 Commerce 站。冻结安装，初始化全新本地 D1 测试库。
 2. 运行官方 --plan。核对源版本、目标版本、冲突和已发布迁移。遇到旧迁移被修改或需要合并，停止自动应用。
 3. 仅在临时站运行 --apply-safe，比较原首页和迁移。检查数据库指向回环地址的 test 实例，再对该临时库执行本地迁移和 --verify。确认数据库身份、历史、版本、类型和构建。
-4. 另建带 XiaoYi 扩展的候选新站。验证七个自有文件，检查安全扫描、站点检查、核心测试和构建。--mock 额外运行上游 Playwright 模拟交易，要求当前项目对应的 Chromium，缺少浏览器不得标为通过。
+4. 另建带 XiaoYi 扩展的候选新站。逐项核对 overlayPaths 与新站实际未变文件，拒绝缺失、残留和基线漂移，检查安全扫描、站点检查、核心测试和构建。--mock 额外运行上游 Playwright 模拟交易，要求当前项目对应的 Chromium，缺少浏览器不得标为通过。
 5. 旧站演练使用官方标准样本。新站单独复核 XiaoYi 叠加层。用户定制、真实流量与生产数据库的兼容性须逐站验收。不会自动更新版本锁、上线、提交 IndexNow 或使用真实支付。
+
+### 模拟交易环境
+
+`--mock` 只运行上游的本地模拟套件。测试库与真实商户隔离。它需要 Playwright 指定的浏览器版本。先从已冻结安装的同版 Commerce 样站执行以下命令。需要联网下载匹配版本时，只写独立缓存。
+
+```sh
+PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/xiaoyi-starter/ms-playwright" pnpm exec playwright install chromium
+```
+
+回母工程执行 `pnpm upstream:verify --mock`。浏览器查找顺序为显式 PLAYWRIGHT_BROWSERS_PATH、已存在的项目浏览器缓存、系统用户 Playwright 缓存。不能用更改版本目录名代替匹配版本。演练返回 verifiedOverlay 表示实际核对过的叠加文件。overlayManualMerge 单独列出人工合并项。
 
 ## 决定采用新版时
 
@@ -51,24 +61,35 @@ pnpm overlay:sync --target ../my-saas --apply
 
 先看差异，备份后才按站应用。命令默认预演，只有 --apply 写入。已有修改、删除和冲突保留原状。应用允许快进无冲突项，仍有冲突时不推进共享版本。同步前后保持目录静止，发生中断从版本控制恢复或重新预演。
 
-SaaS 的可同步清单在 scripts/lib/template-files.mjs。包括 motion.css、四个检查或收录脚本和两份文档。基线写在 xiaoyi.overlay.json，保留原始创建版本。无基线旧站只认领一致文件。差异须逐份复核，再同步。品牌、站点配置、包清单、测试配置和上游源码单独比对。静态站同步 templates/shared 和已启用的 payments、one-time、ads。业务页面、数据库迁移、密钥、包清单和锁文件另核。旧站缺少模块基线时只接管内容一致的文件。模块冲突时暂停商业文件快进。共享版本不代表站主已采用新业务界面。
+SaaS 的可同步清单在 scripts/lib/template-files.mjs。以 overlayPaths 的实际路径为准。基线写在 xiaoyi.overlay.json，保留原始创建版本。无基线旧站只认领一致文件。差异须逐份复核，再同步。品牌、站点配置、包清单、测试配置和上游源码单独比对。静态站同步 templates/shared 和已启用的 payments、one-time、ads。业务页面、数据库迁移、密钥、包清单和锁文件另核。旧站缺少模块基线时只接管内容一致的文件。模块冲突时暂停商业文件快进。共享版本不代表站主已采用新业务界面。
 
 ## 从确定需求开始计时
 
 ```sh
 pnpm sites:start --target ../my-site --goal "把原始名单整理成可下载的去重文本"
 # 按建站技能生成配置、预演、生成、开发并完成浏览器验收
-pnpm sites:ready --target ../my-site --evidence ../my-site/docs/internal/acceptance.md
+pnpm sites:ready --target ../my-site --evidence ../my-site/docs/internal/ux/report.json
 pnpm sites:status
 ```
 
-开始时父目录需存在，目标可尚未创建。记录真实需求确认时刻，首次验收后冻结。ready 检查构建产物与非空证据文件，保存证据文件名和摘要。任务是否可用由验收人依据内容判定。耗时为墙钟秒数，包含等待时间。不得用工程创建时间倒推历史项目。
+开始时父目录需存在，目标可尚未创建。记录真实需求确认时刻，首次验收后冻结。ready 检查构建产物与非空证据文件，保存证据类型、文件名和摘要。使用浏览器 JSON 时按 ui:score 复核当前指纹与任务。人工验收可传 Markdown，单独标记 manual。任务是否可用由验收人依据内容判定。耗时为墙钟秒数，包含等待时间。不得用工程创建时间倒推历史项目。
 
-公共文件数是开始与验收时 scripts/lib、templates/shared、templates/payments、templates/ads、templates/one-time 和 templates/saas-overlay 中 JS、TS、CSS 与 JSON 文件指纹的差异数量，包括增删。站内定制数来自目标站的共享清单。两个数字分别统计。并行修改同一母工程会影响归因，建议每个试验独立工作区。数字不含本来就应修改的业务页面。
+周报按四列记录改动。旧站或旧登记缺基线的列显示待核。各列是文件差异数，包含新增和删除，不能相加当成开发工时。
+
+| 范围 | 统计来源 |
+|---|---|
+| 公共 | scripts/lib、templates/shared、payments、ads 和 one-time 下的代码、配置与资源 |
+| 站型 | 当前 lite、wiki、tool 或 saas-overlay 目录 |
+| 行业 | 若已有明确选项，单列对应 Wiki 扩展的修改 |
+| 站内 | 目标源码、内容、公开素材、测试、脚本和根配置。用生成时 generatedFiles 做基线，受管文件取最近同步哈希 |
+
+前三列比较 start 和 ready 两次母工程快照。前次登记没有站型基线时延续旧口径。同期其他改动也会计入，建议使用独立工作区。站内一列独立计算，忽略隐藏目录、密钥示例、构建输出、路由生成文件和依赖目录。定制路径见 ready.custom。站主定制计数与同步预演中的受管文件差异范围不同。
+
+对原有站点先做 sync:plan。旧站不要伪造生成时基线。若未更新 package.json 的本地快捷命令，仍可逐项运行既有命令。启用新评分前，需在验证过同步结果后重新构建生成指纹。
 
 ## 上线后的反馈
 
-用 `pnpm sites:feedback --target ../my-site --input /本机私有目录/observations.json` 登记。数据由站主核对汇总，命令不会登录 GSC、GA4 或商户后台，也不会启用第三方统计。只接受生产配置及相符的域名。每个区间使用一致的时区和部署版本。以下为字段示例，演示域名不可导入。
+用 `pnpm sites:feedback --target ../my-site --input ../observations.json` 登记。数据由站主核对汇总，命令不会登录 GSC、GA4 或商户后台，也不会启用第三方统计。只接受生产配置及相符的域名。每个区间使用一致的时区和部署版本。以下为字段示例，演示域名不可导入。
 
 ```json
 {

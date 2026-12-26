@@ -1,8 +1,8 @@
 {
   "name": "xiaoyi-starter",
   "private": true,
-  "version": "0.13.0",
-  "description": "Self-owned website starter generator: lean Lite/Wiki/Tool cores + official A7s Builder v1.8.0 Commerce bridge for SaaS.",
+  "version": "0.14.0",
+  "description": "Generate a standalone directory, wiki, browser tool or SaaS app from one JSON file.",
   "license": "MIT",
   "type": "module",
   "engines": {

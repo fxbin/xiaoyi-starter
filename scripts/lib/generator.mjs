@@ -1,9 +1,10 @@
 /**
  * [INPUT]: 读取站点配置、模板文件与依赖锁。
- * [OUTPUT]: 写入三个助手的设计导航。提供 planOrCreateSite，生成独立站点或预演清单。
+ * [OUTPUT]: 写入三个助手的设计导航。提供 planOrCreateSite，生成独立站点和初始文件基线，或仅预演。
  * [POS]: 按站注入游戏图鉴、农场日历、内容广告、一次性工具交付或 SaaS 编排。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
+import { isSiteInput } from '../../templates/shared/scripts/ux-evidence.mjs'
 import { commercialFiles, isInsideDir, listTemplateFiles, sha256Hex, UNMANAGED_SHARED_FILES } from './template-files.mjs'
 import { randomBytes } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
@@ -72,6 +73,7 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
     'pnpm budget:check     # 客户端首页闭包 gzip 预算校验',
     'pnpm launch:check     # 本机构建、付款交付、广告位置与统计检查',
     'pnpm ux:check         # Chrome 六档视口和示例任务，改业务后同步更新脚本',
+    '# 也可用 pnpm verify:local 串行执行静态检查、测试、构建、体积、安全及浏览器验收',
     '# 设计方向和上线边界见 docs/experience.md',
     'pnpm preview          # 本地静态预览（端口占用自动顺延）',
     ...(siteConfig.template === 'tool' && siteConfig.payments?.provider === 'waffo'
@@ -378,7 +380,6 @@ export async function planOrCreateSite({
     ),
   }
 
-  outputs.set('starter.json', Buffer.from(JSON.stringify(starterMeta, null, 2) + '\n', 'utf8'))
   outputs.set('site.config.json', Buffer.from(JSON.stringify(siteConfig, null, 2) + '\n', 'utf8'))
   outputs.set('package.json', Buffer.from(renderSitePackageJson({ packageSlug, template: resolvedTemplate, templatePkg, payments: siteConfig.payments, ads: siteConfig.ads }), 'utf8'))
   // Lite 与 Wiki 共享依赖。只有 Waffo 启用额外 SDK。
@@ -423,6 +424,10 @@ export async function planOrCreateSite({
     ),
   )
 
+  starterMeta.generatedFiles=Object.fromEntries([...outputs]
+    .filter(([key])=>isSiteInput(key))
+    .map(([key,content])=>[key,sha256Hex(content)]))
+  outputs.set('starter.json', Buffer.from(JSON.stringify(starterMeta, null, 2) + '\n', 'utf8'))
   const fileList = [...outputs.keys()].sort()
 
   const installRegistry = suggestInstallRegistry({ target: resolvedTarget })

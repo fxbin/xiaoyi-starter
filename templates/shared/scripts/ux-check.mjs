@@ -1,9 +1,10 @@
 /**
- * [INPUT]: 独立站预览产物、Chrome 与 Playwright。
+ * [INPUT]: 本机预览指纹、独立站产物、Chrome 与 Playwright。
  * [OUTPUT]: 六档视口截图、纯色对比度、游戏合成、农场收成、送礼与基线比对。
  * [POS]: 隔离浏览器禁止外部请求，付费仅使用本地模拟。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
+import { currentEvidence, taskComplete } from './ux-evidence.mjs'
 import { inspectUI } from './ui-audit.mjs'
 import { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
@@ -22,7 +23,8 @@ const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
 const out=join(root,'docs/internal/ux')
 mkdirSync(out,{recursive:true})
-const paid=template==='tool' && existsSync(join(root,'scripts/local-pass.mjs'))
+const evidence=currentEvidence(root)
+const paid=evidence.mode==='paid'
 let server
 async function start() {
   if (template==='saas') {
@@ -40,7 +42,7 @@ async function start() {
     })
   })
 }
-const report={template,viewports:[],tasks:[],errors:[],changed:[]}
+const report={template,evidence,viewports:[],tasks:[],errors:[],changed:[]}
 const pending=[]
 const hash=data=>createHash('sha256').update(data).digest('hex')
 async function capture(page,name) {
@@ -189,6 +191,8 @@ async function wiki(page,width) {
   if(farm) await farming(page,width)
   const game=await page.locator('[data-game]').count()>0
   const recipe=await page.locator('[data-plan]').count()>0
+  assert.equal(game,evidence.profile==='game','Wrong Wiki page')
+  assert.equal(farm,evidence.profile==='farm','Wrong Wiki page')
   if(game && recipe) await crafting(page,width)
   await page.route('**/search-index.json',route=>route.abort(),{times:1})
   await page.fill('#wiki-search-input','test')
@@ -269,6 +273,10 @@ try {
     await page.locator(task).first().waitFor()
     await page.waitForLoadState(template==='saas' ? 'networkidle' : 'load')
     await page.evaluate(()=>document.fonts.ready)
+    if(template==='saas'){
+      const copy=JSON.parse(readFileSync(join(root,'src/product-home.json')))
+      assert.equal(await page.locator('.xy-product h1').textContent(),copy.title,'Unexpected local SaaS preview')
+    }
     if(paid) await page.locator('[data-action=checkout]:enabled').waitFor()
     if (template==='tool') await page.locator('[data-export-slot][data-ready]').waitFor({state:'attached'})
     const data=await page.evaluate(sel=>({
@@ -310,7 +318,15 @@ try {
       if(template==='tool') await tool(page,width)
       if(template==='wiki') await wiki(page,width)
       if(template==='lite') await lite(page,width)
-      if(template==='saas' && await page.locator('#estimate').count()){
+      if(template==='saas' && evidence.mode==='account'){
+        await page.locator('.xy-start a[href="/sign-in"]').waitFor()
+        await page.locator('.xy-cover a[href="/sign-up"]').focus()
+        assert.ok(await page.locator('.xy-cover a[href="/sign-up"]:focus').count())
+        await page.locator('#faq summary').first().click()
+        assert.ok(await page.locator('#faq details[open] a[href="/account/support"]').isVisible())
+        report.tasks.push({width,account:true})
+      }
+      if(template==='saas' && evidence.mode==='quote'){
         const hours=page.locator('#estimate input[type=number]').first()
         await hours.fill('-1')
         assert.ok(await page.locator('.quote-buttons .xy-action').isDisabled())
@@ -335,6 +351,10 @@ try {
       }
     }
     await ctx.close()
+  }
+  assert.deepEqual(currentEvidence(root),evidence,'Site changed during browser checks')
+  for(const width of [390,1440]){
+    assert.ok(report.tasks.some(t=>t.width===width && taskComplete(evidence,t)), 'Missing task evidence at '+width)
   }
   assert.deepEqual(report.errors,[])
   assert.deepEqual((report.themes ?? []).filter(t=>t.overflow>1 || t.issues.length),[])

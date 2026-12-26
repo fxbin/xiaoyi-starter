@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 外部临时站、模拟汇总和本地 Git 快照。
- * [OUTPUT]: 覆盖版本异常、叠加层升级、归属、指标和周报降级。
+ * [OUTPUT]: 覆盖叠加清单相等性、版本异常、叠加层升级、归属、指标和周报降级。
  * [POS]: 母工程离线测试。真实 A7s 跨版演练由 upstream:verify 执行。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { PREVIOUS_A7S, UPSTREAM_A7S, STARTER_VERSION } from '../lib/constants.mjs'
 import { compare, releaseStatus, classify, version } from '../lib/releases.mjs'
-import { checkDatabase, rehearse } from '../lib/rehearsal.mjs'
+import { checkDatabase, checkFreshOverlay, rehearse } from '../lib/rehearsal.mjs'
 import { overlayFiles, sha256Hex } from '../lib/template-files.mjs'
 import { syncOrPlanSite } from '../lib/sync.mjs'
 import { planOrCreateSite } from '../lib/generator.mjs'
@@ -88,6 +88,19 @@ test('叠加层仅快进未改动的资源，保留冲突、上游清单和站�
   await assert.rejects(syncOrPlanSite({ targetPath, apply: true }), /a7s-builder/)
 })
 
+test('演练逐路径核对全量叠加清单，同数替换、遗留条目或基线漂移都失败', async t=>{
+  const {sync,targetPath}=overlaySite(t)
+  const plan=await sync()
+  const expected=overlayFiles(root).map(x=>x.rel)
+  assert.deepEqual(checkFreshOverlay(plan),expected)
+  assert.throws(()=>checkFreshOverlay({...plan,unchangedPaths:['other.md',...expected.slice(1)]}))
+  assert.throws(()=>checkFreshOverlay({...plan,removedInTemplate:['old.md']}))
+  assert.throws(()=>checkFreshOverlay({...plan,baselineUpdates:[expected[0]]}))
+  rmSync(join(targetPath,expected[0]))
+  const missing=await sync()
+  assert.throws(()=>checkFreshOverlay(missing))
+})
+
 test('旧版叠加层没有哈希时仅认领相同文件，重复应用不恢复本地删除', async (t) => {
   const { targetPath, file, sync } = overlaySite(t, true)
   const rel = 'src/styles/motion.css'
@@ -123,6 +136,8 @@ test('记录首个可用版本，统计公共代码修改，重复录入不覆�
   for (const folder of ['ads', 'one-time']) writeFileSync(join(repo, 'templates', folder, 'test.js'), 'export {}')
   const result = await record('ready', { evidence })
   assert.equal(result.ready.sharedFiles, 3)
+  assert.equal(result.ready.evidenceType,'manual')
+  assert.equal(result.ready.customFiles,0)
   assert.ok(result.ready.seconds >= 0)
   await assert.rejects(record('ready', { evidence }))
   const rows = await inventory(parent, storage)
@@ -190,4 +205,38 @@ test('新版本提醒不把路径分类当成迁移或推广许可', async (t) =
   assert.equal(result.status, 'available')
   assert.equal(result.changed, 0)
   assert.match(readFileSync(result.report, 'utf8'), /本次未运行跨版本演练/)
+})
+
+test('公共、站型、选用的行业和站内改动分开统计，拒绝过期报告',async t=>{
+  const parent=temp(t),repo=join(parent,'starter'),storage=join(parent,'records'),target=join(parent,'site')
+  const put=(dir,name,text)=>{
+    const path=join(dir,name)
+    mkdirSync(join(path,'..'),{recursive:true})
+    writeFileSync(path,text)
+    return path
+  }
+  const file=put(repo,'templates/wiki/src/page.ts','one')
+  put(repo,'templates/wiki-farm/content/a.md','one')
+  const record=(action,extra)=>recordSite(action,{target,...extra},storage,repo)
+  await record('start',{goal:'查看当季作物'})
+  await planOrCreateSite({template:'wiki',configPath:join(root,'examples/wiki-farm.json'),targetPath:target})
+  put(repo,'templates/shared/util.js','x')
+  put(repo,'templates/wiki-farm/content/a.md','two')
+  put(repo,'templates/wiki-game/content/b.md','unrelated')
+  put(repo,'templates/saas-overlay/src/app.ts','unrelated')
+  rmSync(file)
+  put(target,'src/local.ts','local')
+  put(target,'src/client/profile.ts','custom')
+  rmSync(join(target,'public/almanac.webp'))
+  put(target,'dist/index.html','test')
+  put(target,'.dev.vars','ignored')
+  put(target,'docs/internal/notes.md','ignored')
+  const evidence=put(parent,'report.json','{}')
+  await assert.rejects(record('ready',{evidence}),/Preview changed/)
+  const result=await record('ready',{evidence:put(parent,'manual.md','manual')})
+  const {sharedFiles,templateFiles,profileFiles,customFiles,custom}=result.ready
+  assert.deepEqual([sharedFiles,templateFiles,profileFiles,customFiles],[1,1,1,3])
+  assert.deepEqual(custom,['public/almanac.webp','src/client/profile.ts','src/local.ts'])
+  const sites=await inventory(parent,storage)
+  assert.match(renderReport({at:'2026-12-26',sites}),/1 \/ 1 \/ 1 \/ 3/)
 })

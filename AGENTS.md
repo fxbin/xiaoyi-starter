@@ -1,8 +1,30 @@
-# AGENTS.md — XiaoYi Starter（自持建站模板母工程 · v0.13.0）
+# AGENTS.md — XiaoYi Starter（自持建站模板母工程 · v0.14.0）
 
 本工程是面向海外独立开发产品的双轨统一建站生成器：
 - **轻量静态三站（`lite` / `wiki` / `tool`）**：留在自研精简内核（基础站无后端，首页静态依赖预算为 35 或 140 KiB gzip）。
 - **全栈 SaaS 站（`saas`）**：直接编排锁定版本的官方 **A7s Builder v1.8.0**（`88de6702858e4d7497622851ee4fbb059d715b75`，`modules/commerce`）+ XiaoYi 叠加层（`templates/saas-overlay/`），逐版核对上游 `scripts/upgrade.mjs --plan`。
+
+## 贡献与安全
+
+- CONTRIBUTING.md 说明本地检查与合并请求范围。
+- SECURITY.md 定义私下报告与生成站更新步骤。
+- .github/workflows/ci.yml 只读检查变更和静态构建。
+- .gitleaks.toml 仅豁免已核实的固定样例和校验值。
+- LICENSE 与静态模板中的同名文件须一致。
+- THIRD_PARTY_NOTICES.md 与 UPSTREAM.md 记录许可和来源。
+
+## 文档入口
+
+- README.md 为英文入口。README.zh-CN.md 与 README.ja.md 分别提供简中和日文。
+- 更新三版时保持命令一致。示例截图见 docs/readme/。
+
+## v0.14.0 建站基础
+
+- 优先通用配置。行业样例只在明确需要时启用。
+- 新静态站执行 pnpm verify:local。SaaS 保留官方流程。
+- ux-evidence.mjs 统一生成基线、预览指纹与任务核验。
+- 计时区分公共、站型、行业、站内四种改动。
+- 升级演练逐路径比较 overlayPaths，保留人工合并清单。
 
 ## 设计和交互
 

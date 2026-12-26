@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 主工程版本、固定的 A7s 提交与用户主目录。
- * [OUTPUT]: 提供版本、支持范围、缓存目录与验收样本版本。
+ * [OUTPUT]: 提供版本、缓存目录与静态站统一验收命令。
  * [POS]: 建站和升级共享版本约束，不跟随上游分支浮动。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -8,7 +8,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 export const STARTER_NAME = 'xiaoyi-starter'
-export const STARTER_VERSION = '0.13.0'
+export const STARTER_VERSION = '0.14.0'
 export const PREVIOUS_A7S = { tag: 'v1.7.1', commit: '2ccced65ad15c97893a10dc23f6fb96a271747d0' }
 
 export const UPSTREAM_A7S = {
@@ -64,6 +64,7 @@ export const REQUIRED_SITE_SCRIPTS = {
   'analytics:check': 'node scripts/operations.mjs analytics',
   'launch:check': 'node scripts/check-site.mjs --mode preview --dir dist && node scripts/operations.mjs launch',
   'ux:check': 'node scripts/ux-check.mjs',
+  'verify:local': ['lint','test','build','launch:check','budget:check','security:scan','ux:check'].map(name=>'pnpm run '+name).join(' && '),
   preview: 'node scripts/preview.mjs --dir dist',
   'preview:live': 'node scripts/preview.mjs --dir dist-live --mode live',
   'deploy:check': 'node scripts/check-site.mjs --mode preview --dir dist',

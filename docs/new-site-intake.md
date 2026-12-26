@@ -1,4 +1,4 @@
-# 新站需求表（给后续 AI 的立项输入卡 · v0.13.0）
+# 新站需求表（给后续 AI 的立项输入卡 · v0.14.0）
 
 以后每次要从 `xiaoyi-starter` 开新站，先填写下表（未知信息**必须标为「待验证」**，不要编造数据或付费证据；纯免费工具明确写**「暂无收费计划」**）。AI 读取此表后，即可选定模板并生成独立的站点配置 JSON。
 
@@ -8,7 +8,7 @@
 
 ## 建站记录
 
-记录需求确认时间、首个用户动作、验收证据、上线版本和观测区间。正式数据排除内部测试与自付。计时从确认需求到首次可用验收，模板生成用时单列。记录母工程公共文件变动和站内定制数量。新站从母工程 docs/maintenance.md 查命令。
+记录需求确认时间、首个用户动作、验收证据、上线版本和观测区间。正式数据排除内部测试与自付。计时从确认需求到首次可用验收，模板生成用时单列。分别登记公共、站型、已有行业扩展和站内文件改动。新站从母工程 docs/maintenance.md 查命令。
 
 ## 1. 立项前七问
 
@@ -43,7 +43,7 @@
 | 收录与 IndexNow | `allowIndexingInProduction` / `seo.indexNow.enabled` | 仅公开生产站启用，且每站单独生成 Key |
 | 功能开关（静态三站） | `features.{login,payments,ai,ads,thirdPartyAnalytics}` | 全部默认 `false`；按需支付传 `--with-payments waffo\|dodo` |
 | SaaS 模块（`saas`） | `a7s.modules` / `--a7s-modules` | 默认 `["commerce"]`；可按需扩展 `marketing` / `sandbox` / `media` 等 |
-| 数据来源（`lite`） | `--data <path>` 或 `--sample-only` | 保留真实 `id`/来源/`commit`/`tested: false`；无数据用诚实示例 |
+| 数据来源（`lite`） | `--data <path>` 或 `--sample-only` | 默认只读六条内置示例。用 `--data` 或 `dataSource.localPath` 明确指定可公开的数据。用 `--sample-only` 忽略外部数据 |
 | 工具默认文件名（`tool`） | `tool.downloadFilename` | 小写英文短横线 `.txt`，与隐私承诺一致 |
 
 ## 4. 给 AI 的开新站最短指令模板

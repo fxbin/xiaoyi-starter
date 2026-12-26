@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * [INPUT]: 读取建站参数与生成器结果。
+ * [INPUT]: 读取建站参数、显式目录数据路径与生成器结果。
  * [OUTPUT]: 输出 JSON 清单及下一步命令。
  * [POS]: 建站 CLI 将广告和支付选项独立传给生成器。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -37,7 +37,7 @@ function printHelp() {
       '  --a7s-modules <csv>               A7s Builder modules for --template saas (default: commerce)',
       '  --a7s-source <path>               Optional local A7s Builder v1.8.0 checkout (else pinned cache/clone)',
       '  --plan                       Dry-run only (lists files and checks config without writing)',
-      '  --data <path>           Optional local JSON dataset path for Lite template',
+      '  --data <path>           Explicit Lite JSON input (default: built-in examples)',
       '  --sample-only           Force built-in 6-entry sample dataset for Lite template',
       '  -h, --help              Show this help message',
     ].join('\n'),

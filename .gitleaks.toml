@@ -1,0 +1,24 @@
+# [INPUT]: Gitleaks 默认规则和已核对的公开样本。
+# [OUTPUT]: 仅排除特定文件中完全匹配的非密钥值。
+# [POS]: 本机与 CI 共用，保留其余检测。
+# [PROTOCOL]: Update this header on change, then check AGENTS.md
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "A7s Commerce migration filename"
+condition = "AND"
+paths = ['''^(scripts/tests/(saas|create-site)\.test\.mjs|templates/saas-overlay/scripts/xiaoyi-geo-check\.mjs)$''']
+regexes = ['''^0007_integrity_and_verification\.sql$''']
+
+[[allowlists]]
+description = "Upstream checksum for migration 0006"
+condition = "AND"
+paths = ['''^templates/shared/\.agents/skills/security-scan/scripts/scan\.mjs$''']
+regexes = ['''^5fe37fc03bd520cab841137a4950eebae6e3800a1f79dd55c2b043ede7ce196c$''']
+
+[[allowlists]]
+description = "IndexNow loopback test fixture"
+condition = "AND"
+paths = ['''^scripts/tests/live-scripts\.test\.mjs$''']
+regexes = ['''^0123456789abcdef0123456789abcdef$''']

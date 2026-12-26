@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 使用临时输出与静态站配置。
- * [OUTPUT]: 验证行业隔离、静态模板、同步、资源和预演约定。
+ * [OUTPUT]: 验证数据隔离、授权声明、行业隔离、静态模板、同步、资源和预演约定。
  * [POS]: 母工程回归测试，SaaS 用例另见 saas.test.mjs。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -194,32 +194,56 @@ test('rebranded lite and tool sites carry zero old brand or domain residue and k
   }
 })
 
-test('clean-room local import preserves all 24 entries and never leaks local file path', async () => {
+test('目录站默认只读内置示例，仅显式导入 JSON，不写入来源路径', async (t) => {
   const base = makeTempDir()
-  try {
-    const target = join(base, 'local-24')
-    const result = await planOrCreateSite({
-      template: 'lite',
-      configPath: join(ROOT, 'examples/directory.json'),
-      targetPath: target,
-    })
-    const items = JSON.parse(readFileSync(join(target, 'src/data/items.json'), 'utf8'))
-    if (items.isSampleDataset) {
-      assert.equal(items.items.length, 6)
-    } else {
-      assert.equal(items.items.length, 24)
-      const pdfs = items.items.filter((i) => i.name === 'pdf')
-      assert.equal(pdfs.length, 2)
-      assert.notEqual(pdfs[0].id, pdfs[1].id)
-      assert.notEqual(pdfs[0].slug, pdfs[1].slug)
-      assert.ok(pdfs.every((p) => p.tested === false))
+  t.after(() => rmSync(base, { recursive: true, force: true }))
+  const configPath = join(ROOT, 'examples/directory.json')
+  const dataPath = join(base, 'private-input.json')
+  const items = ['one', 'two'].map((id) => ({
+    id, name: 'pdf', repository: 'demo/documents', path: id, title: id,
+    category: 'Files', summary: 'Document guide', check: 'Review the license',
+  }))
+  writeFileSync(dataPath, JSON.stringify({ items }))
+  const custom = join(base, 'custom.json')
+  writeFileSync(custom, JSON.stringify({
+    ...JSON.parse(readFileSync(configPath, 'utf8')), dataSource: { localPath: dataPath },
+  }))
+  for (const [name, options, count] of [
+    ['default', {}, 6], ['cli', { dataPath }, 2],
+    ['config', { configPath: custom }, 2], ['sample', { configPath: custom, sampleOnly: true }, 6],
+  ]) {
+    const targetPath = join(base, name)
+    const result = await planOrCreateSite({ template: 'lite', configPath, targetPath, ...options })
+    assert.equal(result.dataset.count, count)
+    assert.equal(result.dataset.isSampleDataset, count === 6)
+    const data = JSON.parse(readFileSync(join(targetPath, 'src/data/items.json'), 'utf8'))
+    assert.equal(data.items.length, count)
+    if (count === 2) {
+      assert.notEqual(data.items[0].slug, data.items[1].slug)
+      assert.ok(data.items.every((item) => item.tested === false))
     }
-    const serialized = readFileSync(join(target, 'src/data/items.json'), 'utf8')
-    assert.equal(serialized.includes('/Users/'), false)
-    assert.equal(serialized.includes('input-fixture.json'), false)
-    assert.equal(result.mode, 'create')
-  } finally {
-    rmSync(base, { recursive: true, force: true })
+    for (const file of ['src/data/items.json', 'site.config.json', 'README.md', 'starter.json']) {
+      assert.ok(!readFileSync(join(targetPath, file), 'utf8').includes('private-input.json'), file)
+    }
+  }
+  await assert.rejects(planOrCreateSite({
+    configPath, dataPath: join(base, 'missing.json'), targetPath: join(base, 'missing'),
+  }), /data file not found/)
+})
+
+test('静态站分发 MIT 声明和字体许可', async (t) => {
+  const base = makeTempDir()
+  t.after(() => rmSync(base, { recursive: true, force: true }))
+  const license = readFileSync(join(ROOT, 'LICENSE'), 'utf8')
+  for (const author of ['A7s AI', 'VoltAgent', 'XiaoYi Starter contributors']) assert.ok(license.includes(author))
+  for (const sample of ['directory', 'text-tool', 'wiki']) {
+    const targetPath = join(base, sample)
+    await planOrCreateSite({ configPath: join(ROOT, 'examples', sample + '.json'), targetPath })
+    assert.equal(readFileSync(join(targetPath, 'LICENSE'), 'utf8'), license)
+    for (const font of ['Inter', 'IBM-Plex-Mono', 'IBM-Plex-Sans', 'Geist', 'Geist-Mono', 'Newsreader', 'Plus-Jakarta-Sans', 'JetBrains-Mono']) {
+      const path = 'src/assets/fonts/LICENSES/' + font + '-OFL.txt'
+      assert.deepEqual(readFileSync(join(targetPath, path)), readFileSync(join(ROOT, 'templates/shared', path)))
+    }
   }
 })
 
@@ -325,7 +349,7 @@ test('generates valid raster PNG OG/touch icons, manifest, CI workflow, and mana
     assert.equal(siteCfg.seo.ogImage, '/og-card.png')
 
     const starter = JSON.parse(readFileSync(join(target, 'starter.json'), 'utf8'))
-    assert.equal(starter.xiaoyiStarterVersion, '0.13.0')
+    assert.equal(starter.xiaoyiStarterVersion, '0.14.0')
     assert.ok(starter.managedFiles['src/lib/seo.ts'])
     assert.ok(starter.managedFiles['scripts/verify-live.mjs'])
     assert.equal('src/styles/design-tokens.css' in starter.managedFiles, false)
