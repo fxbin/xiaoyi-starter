@@ -1,0 +1,54 @@
+{
+  "template": "lite",
+  "slug": "field-index",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "Field Index",
+    "shortName": "FI",
+    "tagline": "A directory of agent skills, organized by task.",
+    "accentColor": "#d6fb72",
+    "contactEmail": "hello@fieldindex.example"
+  },
+  "site": {
+    "url": "https://fieldindex.example",
+    "defaultLocale": "en",
+    "supportedLocales": [
+      "en"
+    ]
+  },
+  "theme": {
+    "preset": "design-md",
+    "designSlug": "designbookmark",
+    "mode": "dark"
+  },
+  "seo": {
+    "titleTemplate": "%s | Field Index",
+    "defaultDescription": "Browse task-oriented agent skill metadata with exact repository paths, commit hashes, license signals, and honest verification status.",
+    "twitterCard": "summary_large_image",
+    "indexNow": {
+      "enabled": false
+    }
+  },
+  "privacy": {
+    "summary": "This static directory runs without user accounts, cookies, ads, or third-party trackers. External links lead directly to the original upstream repositories.",
+    "dataStaysLocal": true,
+    "analyticsNote": "Third-party analytics are disabled by default. Search filtering stays entirely in your browser."
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "directory": {
+    "heroEyebrow": "The collection",
+    "heroTitle": "Explore agent skills",
+    "heroDescription": "Find a workflow, inspect the source and save it for later.",
+    "searchPlaceholder": "Search by task or tool",
+    "sourceLabel": "Original source",
+    "sampleNotice": "Metadata-only catalog. Skills are not executed or mirrored here, and every card preserves its original untested status."
+  }
+}

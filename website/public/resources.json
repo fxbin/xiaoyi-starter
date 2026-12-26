@@ -1,0 +1,11 @@
+{
+  "asOf": "2026-12-26",
+  "items": [
+    {"kind":"resource","id":"markdown-guide","title":"Markdown Guide","url":"https://www.markdownguide.org/","category":"Documentation","summary":"Look up Markdown syntax and compare examples of links, tables and lists."},
+    {"kind":"resource","id":"xiaoyi-starter","title":"XiaoYi Starter","url":"https://github.com/fxbin/xiaoyi-starter","category":"Source code","summary":"Generate a standalone project from a JSON configuration."},
+    {"kind":"resource","id":"mdn","title":"MDN","url":"https://developer.mozilla.org/","category":"Documentation","summary":"Check browser API compatibility, web standards and usage examples."},
+    {"kind":"resource","id":"a7s-builder","title":"A7s Builder","url":"https://github.com/A7s-AI/a7s-builder","category":"Source code","summary":"Explore the upstream Commerce module and deployment tools."},
+    {"kind":"resource","id":"nodejs","title":"Node.js","url":"https://nodejs.org/en/learn","category":"Documentation","summary":"Learn how to run JavaScript outside the browser."},
+    {"kind":"resource","id":"pnpm","title":"pnpm","url":"https://pnpm.io/installation","category":"Documentation","summary":"Install the package manager used by XiaoYi Starter."}
+  ]
+}

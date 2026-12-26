@@ -55,6 +55,8 @@
 
 ## 目录结构
 
+- [website/](website/AGENTS.md) 是基于 Lite v0.14.0 定制的官网。只在此目录维护官网，独立安装和构建。生成器不复制官网，测试站仍须建在仓库外。
+
 - `.agents/skills/xiaoyi-site-launch/SKILL.md`：一句话开新站工作流技能。
 - `scripts/create-site.mjs`：命令行建站入口（支持 `--template <lite|wiki|tool|saas>`、`--design`、`--locales`、`--with-payments`、`--a7s-modules`、`--a7s-source`、`--plan`）。
 - `scripts/sync-site.mjs`：轻量静态站（`lite`/`wiki`/`tool`）共享层增量同步（自动拦截 `generator: "a7s-builder"` 的 SaaS 站）。

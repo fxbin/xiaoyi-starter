@@ -1,5 +1,5 @@
 # [INPUT]: 主分支、合并请求和手动检查的完整 Git 历史。
-# [OUTPUT]: 密钥与隐私检查、母工程测试、三类静态站构建。
+# [OUTPUT]: 密钥与隐私检查、母工程测试、三类静态站和官网构建。
 # [POS]: 只读验证。禁止部署和上传站点产物。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 name: CI
@@ -62,3 +62,17 @@ jobs:
               pnpm security:scan
             )
           done
+      - name: Build the official website without deploying
+        working-directory: website
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm typecheck
+          pnpm test
+          pnpm build
+          pnpm launch:check
+          pnpm budget:check
+          pnpm security:scan
+          pnpm build:live
+          pnpm deploy:check:live
+          node scripts/stage-vercel.mjs "$RUNNER_TEMP/website-release"

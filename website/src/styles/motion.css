@@ -1,0 +1,222 @@
+/*
+ * XiaoYi Starter · Shared Lightweight Motion & Micro-Interaction Layer (motion.css)
+ * Inspired by restrained functional state transitions at designbookmark.com/motion:
+ * - Zero external animation library dependencies
+ * - GPU-composited transform/opacity only
+ * - Preserves stateful positioning under prefers-reduced-motion: reduce
+ */
+
+:root {
+  --dur-press: 110ms;
+  --dur-fast: 160ms;
+  --dur-base: 220ms;
+  --dur-pulse: 260ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --copy-done-ink: var(--success-ink);
+}
+
+/* 1. Tactile press feedback */
+.motion-press {
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+
+.motion-press:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* 2. Sliding active pill / segmented indicator (Tab pill pattern) */
+.pill-rail {
+  position: relative;
+  isolation: isolate;
+}
+
+.pill-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--pill-w, 0px);
+  height: var(--pill-h, 0px);
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  box-shadow: var(--button-primary-shadow, none);
+  transform: translate3d(var(--pill-x, 0px), var(--pill-y, 0px), 0);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width;
+}
+
+.pill-rail[data-pill-animate="true"] .pill-indicator {
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    width var(--dur-base) var(--ease-out),
+    height var(--dur-base) var(--ease-out),
+    opacity var(--dur-fast) ease;
+}
+
+.pill-rail[data-pill-ready="true"] .pill-indicator {
+  opacity: 1;
+}
+
+.pill-rail[data-pill-ready="true"] .pill.is-active,
+.pill-rail[data-pill-ready="true"] .pill[aria-current="true"] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--primary-foreground);
+}
+
+/* Keep pills cleanly above the sliding underlay */
+.pill-rail .pill {
+  position: relative;
+  z-index: 1;
+}
+
+/* 3. Copy button icon morph + vertical label roll (Copy button pattern) */
+.copy-morph {
+  --copy-done-ink: var(--success-ink);
+}
+
+.copy-morph-on-primary {
+  --copy-done-ink: currentColor;
+}
+
+.copy-icon-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.copy-icon-slot > svg {
+  position: absolute;
+  inset: 0;
+  width: 14px;
+  height: 14px;
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    opacity var(--dur-fast) ease;
+}
+
+.copy-icon-default {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.copy-icon-done {
+  opacity: 0;
+  transform: scale(0.55) rotate(-14deg);
+  color: var(--copy-done-ink);
+}
+
+.copy-morph[data-copied="true"] .copy-icon-default {
+  opacity: 0;
+  transform: scale(0.55) rotate(10deg);
+}
+
+.copy-morph[data-copied="true"] .copy-icon-done {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.copy-label-viewport {
+  position: relative;
+  display: inline-block;
+  height: 1.25em;
+  line-height: 1.25em;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.copy-label-track {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(0%);
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    color var(--dur-fast) ease;
+}
+
+.copy-label-item {
+  display: block;
+  height: 1.25em;
+  line-height: 1.25em;
+  white-space: nowrap;
+}
+
+.copy-label-done {
+  color: var(--copy-done-ink);
+}
+
+.copy-morph[data-copied="true"] .copy-label-track {
+  transform: translateY(-50%);
+}
+
+/* 4. Search keyboard shortcut chip flash (Command button pattern) */
+[data-search-kbd] {
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-press) ease,
+    color var(--dur-press) ease,
+    border-color var(--dur-press) ease;
+}
+
+[data-search-kbd][data-key-active="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+  transform: scale(0.88);
+}
+
+/* 5. Lightweight stat delta pulse (Odometer-lite pattern; sRGB mix avoids OKLCH hue-wheel drift) */
+@keyframes xy-delta-pulse {
+  0% {
+    background-color: color-mix(in srgb, var(--success) 14%, var(--card));
+    border-color: color-mix(in srgb, var(--success) 38%, var(--border));
+  }
+  100% {
+    background-color: var(--card);
+    border-color: var(--border);
+  }
+}
+
+.stat-card[data-pulsing="true"] {
+  animation: xy-delta-pulse var(--dur-pulse) var(--ease-out);
+}
+
+/* Strict reduced-motion guard: collapse durations via variables and unlayered rules
+ * (zero !important), while preserving stateful transforms (.pill-indicator & .copy-label-track). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-press: 0.01ms;
+    --dur-fast: 0.01ms;
+    --dur-base: 0.01ms;
+    --dur-pulse: 0.01ms;
+  }
+
+  .motion-press,
+  .pill-indicator,
+  .copy-icon-slot > svg,
+  .copy-label-track,
+  [data-search-kbd],
+  .toggle-dot {
+    transition-duration: 0.01ms;
+  }
+
+  .stat-card[data-pulsing="true"] {
+    animation-duration: 0.01ms;
+  }
+
+  .motion-press:active:not(:disabled),
+  [data-search-kbd][data-key-active="true"] {
+    transform: none;
+  }
+}

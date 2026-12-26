@@ -26,6 +26,10 @@ pnpm verify:local
 
 For UI changes, check the main task on both mobile and desktop. Use synthetic data in screenshots. For SaaS changes, follow the [Commerce guide](templates/saas-overlay/docs/xiaoyi-saas-guide.md). Keep upstream migrations and the A7s manifest intact. Use mock transactions only.
 
+## Official website
+
+The [official website](website/) is maintained in this repository. Run its commands from `website/` using its own lockfile. See [local checks](website/README.md#run-locally). Keep temporary generated sites outside the repository. CI builds and checks the website without deploying it.
+
 ## Before opening a pull request
 
 - Describe the problem, expected behavior, test commands and remaining gaps. Add a regression test for a bug fix.

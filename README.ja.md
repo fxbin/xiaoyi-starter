@@ -4,6 +4,8 @@
 
 XiaoYi Starter はオープンソースのサイト生成ツールです。1 つの JSON ファイルから、検索できるリンク集、Markdown の Wiki、ブラウザーツール、SaaS アプリを生成できます。各サイトは独自のソースコードと依存関係を持ちます。
 
+[公式サイト](https://xiaoyi-starter.vercel.app/ja/) · [公式サイトのソース](website/) · [ローカルで起動](website/README.md#run-locally)
+
 ## テンプレートを選ぶ
 
 | テンプレート | 用途 | 設定例 |

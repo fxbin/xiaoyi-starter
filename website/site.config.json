@@ -1,0 +1,220 @@
+{
+  "template": "lite",
+  "environment": "production",
+  "noindex": false,
+  "allowIndexingInProduction": true,
+  "brand": {
+    "name": "XiaoYi Starter",
+    "shortName": "XY",
+    "tagline": "One JSON file. Your own source code.",
+    "accentColor": "#ee552d",
+    "sameAs": [
+      "https://github.com/fxbin/xiaoyi-starter"
+    ]
+  },
+  "site": {
+    "url": "https://xiaoyi-starter.vercel.app",
+    "defaultLocale": "en",
+    "supportedLocales": [
+      "en",
+      "zh-CN",
+      "ja",
+      "ko",
+      "de",
+      "es",
+      "fr",
+      "pt-BR"
+    ]
+  },
+  "locales": {
+    "zh-CN": {
+      "brand": {
+        "tagline": "从 JSON 到独立源码。"
+      },
+      "seo": {
+        "titleTemplate": "%s | XiaoYi Starter",
+        "defaultDescription": "从目录站、Markdown 知识库、浏览器工具或 SaaS 应用开始。用一份 JSON 配置生成独立项目，源码由你掌握。"
+      },
+      "directory": {
+        "heroEyebrow": "开源建站工具",
+        "heroTitle": "一份配置，四种网站。",
+        "heroDescription": "从目录站、Markdown 知识库、浏览器工具或 SaaS 应用开始。用一份 JSON 配置生成独立项目，源码由你掌握。",
+        "searchPlaceholder": "搜索模板",
+        "sourceLabel": "查看配置",
+        "sampleNotice": "XiaoYi Starter v0.14.0"
+      },
+      "privacy": {
+        "summary": "搜索、收藏与最近访问记录保存在浏览器中。本站不使用账号、Cookie 或第三方统计。",
+        "analyticsNote": "演示输入不会发送到服务器。清除站点数据即可删除收藏和浏览记录。",
+        "dataStaysLocal": true
+      }
+    },
+    "ja": {
+      "brand": {
+        "tagline": "JSON から自分のサイトへ。"
+      },
+      "seo": {
+        "titleTemplate": "%s | XiaoYi Starter",
+        "defaultDescription": "リンク集、Markdown の Wiki、ブラウザーツール、SaaS アプリから選べます。1 つの JSON ファイルで独立したプロジェクトを生成できます。"
+      },
+      "directory": {
+        "heroEyebrow": "オープンソースのサイト生成ツール",
+        "heroTitle": "設定はひとつ。サイトは4種類。",
+        "heroDescription": "リンク集、Markdown の Wiki、ブラウザーツール、SaaS アプリから選べます。1 つの JSON ファイルで独立したプロジェクトを生成できます。",
+        "searchPlaceholder": "テンプレートを検索",
+        "sourceLabel": "設定を見る",
+        "sampleNotice": "XiaoYi Starter v0.14.0"
+      },
+      "privacy": {
+        "summary": "検索、保存、最近の閲覧履歴はブラウザー内に残ります。アカウント、Cookie、外部のアクセス解析は使用しません。",
+        "analyticsNote": "デモの入力はサーバーに送信されません。保存と履歴はサイトデータを消去すると削除できます。",
+        "dataStaysLocal": true
+      }
+    },
+    "ko": {
+      "brand": {
+        "tagline": "JSON 한 파일로 내 소스 코드를."
+      },
+      "seo": {
+        "titleTemplate": "%s | XiaoYi Starter",
+        "defaultDescription": "디렉터리, Markdown 위키, 브라우저 도구, SaaS 앱 중 하나를 선택하세요. JSON 파일 하나로 소스 코드가 포함된 독립 프로젝트를 만듭니다."
+      },
+      "privacy": {
+        "summary": "검색, 저장한 항목과 방문 기록은 이 브라우저에만 남습니다. 계정, 쿠키나 외부 통계를 사용하지 않습니다.",
+        "analyticsNote": "입력 내용은 전송하지 않습니다. 사이트 데이터를 지우면 저장 목록과 기록이 삭제됩니다.",
+        "dataStaysLocal": true
+      },
+      "directory": {
+        "heroTitle": "설정 하나. 네 가지 사이트.",
+        "heroEyebrow": "오픈소스 사이트 생성기",
+        "heroDescription": "디렉터리, Markdown 위키, 브라우저 도구, SaaS 앱 중 하나를 선택하세요. JSON 파일 하나로 소스 코드가 포함된 독립 프로젝트를 만듭니다.",
+        "searchPlaceholder": "템플릿 검색",
+        "sourceLabel": "설정 보기",
+        "sampleNotice": "XiaoYi Starter v0.14.0"
+      }
+    },
+    "de": {
+      "brand": {
+        "tagline": "Eine JSON-Datei. Ihr Quellcode."
+      },
+      "seo": {
+        "titleTemplate": "%s | XiaoYi Starter",
+        "defaultDescription": "Verzeichnis, Markdown-Wiki, Browsertool oder SaaS-App – erstellen Sie aus einer JSON-Datei ein eigenständiges Projekt mit eigenem Quellcode."
+      },
+      "privacy": {
+        "summary": "Suche, Lesezeichen und Verlauf bleiben im Browser. Wir nutzen keine Konten, Cookies oder externe Analysedienste.",
+        "analyticsNote": "Demoeingaben bleiben lokal. Löschen Sie die Websitedaten, um Lesezeichen und Verlauf zu entfernen.",
+        "dataStaysLocal": true
+      },
+      "directory": {
+        "heroTitle": "Eine Datei. Vier Website-Typen.",
+        "heroEyebrow": "Open-Source-Website-Generator",
+        "heroDescription": "Verzeichnis, Markdown-Wiki, Browsertool oder SaaS-App – erstellen Sie aus einer JSON-Datei ein eigenständiges Projekt mit eigenem Quellcode.",
+        "searchPlaceholder": "Vorlagen suchen",
+        "sourceLabel": "Konfiguration öffnen",
+        "sampleNotice": "XiaoYi Starter v0.14.0"
+      }
+    },
+    "es": {
+      "brand": {
+        "tagline": "Un JSON. Tu código fuente."
+      },
+      "seo": {
+        "titleTemplate": "%s | XiaoYi Starter",
+        "defaultDescription": "Crea un directorio, una wiki en Markdown, una herramienta web o una aplicación SaaS a partir de un JSON. El código fuente es tuyo."
+      },
+      "privacy": {
+        "summary": "Las búsquedas, los favoritos y el historial se quedan en el navegador. Sin cuentas, cookies ni analítica externa.",
+        "analyticsNote": "Los datos de la demo no se envían. Borra los datos del sitio para quitar favoritos e historial.",
+        "dataStaysLocal": true
+      },
+      "directory": {
+        "heroTitle": "Un archivo. Cuatro tipos de sitio.",
+        "heroEyebrow": "Generador web de código abierto",
+        "heroDescription": "Crea un directorio, una wiki en Markdown, una herramienta web o una aplicación SaaS a partir de un JSON. El código fuente es tuyo.",
+        "searchPlaceholder": "Buscar plantillas",
+        "sourceLabel": "Ver configuración",
+        "sampleNotice": "XiaoYi Starter v0.14.0"
+      }
+    },
+    "fr": {
+      "brand": {
+        "tagline": "Un fichier JSON. Votre code source."
+      },
+      "seo": {
+        "titleTemplate": "%s | XiaoYi Starter",
+        "defaultDescription": "Créez un répertoire, un wiki Markdown, un outil web ou une application SaaS à partir d’un fichier JSON. Gardez tout le code source."
+      },
+      "privacy": {
+        "summary": "Les recherches, les favoris et l’historique restent dans le navigateur. Aucun compte, cookie ou service d’analyse tiers.",
+        "analyticsNote": "Les saisies ne sont pas envoyées. Effacez les données du site pour supprimer les favoris et l’historique.",
+        "dataStaysLocal": true
+      },
+      "directory": {
+        "heroTitle": "Un fichier. Quatre types de sites.",
+        "heroEyebrow": "Générateur de sites open source",
+        "heroDescription": "Créez un répertoire, un wiki Markdown, un outil web ou une application SaaS à partir d’un fichier JSON. Gardez tout le code source.",
+        "searchPlaceholder": "Chercher un modèle",
+        "sourceLabel": "Voir la configuration",
+        "sampleNotice": "XiaoYi Starter v0.14.0"
+      }
+    },
+    "pt-BR": {
+      "brand": {
+        "tagline": "Um JSON. Seu código-fonte."
+      },
+      "seo": {
+        "titleTemplate": "%s | XiaoYi Starter",
+        "defaultDescription": "Crie um diretório, uma wiki em Markdown, uma ferramenta web ou um aplicativo SaaS a partir de um JSON. O código-fonte é seu."
+      },
+      "privacy": {
+        "summary": "Buscas, favoritos e histórico ficam no navegador. O site não usa contas, cookies nem análises de terceiros.",
+        "analyticsNote": "O conteúdo da demonstração não é enviado. Limpe os dados do site para remover favoritos e histórico.",
+        "dataStaysLocal": true
+      },
+      "directory": {
+        "heroTitle": "Um arquivo. Quatro tipos de site.",
+        "heroEyebrow": "Gerador de sites de código aberto",
+        "heroDescription": "Crie um diretório, uma wiki em Markdown, uma ferramenta web ou um aplicativo SaaS a partir de um JSON. O código-fonte é seu.",
+        "searchPlaceholder": "Buscar modelos",
+        "sourceLabel": "Ver configuração",
+        "sampleNotice": "XiaoYi Starter v0.14.0"
+      }
+    }
+  },
+  "theme": {
+    "direction": "gallery",
+    "preset": "vercel",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | XiaoYi Starter",
+    "defaultDescription": "Start with a directory, a Markdown wiki, a browser tool or a SaaS app. Generate a standalone project from one JSON file and keep the source code.",
+    "ogImage": "/og-card.png",
+    "twitterCard": "summary_large_image",
+    "aiCrawlers": "allow",
+    "indexNow": {
+      "enabled": true
+    }
+  },
+  "privacy": {
+    "summary": "Your searches, saved templates and recent visits stay in this browser. This site runs without accounts, cookies or third-party analytics.",
+    "dataStaysLocal": true,
+    "analyticsNote": "No demo inputs are sent to a server. Clear site data to remove saved and recent items."
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "directory": {
+    "heroEyebrow": "Open-source website generator",
+    "heroTitle": "One config. Four ways to build.",
+    "heroDescription": "Start with a directory, a Markdown wiki, a browser tool or a SaaS app. Generate a standalone project from one JSON file and keep the source code.",
+    "searchPlaceholder": "Search templates",
+    "sourceLabel": "View config",
+    "sampleNotice": "XiaoYi Starter v0.14.0"
+  }
+}

@@ -4,6 +4,8 @@
 
 XiaoYi Starter 是一款开源建站工具。用一份 JSON 配置就能生成可搜索的目录站、Markdown 知识库、浏览器工具或 SaaS 应用。每个新站都有独立的源码和依赖。
 
+[访问官网](https://xiaoyi-starter.vercel.app/zh-CN/) · [官网源码](website/) · [在本机运行官网](website/README.md#run-locally)
+
 ## 选一个起点
 
 | 模板 | 适用场景 | 示例配置 |

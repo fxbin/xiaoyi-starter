@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-live/
+.cloudflare/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+*.secrets.json
+.DS_Store
+docs/internal/
+.vercel/
+playwright-report/
+test-results/

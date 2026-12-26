@@ -27,6 +27,10 @@ All 10 Latin-subset WOFF2 binaries are redistributed verbatim under `templates/s
 
 Build-time static TTF subsets under `templates/shared/scripts/og-fonts/` (`Inter-Regular.ttf`, `Inter-Bold.ttf`, `IBM-Plex-Mono-Regular.ttf`) are derived from the OFL-1.1 Inter and IBM Plex Mono WOFF2 files above under their respective OFL-1.1 terms for offline PNG rasterization via `@resvg/resvg-js` and are excluded from client Vite bundles.
 
+## Official website
+
+The [website](website/) is a customized Lite site generated with XiaoYi Starter v0.14.0. The MIT notices above apply to its shared scripts and design catalog. Its [license](website/LICENSE) and [font licenses](website/src/assets/fonts/LICENSES/) accompany the source. The build-time TTF subsets in `website/scripts/og-fonts/` share the Inter and IBM Plex licenses listed above.
+
 ## Example media
 
 The example screenshots show local previews. The sample Wiki illustrations depict fictional settings. Replace sample identities, images and data before launch. Review the license of each asset you import. The generator does not grant rights to third-party content.

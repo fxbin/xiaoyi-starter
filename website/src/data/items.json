@@ -1,0 +1,344 @@
+{
+  "asOf": "2026-12-26",
+  "count": 6,
+  "isSampleDataset": false,
+  "originLabel": "Local JSON import (6 entries)",
+  "items": [
+    {
+      "id": "directory-website-template",
+      "slug": "directory-website-template",
+      "name": "directory",
+      "repository": "fxbin/xiaoyi-starter",
+      "path": "examples/directory.json",
+      "commit": "c0d7c8e7afbfbbdc09c6af411983f07f30690775",
+      "source": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/examples/directory.json",
+      "licenseSignal": "MIT",
+      "licenseSource": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/LICENSE",
+      "tested": false,
+      "ownerProject": false,
+      "category": "Lite",
+      "categorySlug": "lite",
+      "title": "Directory website template",
+      "summary": "Turn a JSON list into a searchable directory with filters and bookmarks.",
+      "check": "Filter by category, save a card and switch to Saved.",
+      "isSample": false,
+      "translations": {
+        "zh-CN": {
+          "title": "目录站模板",
+          "summary": "把一份 JSON 清单变成可搜索、可筛选、能收藏的资源目录。",
+          "check": "按类别筛选并收藏一项，再打开「收藏」查看结果。"
+        },
+        "ja": {
+          "title": "リンク集テンプレート",
+          "summary": "JSON の一覧から検索、絞り込み、保存ができるリンク集を生成します。",
+          "check": "カテゴリを絞り込み、カードを保存して「保存」を開きます。"
+        },
+        "ko": {
+          "title": "디렉터리 템플릿",
+          "summary": "JSON 목록에 검색, 필터, 북마크 기능을 추가합니다.",
+          "check": "카테고리별로 필터링하고 카드를 저장한 뒤 저장 목록을 열어 보세요."
+        },
+        "de": {
+          "title": "Vorlage für ein Verzeichnis",
+          "summary": "Aus einer JSON-Liste wird ein Verzeichnis mit Suche, Filtern und Lesezeichen.",
+          "check": "Nach Kategorie filtern, Karte merken und die Merkliste öffnen."
+        },
+        "es": {
+          "title": "Plantilla de directorio",
+          "summary": "Convierte una lista JSON en un directorio con búsqueda, filtros y favoritos.",
+          "check": "Filtra por categoría, guarda una ficha y abre los favoritos."
+        },
+        "fr": {
+          "title": "Modèle de répertoire",
+          "summary": "Transformez une liste JSON en répertoire avec recherche, filtres et favoris.",
+          "check": "Filtrez par catégorie, ajoutez une fiche aux favoris et consultez-les."
+        },
+        "pt-BR": {
+          "title": "Modelo de diretório",
+          "summary": "Transforme uma lista JSON em um diretório com busca, filtros e favoritos.",
+          "check": "Filtre por categoria, salve um cartão e abra os favoritos."
+        }
+      }
+    },
+    {
+      "id": "markdown-wiki",
+      "slug": "markdown-wiki",
+      "name": "wiki",
+      "repository": "fxbin/xiaoyi-starter",
+      "path": "examples/wiki.json",
+      "commit": "c0d7c8e7afbfbbdc09c6af411983f07f30690775",
+      "source": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/examples/wiki.json",
+      "licenseSignal": "MIT",
+      "licenseSource": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/LICENSE",
+      "tested": false,
+      "ownerProject": false,
+      "category": "Wiki",
+      "categorySlug": "wiki",
+      "title": "Markdown wiki",
+      "summary": "Publish linked notes with local search and automatic backlinks.",
+      "check": "Find a guide, follow a link and check the return path.",
+      "isSample": false,
+      "translations": {
+        "zh-CN": {
+          "title": "Markdown 知识库",
+          "summary": "把笔记编译成文档站，支持本地搜索和自动反向链接。",
+          "check": "打开一篇笔记，沿着引用阅读另一篇，再查看反向链接。"
+        },
+        "ja": {
+          "title": "Markdown の Wiki",
+          "summary": "ノートをローカル検索とバックリンクに対応した資料集に変換します。",
+          "check": "ノートのリンクをたどり、参照元から元のページに戻ります。"
+        },
+        "ko": {
+          "title": "Markdown 위키",
+          "summary": "노트에 로컬 검색과 자동 역링크를 추가합니다.",
+          "check": "문서 링크를 따라가서 원문으로 다시 돌아가세요."
+        },
+        "de": {
+          "title": "Markdown-Wiki",
+          "summary": "Notizen mit lokaler Suche und automatischen Rückverweisen veröffentlichen.",
+          "check": "Einem Link folgen und über den Rückverweis zurückkehren."
+        },
+        "es": {
+          "title": "Wiki en Markdown",
+          "summary": "Publica notas con búsqueda local y enlaces inversos automáticos.",
+          "check": "Sigue un enlace y vuelve desde la página de destino."
+        },
+        "fr": {
+          "title": "Wiki Markdown",
+          "summary": "Publiez vos notes avec recherche locale et liens entrants automatiques.",
+          "check": "Suivez un lien, puis revenez à la note d’origine."
+        },
+        "pt-BR": {
+          "title": "Wiki em Markdown",
+          "summary": "Publique notas com busca local e links de retorno automáticos.",
+          "check": "Siga um link e volte à nota original."
+        }
+      }
+    },
+    {
+      "id": "browser-tool",
+      "slug": "browser-tool",
+      "name": "tool-i18n",
+      "repository": "fxbin/xiaoyi-starter",
+      "path": "examples/tool-i18n.json",
+      "commit": "c0d7c8e7afbfbbdc09c6af411983f07f30690775",
+      "source": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/examples/tool-i18n.json",
+      "licenseSignal": "MIT",
+      "licenseSource": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/LICENSE",
+      "tested": false,
+      "ownerProject": false,
+      "category": "Tool",
+      "categorySlug": "tool",
+      "title": "Multilingual browser tool",
+      "summary": "Clean a list and export a text file without uploading the input.",
+      "check": "Paste a list with repeated lines and save the cleaned text.",
+      "isSample": false,
+      "translations": {
+        "zh-CN": {
+          "title": "多语言浏览器工具",
+          "summary": "去掉多余空格、空行和重复行，直接导出文本。输入留在本地。",
+          "check": "粘贴有重复行的名单，导出去重结果。"
+        },
+        "ja": {
+          "title": "多言語ブラウザーツール",
+          "summary": "リストから空行と重複を除き、そのままテキストを保存できます。",
+          "check": "重複を含むリストを貼り付け、結果を保存します。"
+        },
+        "ko": {
+          "title": "다국어 브라우저 도구",
+          "summary": "텍스트를 업로드하지 않고 공백, 빈 줄과 중복을 정리하세요.",
+          "check": "중복된 줄을 붙여넣고 결과를 저장해 보세요."
+        },
+        "de": {
+          "title": "Mehrsprachiges Browsertool",
+          "summary": "Leerzeichen, Leerzeilen und Duplikate lokal entfernen und das Ergebnis speichern.",
+          "check": "Liste mit Duplikaten einfügen und Ergebnis speichern."
+        },
+        "es": {
+          "title": "Herramienta web multilingüe",
+          "summary": "Elimina espacios, líneas vacías y duplicados sin subir el texto.",
+          "check": "Pega líneas repetidas y guarda el resultado."
+        },
+        "fr": {
+          "title": "Outil web multilingue",
+          "summary": "Retirez les espaces, lignes vides et doublons sans envoyer le texte.",
+          "check": "Collez des lignes en double et enregistrez le résultat."
+        },
+        "pt-BR": {
+          "title": "Ferramenta web multilíngue",
+          "summary": "Remova espaços, linhas vazias e duplicatas sem enviar o texto.",
+          "check": "Cole linhas repetidas e salve o resultado."
+        }
+      }
+    },
+    {
+      "id": "saas-starter-kit",
+      "slug": "saas-starter-kit",
+      "name": "saas-app",
+      "repository": "fxbin/xiaoyi-starter",
+      "path": "examples/saas-app.json",
+      "commit": "c0d7c8e7afbfbbdc09c6af411983f07f30690775",
+      "source": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/examples/saas-app.json",
+      "licenseSignal": "MIT",
+      "licenseSource": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/LICENSE",
+      "tested": false,
+      "ownerProject": false,
+      "category": "SaaS",
+      "categorySlug": "saas",
+      "title": "SaaS starter kit",
+      "summary": "Start with a quote calculator and add accounts and credits via A7s Commerce.",
+      "check": "Try a quote locally. Authentication and billing require a configured backend.",
+      "isSample": false,
+      "translations": {
+        "zh-CN": {
+          "title": "SaaS 启动模板",
+          "summary": "从报价计算器起步，通过 A7s Commerce 接入账号与积分。",
+          "check": "修改工时和单价。账号和支付需要单独配置后端。"
+        },
+        "ja": {
+          "title": "SaaS スターター",
+          "summary": "見積もり計算に A7s Commerce のアカウントとクレジット機能を組み合わせます。",
+          "check": "時間と単価を変更します。認証と決済には別途サーバー設定が必要です。"
+        },
+        "ko": {
+          "title": "SaaS 스타터 키트",
+          "summary": "견적 계산기로 시작해 A7s Commerce로 계정과 크레딧을 추가하세요.",
+          "check": "시간과 요금을 바꿔 보세요. 인증과 결제는 별도 서버 설정이 필요합니다."
+        },
+        "de": {
+          "title": "SaaS-Starterkit",
+          "summary": "Mit einem Angebotsrechner starten und über A7s Commerce Konten und Guthaben ergänzen.",
+          "check": "Stunden und Stundensatz ändern. Anmeldung und Abrechnung erfordern ein Backend."
+        },
+        "es": {
+          "title": "Kit de inicio SaaS",
+          "summary": "Empieza con un presupuesto y añade cuentas y créditos con A7s Commerce.",
+          "check": "Cambia horas y tarifa. Las cuentas y los pagos requieren un servidor configurado."
+        },
+        "fr": {
+          "title": "Kit de démarrage SaaS",
+          "summary": "Créez des devis et ajoutez comptes et crédits avec A7s Commerce.",
+          "check": "Modifiez les heures et le tarif. Les comptes et paiements nécessitent un serveur."
+        },
+        "pt-BR": {
+          "title": "Kit inicial para SaaS",
+          "summary": "Comece com um orçamento e adicione contas e créditos com A7s Commerce.",
+          "check": "Mude as horas e o valor. Contas e cobranças exigem backend configurado."
+        }
+      }
+    },
+    {
+      "id": "game-wiki",
+      "slug": "game-wiki",
+      "name": "wiki-game",
+      "repository": "fxbin/xiaoyi-starter",
+      "path": "examples/wiki-game.json",
+      "commit": "c0d7c8e7afbfbbdc09c6af411983f07f30690775",
+      "source": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/examples/wiki-game.json",
+      "licenseSignal": "MIT",
+      "licenseSource": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/LICENSE",
+      "tested": false,
+      "ownerProject": false,
+      "category": "Wiki",
+      "categorySlug": "wiki",
+      "title": "Crafting guide",
+      "summary": "Give players a searchable recipe book and a materials checklist.",
+      "check": "Change the quantity and tick off the ingredients you have.",
+      "isSample": false,
+      "translations": {
+        "zh-CN": {
+          "title": "合成配方图鉴",
+          "summary": "让玩家按物品查配方，计算材料数量并勾选已收集的物品。",
+          "check": "修改制作数量，逐项勾选备齐的材料。"
+        },
+        "ja": {
+          "title": "クラフトレシピ集",
+          "summary": "アイテムごとのレシピを検索し、必要な素材を確認できます。",
+          "check": "個数を変えて、用意した素材にチェックを入れます。"
+        },
+        "ko": {
+          "title": "제작 레시피",
+          "summary": "아이템별 제작법을 검색하고 재료 수량을 계산하세요.",
+          "check": "제작 수량을 변경하고 준비된 재료를 표시하세요."
+        },
+        "de": {
+          "title": "Herstellungsrezepte",
+          "summary": "Rezepte suchen, Materialbedarf berechnen und Zutaten abhaken.",
+          "check": "Stückzahl ändern und vorhandenes Material markieren."
+        },
+        "es": {
+          "title": "Guía de fabricación",
+          "summary": "Busca recetas, calcula los materiales y marca los que ya tienes.",
+          "check": "Ajusta la cantidad y marca los materiales listos."
+        },
+        "fr": {
+          "title": "Guide de fabrication",
+          "summary": "Cherchez des recettes, calculez les quantités et cochez les matériaux disponibles.",
+          "check": "Modifiez la quantité et cochez les matériaux réunis."
+        },
+        "pt-BR": {
+          "title": "Guia de fabricação",
+          "summary": "Busque receitas, calcule materiais e marque o que já tem.",
+          "check": "Ajuste a quantidade e marque os materiais disponíveis."
+        }
+      }
+    },
+    {
+      "id": "farm-wiki",
+      "slug": "farm-wiki",
+      "name": "wiki-farm",
+      "repository": "fxbin/xiaoyi-starter",
+      "path": "examples/wiki-farm.json",
+      "commit": "c0d7c8e7afbfbbdc09c6af411983f07f30690775",
+      "source": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/examples/wiki-farm.json",
+      "licenseSignal": "MIT",
+      "licenseSource": "https://github.com/fxbin/xiaoyi-starter/blob/v0.14.0/LICENSE",
+      "tested": false,
+      "ownerProject": false,
+      "category": "Wiki",
+      "categorySlug": "wiki",
+      "title": "Harvest calendar",
+      "summary": "Plan a planting schedule with repeat harvests and crop comparisons.",
+      "check": "Change the planting day to see the last viable harvest.",
+      "isSample": false,
+      "translations": {
+        "zh-CN": {
+          "title": "种植收获日历",
+          "summary": "为农场游戏制作种植指南，比较成熟时间和重复收获次数。",
+          "check": "修改播种日，观察本季还能收几次。"
+        },
+        "ja": {
+          "title": "収穫カレンダー",
+          "summary": "農場ゲームで育つ日数と繰り返し収穫できる回数を比較します。",
+          "check": "種まきの日付を変えて、今季の収穫回数を確認します。"
+        },
+        "ko": {
+          "title": "수확 달력",
+          "summary": "농장 게임에서 작물별 성장 기간과 수확 횟수를 비교하세요.",
+          "check": "파종일을 바꿔 이번 계절의 수확일을 확인하세요."
+        },
+        "de": {
+          "title": "Erntekalender",
+          "summary": "Wachstumsdauer und Ernten pro Saison in einem Farmspiel vergleichen.",
+          "check": "Pflanztag ändern und die verbleibenden Erntetage prüfen."
+        },
+        "es": {
+          "title": "Calendario de cosechas",
+          "summary": "Compara días de crecimiento y cosechas en un juego de granja.",
+          "check": "Cambia la fecha de siembra para ver los días de cosecha."
+        },
+        "fr": {
+          "title": "Calendrier des récoltes",
+          "summary": "Comparez le temps de croissance et les récoltes dans un jeu de ferme.",
+          "check": "Changez le jour de semis pour voir les récoltes restantes."
+        },
+        "pt-BR": {
+          "title": "Calendário de colheitas",
+          "summary": "Compare tempos de crescimento e colheitas em um jogo de fazenda.",
+          "check": "Mude o dia de plantio e confira os dias de colheita."
+        }
+      }
+    }
+  ]
+}

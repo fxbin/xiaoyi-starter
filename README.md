@@ -4,6 +4,8 @@
 
 XiaoYi Starter is an open-source website generator. Use one JSON file to build a searchable directory, a Markdown wiki, a browser tool or a SaaS app. Each project has its own source code and dependencies.
 
+[Live website](https://xiaoyi-starter.vercel.app/) · [Website source](website/) · [Run the site locally](website/README.md#run-locally)
+
 ## Choose a starting point
 
 | Template | Use it for | Example |

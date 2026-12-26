@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "patterns": [
+    {
+      "id": "farm-wiki",
+      "template": "wiki",
+      "requires": "farm",
+      "query": "模拟经营 农场 种植日历 种植 收获 作物 送礼 村民 farming farm planting calendar harvest gifts villagers",
+      "source": "src/render/profile.ts",
+      "selector": "#planting",
+      "direction": "editorial",
+      "use": "用 examples/wiki-farm.json 生成农场资料站。给定季节和日期，比较每格净额并反查礼物。",
+      "states": [
+        "季末当天成熟",
+        "来不及播种",
+        "重复补种",
+        "再生收获",
+        "冬季无作物",
+        "按礼物反查",
+        "刷新保留计划"
+      ],
+      "avoid": "不要把多收作物按每轮购种计费。不可将未实测的演示收益写入真实攻略。",
+      "example": "await page.locator('[data-day=\"24\"]').click()",
+      "verify": "第 24 天种四天成熟的作物可收获，第 25 天已晚。玉米能反查村民，详情链接回到对应季节。"
+    },
+    {
+      "id": "game-wiki",
+      "template": "wiki",
+      "requires": "game",
+      "query": "游戏 游戏攻略 图鉴 合成 材料 配方 攻略站 game wiki crafting recipe",
+      "source": "src/render/profile.ts",
+      "selector": "#craft",
+      "direction": "editorial",
+      "use": "查找物品、计算配方和回到来源地点。选择 examples/wiki-game.json。",
+      "states": [
+        "按分类筛选",
+        "修改份数",
+        "材料进度",
+        "版本变更",
+        "无存储降级",
+        "无脚本单份配方"
+      ],
+      "avoid": "不将演示数据作为真实攻略。不可用纯文字冒充可操作地图。",
+      "example": "await page.locator('[data-plan]:visible [data-step=\"1\"]').click()",
+      "verify": "份数翻倍后材料用量同步。修改目标清空勾选。材料可跳转并反查装备。"
+    },
+    {
+      "id":"directory", "template":"lite", "query":"目录 收藏 筛选 画廊 gallery library filter",
+      "source":"src/client/directory.ts", "selector":"[data-category-pill]", "direction":"gallery",
+      "use":"用户要对比候选。桌面用侧栏，窄屏用横向分类。保留直达链接和紧凑列表。",
+      "states":["全部与当前分类","已收藏","最近访问","无匹配可清空","存储不可用仍可浏览"],
+      "avoid":"不要让封面挡住收藏、来源或搜索。不要把未核实条目标成已验证。",
+      "example":"await page.locator('[data-category-pill]').nth(1).click()",
+      "verify":"选中分类的文字和背景可分辨。清空条件可恢复结果。返回后能找到最近条目。"
+    },
+    {
+      "id":"search", "template":"wiki", "query":"知识库 搜索 文档 阅读 documentation search article",
+      "source":"src/client/wiki-search.ts", "selector":"#wiki-search-input", "direction":"editorial",
+      "use":"用户已知道关键词。让标题完全匹配优先。保留章节导航供浏览。",
+      "states":["聚焦预载","搜索中","无匹配可清空","断网重试","过期响应丢弃","方向键选择","Esc 返回输入","Enter 阅读"],
+      "avoid":"加载失败时不可提示零结果。输入法组词时不拦截 Enter。",
+      "example":"await page.locator('#wiki-search-input').press('ArrowDown')",
+      "verify":"一次断网后重试，输入真实标题，按方向键选中结果。Esc 清空后再次搜索并回车打开文章。"
+    },
+    {
+      "id":"clean", "template":"tool", "query":"工具 去重 清洗 列表 导出 text cleaner export",
+      "source":"src/components/TextCleanerApp.tsx", "selector":"#list-input", "direction":"utility",
+      "use":"用户要获得可带走的结果。桌面双栏，手机切换输入和结果。",
+      "states":["空输入和示例","输入后预览","清空可撤销","复制失败可手选","万行分页","TXT 下载"],
+      "avoid":"输入不能上传、持久化或进入统计。不要将免费 TXT 变成付费入口。",
+      "example":"await page.locator('#list-input').fill('Ada\\nAda\\n李')",
+      "verify":"撤销后文本不变。下载只剩两行，顺序不变。输入万行后逐页看明细。"
+    },
+    {
+      "id":"restore", "template":"tool", "query":"一次性 支付 恢复 领取 退款 one time purchase restore",
+      "source":"scripts/tool-pass.js", "selector":"[data-pass]", "direction":"utility", "requires":"waffo",
+      "use":"仅一次性付费工具。用户要在另一浏览器恢复可打印清单。",
+      "states":["未购买","订单等待","已购无输入","可下载","恢复码无效","已退款"],
+      "avoid":"不可根据回跳地址解锁。不得把恢复码写入截图、埋点或日志。",
+      "example":"await page.locator('[data-pass] [data-safe] summary').click()",
+      "verify":"本机模拟购买，刷新并清空存储，恢复后按现有输入领取。退款后停止领取。"
+    },
+    {
+      "id":"quote", "template":"saas", "query":"报价 工时 计价 打印 estimate quote print",
+      "source":"src/ProductHome.tsx", "selector":"#estimate", "direction":"professional", "requires":"quote",
+      "use":"报价演示页。让用户从填写客户、服务、工时和单价直接走到预览与打印。",
+      "states":["示例金额","负数不可提交","可预览","返回保留字段","直接打印","预览后打印"],
+      "avoid":"表单只在本页。不要声称已保存到账户。禁止侵入上游身份和账单路由。",
+      "example":"await page.locator('#estimate input[type=number]').first().fill('3')",
+      "verify":"3 × 75 显示 225.00。打印含服务、收件人和总额，隐藏按钮和可编辑字段。"
+    },
+    {
+      "id":"account", "template":"saas", "query":"账户 入口 服务 工作区 dashboard profile account",
+      "source":"src/ProductHome.tsx", "selector":".xy-product header nav", "direction":"professional",
+      "use":"已有账户路由的产品首页。展示明确任务、费用和帮助入口。",
+      "states":["未登录入口","账户导航","定价和帮助","受保护页面由上游校验"],
+      "avoid":"不能把隐藏菜单当成权限校验。不得将演示数据标为真实订单。",
+      "example":"await page.locator('.xy-product header nav a[href=\"/account\"]').focus()",
+      "verify":"键盘可聚焦账户链接。授权数据与真实账单另行验收。"
+    }
+  ]
+}

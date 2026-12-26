@@ -1,0 +1,16 @@
+/**
+ * [INPUT]: 上游变量与本地排版。
+ * [OUTPUT]: 模板库和演示页面的样式入口。
+ * [POS]: 由 Vite 提取并计算预算。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+/* Lite Directory Template Styles (A7s Builder v1.8.0 6-layer token architecture + DesignBookmark gallery rhythm) */
+@import "./tokens.css";
+@import "./presets.css";
+@import "./fonts.css";
+@import "./design-tokens.css";
+@import "./globals.css";
+@import "./compat.css";
+@import "./motion.css";
+@import "./direction.css";
+@import "./collection.css";

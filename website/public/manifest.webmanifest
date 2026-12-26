@@ -1,0 +1,21 @@
+{
+  "name": "XiaoYi Starter",
+  "short_name": "XY",
+  "description": "Start with a directory, a Markdown wiki, a browser tool or a SaaS app. Generate a standalone project from one JSON file and keep the source code.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f8",
+  "theme_color": "#ee552d",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

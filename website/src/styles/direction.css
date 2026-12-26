@@ -1,0 +1,106 @@
+/**
+ * [INPUT]: 主题、品牌色和语言菜单。
+ * [OUTPUT]: 六种排版方向。语言菜单复用页面、操作和焦点色。
+ * [POS]: 保留各站设计预设，按任务改变层级和密度。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+
+:root[data-direction] :is(.page-title,.tool-title,.wiki-title) { text-wrap:balance;overflow-wrap:anywhere }
+:root[data-direction] :is(.card-summary,.wiki-lead,.tool-lead,.page-lead) {text-wrap:pretty}
+:root[data-direction] :focus-visible {outline:2px solid var(--foreground);outline-offset:3px}
+:root[data-direction] .brand-link {white-space:normal;overflow-wrap:anywhere}
+:root[data-direction] .brand-mark {flex-shrink:0}
+:root[data-direction] .header-right {min-width:0}
+:root[data-direction] .nav-link {min-height:44px}
+:root[data-direction] .header-nav {flex-wrap:wrap}
+:root[data-direction] .locale-switcher {flex-wrap:wrap}
+:root[data-direction] [hidden] {display:none}
+:root[data-direction] .eyebrow {letter-spacing:.1em}
+:root[data-direction] .eyebrow::before {content:"";display:inline-block;width:1.2em;height:3px;background:var(--brand-accent);vertical-align:middle;margin-inline-end:.5em}
+:root[data-direction] :is(.stat-value,.metric-pill,.pill-count) {font-variant-numeric:tabular-nums}
+@media(max-width:780px) {
+  :root[data-direction] .header-inner {gap:0 .25rem;flex-wrap:wrap;padding-block:.25rem}
+  :root[data-direction] .header-right {width:auto;gap:0}
+  :root[data-direction] .nav-link {padding-inline:.45rem}
+  :root[data-direction] .nav-link[aria-current=page] {display:none}
+  :root[data-direction] .shell {max-width:calc(100% - 1.6rem)}
+  :root[data-direction] input[type=search] {font-size:1rem}
+}
+@media(prefers-reduced-motion:reduce) {
+  :root[data-direction] *, :root[data-direction] *::before, :root[data-direction] *::after {transition-duration:0s;animation-duration:0s;scroll-behavior:auto}
+}
+
+/* ---- 色彩随明暗模式，密度独立于预设 ---- */
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=system]{color-scheme:light dark}
+:root[data-direction] {
+  --xy-ink:var(--foreground);--xy-dim:color-mix(in srgb,var(--foreground) 69%,var(--background));
+  --xy-rule:color-mix(in srgb,var(--foreground) 16%,var(--background));
+  --xy-wash:color-mix(in srgb,var(--foreground) 5%,var(--background));
+  --xy-action:var(--primary);--xy-on:var(--primary-foreground);
+  --xy-radius:var(--radius-card,12px);--xy-gap:1.3rem;
+  --xy-title:var(--font-display-stack,system-ui);
+}
+:root[data-direction=utility]{--xy-radius:16px;--xy-gap:1rem;--xy-action:light-dark(#384bca,#a6b4ff);--xy-on:light-dark(white,#131d48)}
+:root[data-direction=gallery]{--xy-radius:14px;--xy-gap:1.7rem;--xy-action:light-dark(#23409d,#d6fb72);--xy-on:light-dark(white,#152008)}
+:root[data-direction=editorial]{--xy-radius:3px;--xy-gap:1.65rem;--xy-title:var(--font-serif-stack);--xy-action:light-dark(#184e43,#9ee1c4);--xy-on:light-dark(white,#12362f)}
+:root[data-direction=premium]{--xy-title:var(--font-serif-stack);--xy-radius:6px;--xy-gap:2rem;--xy-action:light-dark(#663b2d,#ffd0a1);--xy-on:light-dark(white,#342318)}
+:root[data-direction=professional]{--xy-radius:5px;--xy-gap:.85rem;--xy-action:light-dark(#134d8b,#88b9ff);--xy-on:light-dark(white,#0c2641)}
+:root[data-direction=playful]{--xy-radius:24px;--xy-gap:1.7rem;--xy-action:light-dark(#68239e,#efaffe);--xy-on:light-dark(white,#36104b)}
+:root[data-direction] .brand-link {font-weight:720;letter-spacing:-.045em;font-size:1.16rem;gap:.65rem}
+:root[data-direction] .brand-mark {background:none;color:var(--xy-action);width:32px;height:32px}
+:root[data-direction] .brand-mark svg {width:100%;height:100%}
+:root[data-direction] .header-inner {min-height:70px}
+:root[data-direction] .nav-link {background:none;color:var(--xy-dim);font-weight:500}
+:root[data-direction] .nav-link:is(:hover,[aria-current=page]) {color:var(--foreground);text-decoration:underline;text-underline-offset:.5em}
+:root[data-direction] :is(button,summary):not(:disabled){cursor:pointer}
+:root[data-direction] :is(button,a,input,summary){touch-action:manipulation}
+:root[data-direction] :is(.tool-title,.wiki-title,.page-title){font-family:var(--xy-title);text-wrap:balance;letter-spacing:-.05em}
+:root[data-direction] [data-privacy-choices]{display:block;margin:1rem auto}
+:root[data-direction] :is(.search-field,.wiki-search-row){position:relative}
+:root[data-direction] :is(.search-field,.wiki-search-row)::before{content:'';width:20px;height:20px;position:absolute;left:17px;top:50%;transform:translateY(-50%);background:var(--xy-dim);pointer-events:none;mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15L21 21'/%3E%3C/svg%3E") center/contain no-repeat}
+:root[data-direction] :is(.search-input,.wiki-search-input){padding-inline-start:3rem;font-size:1rem}
+@media(max-width:780px){
+  :root[data-direction] .header-inner{min-height:56px}
+  :root[data-direction] .brand-link{font-size:1rem}
+  :root[data-direction] .brand-mark{width:27px;height:27px}
+  :root[data-direction] .nav-link{font-size:.82rem}
+}
+
+/* ---- 语言弹层。浏览器负责焦点、Escape 和外部点击。 ---- */
+:root .header-right .language-menu,:root .language-menu{padding:0;border:0;display:flex;align-items:center;gap:0;flex-wrap:wrap;background:transparent;min-width:0}
+:root .language-trigger{display:none;align-items:center;gap:7px;min-height:42px;font:550 .87rem var(--font-sans-stack);letter-spacing:0;padding:0 10px;border:1px solid var(--xy-rule);border-radius:10px;color:var(--foreground);background:var(--background);white-space:nowrap;anchor-name:--language-button}
+:root .language-trigger:is(:hover,:has(+ :popover-open)){border-color:var(--foreground)}
+:root #language-options {
+  margin:0;padding:6px;color:var(--foreground);background:var(--background);
+  border:1px solid var(--xy-rule);border-radius:calc(var(--xy-radius) + 3px);
+  box-shadow:0 12px 32px rgb(0 0 0 / .12),0 2px 6px rgb(0 0 0 / .04);
+  font:500 .93rem/1.45 var(--font-sans-stack)
+}
+:root #language-options .locale-pill{
+  min-height:44px;height:auto;width:100%;padding:9px 13px;display:flex;
+  justify-content:space-between;align-items:center;gap:20px;letter-spacing:normal;
+  color:inherit;font:inherit;background:transparent;border:0;
+  border-radius:clamp(3px,calc(var(--xy-radius) - 3px),10px);text-decoration:none
+}
+:root #language-options .locale-pill:is(:hover,:focus-visible){background:var(--xy-wash)}
+:root #language-options .locale-pill:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+:root #language-options .locale-pill[aria-current=page]{background:var(--xy-action);color:var(--xy-on);font-weight:650}
+:root #language-options .locale-pill[aria-current=page]::after{
+  content:"";width:7px;height:13px;border:solid var(--xy-menu-check,currentColor);
+  border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg);margin-inline-end:4px
+}
+@supports selector(:popover-open) {
+ :root .language-trigger{display:inline-flex}
+ :root #language-options{position:fixed;inset:72px 4vw auto auto;width:min(224px,92vw);max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain}
+ :root #language-options:not(:popover-open){display:none}
+ @supports (top:anchor(bottom)) {
+  :root #language-options {position-anchor:--language-button;inset:auto;top:calc(anchor(bottom) + 6px);right:clamp(8px,anchor(right),100vw - min(224px,92vw) - 8px);max-height:calc(100dvh - anchor(bottom) - 24px)}
+ }
+}
+@media(max-width:760px){
+ :root .language-trigger{font-size:.82rem;padding:0 7px;gap:5px}
+ :root .language-trigger svg{display:none}
+ :root .header-inner{flex-wrap:wrap}
+}

@@ -22,3 +22,15 @@ description = "IndexNow loopback test fixture"
 condition = "AND"
 paths = ['''^scripts/tests/live-scripts\.test\.mjs$''']
 regexes = ['''^0123456789abcdef0123456789abcdef$''']
+
+[[allowlists]]
+description = "Verified website baseline SHA-256 for src/styles/tokens.css"
+condition = "AND"
+paths = ['''^website/starter\.json$''']
+regexes = ['''^fdde0ce83d7b47136730de066dc7e2f01bf8564128134472d96863a9d88ad3e3$''']
+
+[[allowlists]]
+description = "Verified website baseline SHA-256 for src/styles/design-tokens.css"
+condition = "AND"
+paths = ['''^website/starter\.json$''']
+regexes = ['''^4c2bc4d719a6930e83017b7358f86fba0042abb0391d8c25d4c01a2965d8a0f1$''']
