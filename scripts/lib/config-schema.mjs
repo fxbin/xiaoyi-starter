@@ -1,3 +1,10 @@
+/**
+ * [INPUT]: 读取站点 JSON 和命令行覆盖项。
+ * [OUTPUT]: 产出已校验的模板、站点配置和数据位置。
+ * [POS]: 校验 Wiki 行业选项、设计方向、统计版本、一次性计费和内容广告，SaaS 保留 Commerce。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+import { normalizeAds } from '../../templates/ads/scripts/ads.mjs'
 import {
   A7S_ALLOWED_MODULES,
   SUPPORTED_ENVIRONMENTS,
@@ -115,7 +122,7 @@ function slugifyPackageName(raw) {
 }
 
 export function validateAndNormalizeConfig(rawConfig, templateOverride, options = {}) {
-  const { withPayments = null, localesOverride = null, a7sModulesOverride = null } = options
+  const { withAds = null, withPayments = null, localesOverride = null, a7sModulesOverride = null } = options
   const errors = []
   if (!isRecord(rawConfig)) {
     throw new Error('Config JSON must be an object.')
@@ -303,7 +310,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
         ? Boolean(rawFeatures.payments ?? true) || Boolean(requestedPaymentProvider)
         : Boolean(rawFeatures.payments ?? false) || Boolean(requestedPaymentProvider),
     ai: Boolean(rawFeatures.ai ?? false),
-    ads: Boolean(rawFeatures.ads ?? false),
+    ads: rawFeatures.ads === true || withAds !== null,
     thirdPartyAnalytics: Boolean(rawFeatures.thirdPartyAnalytics ?? false),
   }
   if (template === 'saas') {
@@ -314,6 +321,17 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     errors.push(
       'XiaoYi Starter Lite/Wiki/Tool templates do not install login or AI modules. Keep them false or use --template saas.',
     )
+  }
+
+  let ads
+  if (features.ads) {
+    const input = isRecord(rawConfig.ads) ? rawConfig.ads : {}
+    ads = normalizeAds({ ...input, provider: withAds ?? input.provider }, template)
+    const label = ads.provider === 'adsense' ? 'Google AdSense' : 'Adsterra'
+    if (features.payments) errors.push('Separate ad-supported content from payment pages.')
+    normalizedPrivacy.summary = 'Content pages may display ads from ' + label + ' after permission. Search runs locally.'
+    normalizedPrivacy.analyticsNote = 'The advertising provider may process cookies and device information after permission.'
+    normalizedPrivacy.dataStaysLocal = false
   }
 
   let paymentsConfig
@@ -372,6 +390,9 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
         if (!Number.isInteger(amountCents) || amountCents <= 0) {
           errors.push(`Payment plan "${id || '?'}" amountCents must be a positive integer.`)
         }
+        if (template !== 'saas' && billing === 'subscription') {
+          errors.push('Lightweight payments only support one_time. Use saas for subscriptions.')
+        }
         if (!billing) {
           errors.push(`Payment plan "${id || '?'}" billing must be "one_time" or "subscription".`)
         }
@@ -401,6 +422,12 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
         })
       }
     }
+    if (template === 'tool' && provider === 'waffo') {
+      if (plans.length !== 1 || currency !== 'USD' || !Number.isSafeInteger(plans[0]?.amountCents)) {
+        errors.push('Waffo tool checkout requires one fixed-price one_time USD product.')
+      }
+      normalizedPrivacy.summary = 'Text stays in your browser. Optional purchases use Waffo and an anonymous order record.'
+    }
     paymentsConfig = {
       provider: provider === 'dodo' ? 'dodo' : provider === 'stripe' ? 'stripe' : 'waffo',
       currency,
@@ -409,6 +436,9 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
   }
 
   let directory
+  if (rawConfig.wiki?.profile !== undefined && (template !== 'wiki' || !['game','farm'].includes(rawConfig.wiki.profile))) {
+    errors.push('wiki.profile must be game or farm and requires template wiki')
+  }
   let wiki
   let tool
   let saas
@@ -466,6 +496,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
   if (template === 'wiki') {
     const rawWiki = isRecord(rawConfig.wiki) ? rawConfig.wiki : {}
     wiki = {
+      ...(rawWiki.profile ? {profile:rawWiki.profile} : {}),
       heroEyebrow:
         typeof rawWiki.heroEyebrow === 'string' && rawWiki.heroEyebrow.trim()
           ? rawWiki.heroEyebrow.trim()
@@ -533,7 +564,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
         : Array.isArray(rawSaas.a7sModules) && rawSaas.a7sModules.length > 0
           ? rawSaas.a7sModules.map((m) => String(m).trim()).filter(Boolean)
           : ['commerce']
-    const uniqueModules = [...new Set(rawModules)]
+    const uniqueModules = [...new Set(['commerce', ...rawModules])]
     for (const mod of uniqueModules) {
       if (!A7S_ALLOWED_MODULES.has(mod)) {
         errors.push(
@@ -542,7 +573,8 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
       }
     }
     saas = {
-      a7sModules: uniqueModules.length > 0 ? uniqueModules : ['commerce'],
+      a7sModules: uniqueModules,
+      ...(rawSaas.demo === 'quote' ? { demo: 'quote' } : {}),
       ...(typeof rawSaas.audience === 'string' && rawSaas.audience.trim()
         ? { audience: rawSaas.audience.trim() }
         : {}),
@@ -555,6 +587,10 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     }
   }
 
+  const metrics = rawConfig.metrics?.enabled === true
+  if (metrics && (template === 'saas' || typeof rawConfig.metrics.revision !== 'string' || !/^[\w.-]{1,64}$/.test(rawConfig.metrics.revision ?? ''))) errors.push('Metrics require a static site and revision')
+  const direction = rawConfig.theme?.direction ?? ({ tool:'utility', lite:'gallery', wiki:'editorial', saas:'professional' })[template]
+  if (!['utility','gallery','editorial','professional','playful','premium'].includes(direction)) errors.push('Invalid theme.direction')
   if (errors.length > 0) {
     throw new Error(`Invalid site configuration:\n${errors.map((e) => `  - ${e}`).join('\n')}`)
   }
@@ -582,6 +618,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     },
     ...(localesOverrides ? { locales: localesOverrides } : {}),
     theme: {
+      direction,
       preset,
       ...(designSlug ? { designSlug } : {}),
       mode,
@@ -597,7 +634,9 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
       },
     },
     privacy: normalizedPrivacy,
+    ...(metrics ? { metrics: { enabled: true, revision: rawConfig.metrics.revision } } : {}),
     features,
+    ...(ads ? { ads } : {}),
     ...(paymentsConfig ? { payments: paymentsConfig } : {}),
     ...(directory ? { directory } : {}),
     ...(wiki ? { wiki } : {}),

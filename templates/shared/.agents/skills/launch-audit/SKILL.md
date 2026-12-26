@@ -8,6 +8,8 @@ description: Six-dimension pre-launch audit (responsive -> theme -> seo-geo -> p
 Run this 6-step audit before announcing or deploying a production release. Fix issues at each step before advancing.
 
 ## Step 1 — Responsive Layout & Interaction (`responsive`)
+
+Run `pnpm build && pnpm launch:check && pnpm ux:check`. Inspect docs/internal/ux and test the product-specific task in addition to the template fixtures. Check docs/experience.md for consent, commerce, and deployment evidence.
 - Verify desktop (`1440×900`) and mobile (`390×844`) viewports on primary routes (plus category/detail pages on Lite).
 - Confirm zero horizontal overflow (`document.documentElement.scrollWidth <= window.innerWidth`).
 - Confirm mobile tap targets `>= 44px`, readable focus rings (`:focus-visible`), and clean no-JS fallback content.

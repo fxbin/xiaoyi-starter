@@ -1,0 +1,29 @@
+# templates/shared/scripts/
+> L2 | Parent: ../AGENTS.md
+
+- asset-headers.ts asset-headers 配套资源
+- brand-assets.mjs brand-assets 配套资源
+- bundle-budget.mjs bundle-budget 配套资源
+- check-site.mjs check-site 配套资源
+- design-catalog.json design-catalog 配套资源
+- design-compiler.mjs design-compiler 配套资源
+- design-curated/ design-curated 模块
+- design.mjs design 配套资源
+- dev-ports.mjs dev-ports 配套资源
+- generate-brand-assets.mjs generate-brand-assets 配套资源
+- init-indexnow.mjs init-indexnow 配套资源
+- og-fonts/ og-fonts 模块
+- preview.mjs preview 配套资源
+- submit-indexnow-core.mjs submit-indexnow-core 配套资源
+- submit-indexnow.mjs submit-indexnow 配套资源
+- verify-live.mjs verify-live 配套资源
+
+- operations.mjs 按站生成许可入口并检查商业构建。
+- consent-bridge.js 将站主偏好映射到广告和统计。
+- outcomes.js 仅给许可后的生产流量发送事件名。
+- outcome-worker.mjs 按版本和日期汇总事件。
+- metrics.sql 初始化独立的统计库。
+- ui-audit.mjs 核验标题与主操作的对比度、变量和遮挡。
+- ux-check.mjs 执行隔离浏览器测试、游戏清单、季末收益、礼物反查、搜索遮挡、主题抽检和视觉基线比对。
+
+[PROTOCOL]: Update this header on change, then check AGENTS.md

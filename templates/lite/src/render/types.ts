@@ -1,8 +1,15 @@
 /**
+ * [INPUT]: 目录 JSON。
+ * [OUTPUT]: 资源与技能条目、分类汇总。
+ * [POS]: 供静态目录渲染器复用。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+/**
  * Shared types for the Lite directory dataset.
  */
 
 export interface DirectoryItem {
+  kind?: 'resource'
   id: string
   slug: string
   name: string

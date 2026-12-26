@@ -1,5 +1,11 @@
 #!/usr/bin/env node
 /**
+ * [INPUT]: 读取生成站配置、叠加清单与本机文件。
+ * [OUTPUT]: 报告首页占位、定价、收录策略、迁移文件、品牌资产和忽略规则的差异。
+ * [POS]: SaaS 本地预检，不请求生产服务。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+/**
  * Zero-network XiaoYi hygiene & GEO release checker for A7s Builder v1.8.0 Commerce sites.
  * Verifies:
  * - starter.json (generator === 'a7s-builder') and xiaoyi.overlay.json
@@ -166,7 +172,19 @@ if (!existsSync(gitignorePath)) {
 }
 
 // Production hygiene checks
-if (overlay.environment === 'production' && overlay.noindex !== true) {
+const publicSite = overlay.environment === 'production' && overlay.noindex === false && overlay.allowIndexingInProduction === true
+if (site.testProtection !== !publicSite) {
+  errors.push('site.config.json testProtection must match the overlay indexing policy.')
+}
+if (!publicSite && (site.seo?.siteUrl || overlay.indexNow?.enabled)) {
+  errors.push('Protected sites require an empty seo.siteUrl and IndexNow disabled.')
+}
+if (publicSite) {
+  const route = join(process.cwd(),'src/routes/index.tsx')
+  const copy = join(process.cwd(),'src/product-home.json')
+  if (!existsSync(route) || readFileSync(route,'utf8').includes('component: BuildingPlaceholder')) errors.push('Replace the placeholder homepage.')
+  if (existsSync(copy) && JSON.parse(readFileSync(copy)).pricing === 'See available plans in your account.' &&
+      !JSON.parse(readFileSync(copy)).demo) errors.push('Confirm product pricing in product-home.json before release.')
   if (isPlaceholderUrl(site.seo?.siteUrl)) {
     errors.push(
       `Production overlay requires a real https:// seo.siteUrl in site.config.json (got "${site.seo?.siteUrl ?? ''}").`,
@@ -202,5 +220,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[xiaoyi-geo-check] PASSED · A7s starter.json, 15 immutable commerce migrations, PNG brand assets, .gitignore & IndexNow policy verified.`,
+  `[xiaoyi-geo-check] PASSED · A7s starter.json, 15 commerce migration filenames, indexing policy, PNG brand assets, .gitignore & IndexNow policy verified.`,
 )

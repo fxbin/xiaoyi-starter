@@ -1,0 +1,46 @@
+{
+  "template": "wiki",
+  "slug": "cinder-vale-wiki",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "Cinder Vale Wiki",
+    "shortName": "CV",
+    "tagline": "An illustrated field guide for a fictional adventure. Demo content.",
+    "accentColor": "#efab53",
+    "contactEmail": "guide@cindervale.example"
+  },
+  "site": {
+    "url": "https://cindervale.example",
+    "defaultLocale": "en",
+    "supportedLocales": [
+      "en"
+    ]
+  },
+  "theme": {
+    "mode": "dark",
+    "direction": "editorial",
+    "preset": "vercel"
+  },
+  "seo": {
+    "titleTemplate": "%s | Cinder Vale Wiki",
+    "defaultDescription": "Explore a fictional RPG field guide with crafting recipes, material routes and encounter notes. Preview only.",
+    "ogImage": "/og-card.png",
+    "twitterCard": "summary_large_image"
+  },
+  "wiki": {
+    "profile": "game",
+    "heroTitle": "Cinder Vale",
+    "heroEyebrow": "ADVENTURER’S FIELD GUIDE",
+    "heroDescription": "Find rare materials, forge your gear and chart a path to the Citadel.",
+    "searchPlaceholder": "Search items, places and guides…"
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  }
+}

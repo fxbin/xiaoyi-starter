@@ -1,6 +1,13 @@
-import { createHash, randomBytes } from 'node:crypto'
+/**
+ * [INPUT]: 读取站点配置、模板文件与依赖锁。
+ * [OUTPUT]: 写入三个助手的设计导航。提供 planOrCreateSite，生成独立站点或预演清单。
+ * [POS]: 按站注入游戏图鉴、农场日历、内容广告、一次性工具交付或 SaaS 编排。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+import { commercialFiles, isInsideDir, listTemplateFiles, sha256Hex, UNMANAGED_SHARED_FILES } from './template-files.mjs'
+import { randomBytes } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, join, posix, relative, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { planOrCreateA7sSaasSite } from './a7s-saas.mjs'
 import {
@@ -31,50 +38,20 @@ async function statIfExists(path) {
   }
 }
 
-function isInsideDir(candidate, parent) {
-  const rel = relative(parent, candidate)
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
-}
-
-const ALLOWED_DOT_DIRS = new Set(['.agents', '.github'])
-const UNMANAGED_SHARED_FILES = new Set(['src/styles/design-tokens.css'])
-
-function sha256Hex(buffer) {
-  return createHash('sha256').update(buffer).digest('hex')
-}
-
-async function listTemplateFiles(dir, prefix = '') {
-  const entries = await readdir(dir, { withFileTypes: true })
-  const results = []
-  for (const entry of entries) {
-    if (
-      entry.name === 'node_modules' ||
-      entry.name === 'dist' ||
-      entry.name === 'dist-live' ||
-      entry.name === '.DS_Store' ||
-      entry.name === '.git' ||
-      (entry.isDirectory() && entry.name.startsWith('.') && !ALLOWED_DOT_DIRS.has(entry.name)) ||
-      entry.name.startsWith('.env') ||
-      entry.name.startsWith('.dev.vars') ||
-      entry.name.endsWith('.secrets.json')
-    ) {
-      continue
-    }
-    const rel = prefix ? posix.join(prefix, entry.name) : entry.name
-    const full = join(dir, entry.name)
-    if (entry.isDirectory()) {
-      results.push(...(await listTemplateFiles(full, rel)))
-    } else if (entry.isFile()) {
-      results.push({ rel, full })
-    }
+// 在创建目录前解析已有祖先，避免经父目录别名写回母工程。
+async function physicalDestination(target) {
+  let parent = target
+  const missing = []
+  while (!(await statIfExists(parent))) {
+    missing.unshift(basename(parent))
+    parent = dirname(parent)
   }
-  return results.sort((a, b) => a.rel.localeCompare(b.rel))
+  return join(await realpath(parent), ...missing)
 }
 
 function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
   const isLite = siteConfig.template === 'lite'
   const isWiki = siteConfig.template === 'wiki'
-  const isSaas = siteConfig.template === 'saas'
   const lines = [
     `# ${siteConfig.brand.name}`,
     '',
@@ -85,17 +62,21 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
     '## 快速运行',
     '',
     '```sh',
-    'pnpm install',
-    ...(isSaas
-      ? ['pnpm build            # 预览构建（dist/，默认 noindex）', 'pnpm dev:server       # 本地全栈服务（静态站 + /api/* + 非生产模拟支付回调）']
-      : ['pnpm dev              # 本地开发预览', 'pnpm build            # 预览构建（dist/，默认 noindex）']),
+    'pnpm install --frozen-lockfile',
+    'pnpm dev              # 本地开发预览',
+    'pnpm build            # 预览构建（dist/，默认 noindex）',
     'pnpm lint             # Biome 静态检查',
     'pnpm typecheck        # TypeScript 类型检查',
     'pnpm test             # 自动化测试',
     'pnpm security:scan    # A7s 确定性安全与密钥扫描',
     'pnpm budget:check     # 客户端首页闭包 gzip 预算校验',
-    'pnpm deploy:check     # 发布前检查（preview 模式）',
+    'pnpm launch:check     # 本机构建、付款交付、广告位置与统计检查',
+    'pnpm ux:check         # Chrome 六档视口和示例任务，改业务后同步更新脚本',
+    '# 设计方向和上线边界见 docs/experience.md',
     'pnpm preview          # 本地静态预览（端口占用自动顺延）',
+    ...(siteConfig.template === 'tool' && siteConfig.payments?.provider === 'waffo'
+      ? ['pnpm payment:preview  # 构建后本机模拟一次性购买，见 docs/one-time.md'] : []),
+    ...(siteConfig.ads ? ['# 广告接入和同意信号见 docs/ads.md'] : []),
     'pnpm brand:assets     # 离线重生成 favicon / 1200×630 PNG OG / Apple 图标 / manifest',
     'pnpm verify:live -- --dry-run  # 生产健康与 IndexNow 校验清单预演',
     'pnpm design:use -- --list --curated  # 查看 11 套离线纯 MIT 设计预设',
@@ -117,17 +98,11 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
       `- 当前数据来源：${datasetMeta.originLabel}`,
     )
   } else if (isWiki) {
+    if(siteConfig.wiki?.profile) lines.push(`- 行业样稿和数据校验见 [维护指南](docs/${siteConfig.wiki.profile}-wiki.md)。`)
     lines.push(
       '- Markdown 知识库文章：`content/articles/*.md`（写作规范见 `docs/content-guide.md`）',
       '- Markdown 编译与双向链接：`src/lib/markdown.ts`、`src/lib/wiki-loader.ts`',
       '- 三栏页面渲染与离线搜索：`src/render/pages.ts`、`src/client/wiki-search.ts`',
-    )
-  } else if (isSaas) {
-    lines.push(
-      '- 公开静态页（0 JS）：`src/render/static-pages.ts`（`/`、`/pricing/`、`/privacy/`、`/terms/`）',
-      '- 私有工作台与认证界面：`src/components/SaasWorkspaceApp.tsx`（`/login/`、`/app/`，始终 `noindex`）',
-      '- API 路由、认证与账本：`src/server/saas-router.ts`、`src/lib/saas/auth.ts`、`src/lib/saas/store.ts`',
-      '- 数据库迁移：`migrations/0001_payments.sql`、`migrations/0002_saas_core.sql`（详见 `docs/saas-architecture.md`）',
     )
   } else {
     lines.push(
@@ -160,16 +135,16 @@ function renderSiteAgentsMd({ siteConfig }) {
     lite: 'Lite 内容/目录站',
     wiki: 'Wiki Markdown 知识库站',
     tool: 'Tool 纯浏览器工具站',
-    saas: 'SaaS 全栈工作台站',
   }
-  const privacyLine =
-    siteConfig.template === 'saas'
-      ? '- 隐私与计费底线：广告与第三方统计默认关闭；`/login/`、`/app/`、`/api/` 始终禁止收录；四态支付渠道严格隔离，只有 `live_customer` 计入客户收入；密钥仅放 `.dev.vars` 或平台 Secrets。'
-      : '- 隐私底线：登录、支付、AI、广告、第三方统计默认关闭；用户文本不上传、不写日志、不进统计事件。'
+  const privacyLine = siteConfig.features.payments || siteConfig.features.ads
+    ? '- 仅开启本站配置的变现能力。广告须取得许可，支付密钥只放受限配置。'
+    : '- 登录、支付、AI、广告和第三方统计默认关闭。用户文本不上传、不写日志、不进统计事件。'
   return `# AGENTS.md — ${siteConfig.brand.name}
 
 本项目是独立的 **${labelMap[siteConfig.template] ?? siteConfig.template}**，由 \`xiaoyi-starter\` 基于 A7s Builder v1.8.0（\`${UPSTREAM_A7S.commit}\`）深度裁剪生成。
 
+- 界面改动先读 [设计规范](docs/ui-system.md)，按站型查 [任务示例](docs/ui-patterns.json)。
+${siteConfig.wiki?.profile ? `- 游戏资料按 docs/${siteConfig.wiki.profile}-wiki.md 更换样稿，核对版本、来源和计算规则。` : ''}
 - 集中配置：\`site.config.json\`（修改品牌、域名、主题、SEO、开关优先改这里）。
 - 预览与生产隔离：\`pnpm build\` 输出 \`dist/\`（强制 \`noindex\`）；\`pnpm build:live\` 输出 \`dist-live/\` 并拒绝占位域名。
 ${privacyLine}
@@ -179,7 +154,7 @@ ${privacyLine}
 `
 }
 
-function renderSitePackageJson({ packageSlug, template, templatePkg, payments }) {
+function renderSitePackageJson({ packageSlug, template, templatePkg, payments, ads }) {
   const dependencies = {
     ...(templatePkg.dependencies ?? {}),
     ...(payments?.provider === 'waffo' ? { '@waffo/pancake-ts': WAFFO_SDK_VERSION } : {}),
@@ -190,6 +165,17 @@ function renderSitePackageJson({ packageSlug, template, templatePkg, payments })
         ...(payments.provider === 'waffo' ? { 'waffo:setup': 'node scripts/setup-waffo.mjs' } : {}),
       }
     : {}
+  const oneTime = template === 'tool' && payments?.provider === 'waffo'
+  const scripts = { ...templatePkg.scripts, ...REQUIRED_SITE_SCRIPTS, ...paymentScripts }
+  if (oneTime || ads) {
+    const hook = oneTime ? 'one-time' : 'ads'
+    scripts.build += ' && node scripts/' + hook + '.mjs'
+    scripts['build:live'] += ' && node scripts/' + hook + '.mjs --live'
+    if (oneTime) scripts['payment:preview'] = 'node scripts/preview.mjs --dir dist --local-payments'
+  }
+  scripts.build += ' && node scripts/operations.mjs build'
+  scripts['build:live'] += ' && node scripts/operations.mjs build --live'
+  scripts['deploy:check:live'] += ' && node scripts/operations.mjs launch --live'
   return JSON.stringify(
     {
       name: packageSlug,
@@ -200,13 +186,9 @@ function renderSitePackageJson({ packageSlug, template, templatePkg, payments })
       engines: {
         node: '>=24.0.0',
       },
-      scripts: {
-        ...templatePkg.scripts,
-        ...REQUIRED_SITE_SCRIPTS,
-        ...paymentScripts,
-      },
+      scripts,
       ...(Object.keys(dependencies).length > 0 ? { dependencies } : {}),
-      devDependencies: templatePkg.devDependencies,
+      devDependencies: { ...templatePkg.devDependencies, playwright: '1.62.0' },
       metadata: {
         template,
         generatedBy: `${STARTER_NAME}@${STARTER_VERSION}`,
@@ -228,6 +210,7 @@ export async function planOrCreateSite({
   designSlug = null,
   localesOverride = null,
   withPayments = null,
+  withAds = null,
   a7sSource = null,
   a7sModules = null,
 }) {
@@ -238,7 +221,7 @@ export async function planOrCreateSite({
   const resolvedTarget = resolve(targetPath)
   const realRoot = await realpath(ROOT_DIR)
 
-  if (isInsideDir(resolvedTarget, realRoot)) {
+  if (isInsideDir(resolvedTarget, realRoot) || isInsideDir(await physicalDestination(resolvedTarget), realRoot)) {
     throw new Error(
       `Refusing to generate a site inside the starter repository (${resolvedTarget}). Choose an external directory such as ../xiaoyi-starter-verify/my-site.`,
     )
@@ -264,6 +247,7 @@ export async function planOrCreateSite({
   const { template: resolvedTemplate, packageSlug, siteConfig, localDataPath } =
     validateAndNormalizeConfig(rawConfig, template, {
       withPayments,
+      withAds,
       localesOverride,
       a7sModulesOverride: a7sModules,
     })
@@ -297,27 +281,41 @@ export async function planOrCreateSite({
     }
   }
 
+  const wikiProfile = siteConfig.template === 'wiki' && siteConfig.wiki?.profile
   // 2. Overlay template-specific files (skip template.package.json; map template.biome.json -> biome.json)
   for (const file of await listTemplateFiles(templateDir)) {
     if (file.rel === 'template.package.json') continue
+    if (wikiProfile && file.rel.startsWith('content/articles/')) continue
     const targetRel = file.rel === 'template.biome.json' ? 'biome.json' : file.rel
     outputs.set(targetRel, await readFile(file.full))
   }
 
-  // 2b. Optional opt-in payment kit (Waffo Pancake default, Dodo Payments alternative)
-  if (siteConfig.features.payments && siteConfig.payments) {
-    for (const file of await listTemplateFiles(PAYMENTS_DIR)) {
-      if (
-        siteConfig.payments.provider !== 'waffo' &&
-        (file.rel === 'scripts/setup-waffo.mjs' || file.rel === 'src/lib/payments/waffo.ts')
-      ) {
-        continue
-      }
-      outputs.set(file.rel, await readFile(file.full))
+  // ---- 只有游戏站使用行业样稿与行业组件。内容归站主维护 ----
+  if (wikiProfile) {
+    for (const file of await listTemplateFiles(join(ROOT_DIR,'templates','wiki-'+wikiProfile))) {
+      outputs.set(file.rel,await readFile(file.full))
     }
-    // Always preserve .dev.vars.example even though .dev.vars* is skipped in normal template walks
-    const devVarsExample = join(PAYMENTS_DIR, '.dev.vars.example')
-    outputs.set('.dev.vars.example', await readFile(devVarsExample))
+  }
+
+  const { modules: extras, files } = await commercialFiles(ROOT_DIR, siteConfig)
+  for (const file of files) {
+    const content = await readFile(file.full)
+    outputs.set(file.rel, content)
+    if (!file.manual) managedFiles[file.rel] = sha256Hex(content)
+  }
+  if (extras.includes('payments')) {
+    outputs.set('.dev.vars.example', await readFile(join(PAYMENTS_DIR, '.dev.vars.example')))
+  }
+
+  if (extras.includes('one-time')) {
+    const worker = {
+      name: packageSlug, main: 'src/server/pass-worker.ts', compatibility_date: '2026-12-01',
+      compatibility_flags: ['nodejs_compat'], workers_dev: false,
+      assets: { directory: './dist', binding: 'ASSETS', run_worker_first: ['/api/*'] },
+      d1_databases: [{ binding: 'DB', database_name: packageSlug + '-test', database_id: 'REPLACE_WITH_TEST_DATABASE_ID', migrations_dir: 'migrations' }],
+      vars: { WAFFO_ENV: 'test', PAYMENT_CHANNEL: 'sandbox', PAYMENT_ORIGIN: '' },
+    }
+    outputs.set('wrangler.example.jsonc', Buffer.from(JSON.stringify(worker, null, 2) + '\n'))
   }
 
   // 3. Load dataset for Lite template
@@ -349,6 +347,7 @@ export async function planOrCreateSite({
       presetId: 'design-md',
     })
     siteConfig.theme = {
+      ...siteConfig.theme,
       preset: 'design-md',
       designSlug: requestedDesign,
       mode: siteConfig.theme.mode || compiledDesign.defaultMode,
@@ -373,6 +372,7 @@ export async function planOrCreateSite({
     name: packageSlug,
     upstream: UPSTREAM_A7S,
     createdFromConfigTemplate: resolvedTemplate,
+    moduleVersions: Object.fromEntries(extras.map(name => [name, STARTER_VERSION])),
     managedFiles: Object.fromEntries(
       Object.entries(managedFiles).sort(([a], [b]) => a.localeCompare(b)),
     ),
@@ -380,7 +380,11 @@ export async function planOrCreateSite({
 
   outputs.set('starter.json', Buffer.from(JSON.stringify(starterMeta, null, 2) + '\n', 'utf8'))
   outputs.set('site.config.json', Buffer.from(JSON.stringify(siteConfig, null, 2) + '\n', 'utf8'))
-  outputs.set('package.json', Buffer.from(renderSitePackageJson({ packageSlug, template: resolvedTemplate, templatePkg, payments: siteConfig.payments }), 'utf8'))
+  outputs.set('package.json', Buffer.from(renderSitePackageJson({ packageSlug, template: resolvedTemplate, templatePkg, payments: siteConfig.payments, ads: siteConfig.ads }), 'utf8'))
+  // Lite 与 Wiki 共享依赖。只有 Waffo 启用额外 SDK。
+  const family = resolvedTemplate === 'tool' ? 'tool' : 'lite'
+  const variant = siteConfig.payments?.provider === 'waffo' ? 'waffo' : 'plain'
+  outputs.set('pnpm-lock.yaml', await readFile(join(ROOT_DIR, 'scripts', 'locks', `${family}-${variant}.yaml`)))
   const brandAssets = generateBrandAssets(siteConfig)
   for (const [assetName, content] of Object.entries(brandAssets)) {
     outputs.set(`public/${assetName}`, content)
@@ -408,6 +412,9 @@ export async function planOrCreateSite({
   }
   outputs.set('README.md', Buffer.from(renderSiteReadme({ siteConfig, packageSlug, datasetMeta }), 'utf8'))
   outputs.set('AGENTS.md', Buffer.from(renderSiteAgentsMd({ siteConfig }), 'utf8'))
+  for (const name of ['CLAUDE.md','GEMINI.md']) {
+    outputs.set(name,Buffer.from('@AGENTS.md\n\n界面改动先读 [设计规范](docs/ui-system.md)。\n'))
+  }
   outputs.set(
     '.gitignore',
     Buffer.from(

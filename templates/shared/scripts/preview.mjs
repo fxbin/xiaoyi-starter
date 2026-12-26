@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency local static preview server aligned with Cloudflare Workers Static Assets.
- * - Uses A7s Builder v1.8.0 dev-ports.mjs (IPv4 + IPv6 dual-stack probe) to avoid port collisions
- * - Serves clean URLs (/path -> /path/index.html)
- * - Returns HTTP 404 + 404.html for missing paths
- * - Adds X-Robots-Tag: noindex, nofollow in preview mode
- * - Guards against path traversal
+ * [INPUT]: 静态构建目录和显式的本地付款预览开关。
+ * [OUTPUT]: 提供静态 HTTP 预览、404 和可选本地模拟接口。
+ * [POS]: 模拟接口仅绑定回环地址，默认不加载支付代码。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -103,7 +101,27 @@ async function start() {
     console.warn(`[preview] Port ${requestedPort} is busy; using free port ${port}.`)
   }
 
+  let handleApi = null
+  if (process.argv.includes('--local-payments')) {
+    if (hostArg !== '127.0.0.1' || mode !== 'preview' || dirArg !== 'dist') {
+      throw new Error('Local payments require a loopback preview.')
+    }
+    const local = await import('./local-pass.mjs')
+    handleApi = local.createLocalHandler(port)
+  }
   const server = createServer((req, res) => {
+    if (req.url === '/api/pass/health' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      res.end(JSON.stringify({ available: Boolean(handleApi), channel: handleApi ? 'simulation' : 'static' }))
+      return
+    }
+    if (handleApi && req.url?.startsWith('/api/')) {
+      handleApi(req, res).catch(() => {
+        res.writeHead(500)
+        res.end('Preview error')
+      })
+      return
+    }
     const method = req.method ?? 'GET'
     if (method !== 'GET' && method !== 'HEAD') {
       res.statusCode = 405

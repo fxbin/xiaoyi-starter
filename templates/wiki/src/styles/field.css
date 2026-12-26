@@ -1,0 +1,75 @@
+/**
+ * [INPUT]: 知识站目录、搜索与阅读偏好。
+ * [OUTPUT]: 扉页、章节和文章的排版。
+ * [POS]: 静态入口保留章节链接，客户端增强检索。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+:root[data-direction=editorial] {
+  --background:light-dark(#f9f7f0,#152620);--foreground:light-dark(#183b33,#f2f0df);
+  --card:light-dark(#fffef9,#1b3029);--border:light-dark(#d8d9cb,#3e5447);
+  --muted-foreground:light-dark(#4c625a,#b0c4b9);--surface-subtle:light-dark(#edeee4,#263d35);
+}
+body:has(.field-hub) .shell {width:min(1160px,91%)}
+:root .site-header {background:var(--background);backdrop-filter:none}
+.field-hub {padding-block:2rem 6rem}
+.field-hub .wiki-hero{position:relative;padding:2.2rem 0 3rem;isolation:isolate;border-bottom:1px solid var(--xy-rule)}
+.atlas-art {display:none}
+[data-direction=editorial] .atlas-art {display:block;position:absolute;right:-1%;bottom:0;width:54%;height:100%;background:url("./valley.svg") no-repeat bottom right;background-size:contain;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 25%)}
+.field-hub .eyebrow {color:var(--xy-action);font-weight:600;font-size:.8rem;letter-spacing:.13em;text-transform:uppercase}
+.field-hub .wiki-title {font-size:clamp(3.7rem,6.8vw,6.4rem);line-height:1.07;max-width:58%;margin-top:1rem}
+:root[data-direction=editorial] .wiki-title {font-weight:450;letter-spacing:-.055em}
+.field-hub .wiki-lead {font-size:1.1rem;line-height:1.55;max-width:min(42ch,48%);margin:.6rem 0 1.4rem}
+.field-hub .wiki-search {max-width:min(48%,500px)}
+.wiki-search-row {flex-wrap:nowrap;align-items:center}
+.wiki-search-input {min-width:0;min-height:56px;border:1px solid var(--xy-rule);background:var(--card);border-radius:10px;box-shadow:0 6px 15px #183b3309;padding-inline-end:5rem}
+.wiki-search-clear{position:absolute;right:.5rem;min-height:42px}
+.wiki-search-results {background:var(--card);border:1px solid var(--xy-rule);padding:.9rem;box-shadow:0 10px 30px #122a2110;max-height:50svh;overflow:auto}
+.search-result-item:focus-visible {outline-offset:-3px}
+.wiki-search-row:has([hidden])::after{content:"/";position:absolute;right:.8rem;border:1px solid var(--xy-rule);border-radius:6px;padding:.1rem .55rem;font:14px/1.65 monospace;pointer-events:none}
+.field-hub .wiki-block {margin-top:2.15rem}
+.field-hub .block-head {justify-content:start;margin-bottom:1.1rem;gap:.9rem}
+.field-hub .block-head h2,.wiki-card-title {font:540 1.9rem/1.15 var(--xy-title);letter-spacing:-.04em}
+.field-hub .section-grid {gap:1.25rem;counter-reset:chapter}
+.field-hub .section-card {display:block;padding:1.2rem 1.45rem;color:var(--foreground);background:var(--card);border:1px solid var(--xy-rule);border-radius:var(--xy-radius);box-shadow:none;transition:background .18s}
+.chapter-number {display:flex;justify-content:space-between;align-items:center;color:var(--xy-action);font:italic 1.7rem var(--font-serif-stack);margin-bottom:1.5rem}
+.chapter-number span {font:1.2rem system-ui}
+.section-card-head {flex-wrap:wrap;margin-bottom:.5rem}
+.section-card-head strong {font-size:1.09rem;letter-spacing:-.02em}
+.field-hub .section-card p {font-size:.89rem}
+.field-hub .section-card:hover {background:var(--surface-subtle)}
+.wiki-card-grid {gap:0 2rem}
+.field-hub .wiki-card {position:relative;background:none;border:0;border-top:1px solid var(--xy-rule);border-radius:0;padding:1.3rem 0;box-shadow:none}
+.field-hub .wiki-card-title {font-size:1.48rem}
+.field-hub .wiki-card-title a::after{content:"";position:absolute;inset:0}
+.field-hub .tag-row {display:none}
+.wiki-article .wiki-title {font-size:clamp(2.4rem,4vw,4rem);line-height:1.08}
+.wiki-article .wiki-prose {font-size:1.075rem;line-height:1.8}
+.wiki-article .wiki-prose h2 {font:540 1.9rem/1.2 var(--xy-title);letter-spacing:-.035em}
+.wiki-prose a{text-underline-offset:.22em}
+[data-reading] summary {min-height:44px;align-content:center;cursor:pointer;font-size:.9rem}
+[data-reading] button {margin:.1rem .35rem .1rem 0}
+:root .wiki-article [data-reading] {margin:.3rem 0 .75rem}
+@media(max-width:850px){
+ .field-hub {padding-top:.75rem}
+ .field-hub .wiki-hero{display:flex;flex-direction:column;padding:.6rem 0 0}
+ .field-hub .wiki-title {max-width:100%;font-size:clamp(2.6rem,11vw,4.6rem);margin-top:.4rem}
+ .field-hub .wiki-lead,.field-hub .wiki-search {max-width:100%;width:100%;margin:0}
+ .field-hub .wiki-lead {font-size:.99rem;margin:.25rem 0 .8rem}
+ [data-direction=editorial] .atlas-art {position:relative;right:0;order:5;width:100%;height:clamp(112px,35vw,205px);background-size:cover;background-position:center 55%;mask-image:linear-gradient(transparent,#000 18%)}
+ .field-hub .wiki-search-hint,.wiki-search-row:has([hidden])::after {display:none}
+ .field-hub .wiki-block {margin-top:1.4rem}
+ .field-hub .section-grid {gap:.6rem;grid-template-columns:100%}
+ .field-hub .section-card {position:relative;padding:1rem 1rem 1rem 3.5rem}
+ .chapter-number {position:absolute;top:1.08rem;left:.75rem;font-size:1.3rem}
+ .chapter-number span{display:none}
+ .field-hub .block-head h2{font-size:1.55rem}
+}
+
+/* ---- 无插画方向为搜索留出空间 ---- */
+:root:not([data-direction=editorial]) .field-hub .wiki-title{max-width:100%;font-size:clamp(2.6rem,6vw,5rem)}
+:root:not([data-direction=editorial]) .field-hub .wiki-search{max-width:min(100%,680px)}
+[data-direction=premium] .field-hub .wiki-hero {text-align:center}
+[data-direction=premium] .field-hub :is(.wiki-lead,.wiki-search){margin-inline:auto}
+[data-direction=playful] .field-hub .section-card {border:2px solid var(--foreground);box-shadow:4px 4px var(--foreground)}
+[data-direction=professional] .field-hub .wiki-hero {padding-block:1rem}
+[data-direction=gallery] .field-hub .section-card {border-top:5px solid var(--xy-action)}

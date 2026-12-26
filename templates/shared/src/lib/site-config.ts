@@ -1,5 +1,8 @@
 /**
- * Shared site configuration contract.
+ * [INPUT]: 读取规范化站点配置。
+ * [OUTPUT]: 提供静态站类型和 URL 判断。
+ * [POS]: 静态模板共用契约，声明 Wiki 行业选项、收款与内容广告。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  * Centralized brand, locale, domain, theme, SEO, privacy, and feature switches.
  */
 
@@ -64,6 +67,7 @@ export interface SiteConfig {
   }
   locales?: Record<string, LocalizedSiteOverrides>
   theme: {
+    direction?: string
     preset: ThemePreset
     designSlug?: string
     mode: ThemeMode
@@ -84,6 +88,9 @@ export interface SiteConfig {
     analyticsNote: string
   }
   features: SiteFeatures
+  metrics?: { enabled: boolean; revision: string }
+  ads?: { provider: 'adsense'; approved: boolean; client: string; slot: string }
+    | { provider: 'adsterra'; approved: boolean; scriptUrl: string; sellers: string[] }
   payments?: {
     provider: 'waffo' | 'dodo' | 'stripe'
     currency: string
@@ -111,6 +118,7 @@ export interface SiteConfig {
     reportIssueLabel?: string
   }
   wiki?: {
+    profile?: 'game' | 'farm'
     heroEyebrow: string
     heroTitle: string
     heroDescription: string

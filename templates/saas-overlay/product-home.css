@@ -1,0 +1,95 @@
+/**
+ * [INPUT]: 站点方向与报价状态。
+ * [OUTPUT]: 深色工作区、票据预览和只读打印。
+ * [POS]: 限定 ProductHome，保留账户页主题与路由。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+.xy-product {--ink:#112d25;--leaf:#d9f795;--fog:#cad9cc;--sheet:#fffdf3;--deep:#0d3028;min-height:100vh;background:var(--deep);color:var(--sheet);font:1rem/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+.xy-product[data-direction=playful]{--deep:#452583;--leaf:#ffd65e}
+.xy-product[data-direction=premium]{--deep:#341e22;--leaf:#f7ccac}
+.xy-product[data-direction=gallery]{--deep:#18191f;--leaf:#c5baff}
+.xy-product[data-direction=utility]{--deep:#172e61;--leaf:#bddbff}
+.xy-product[data-direction=editorial]{--deep:#1b403e;--leaf:#f7e6c2}
+.xy-product :is(header,main,footer){width:min(89%,1200px);margin:auto}
+.xy-product header,.xy-product nav,.xy-product footer,.xy-product strong,.quote-top,.quote-total,.quote-buttons{display:flex;align-items:center;gap:1.3rem;flex-wrap:wrap}
+.xy-product header{justify-content:space-between;border-bottom:1px solid #ffffff38;padding:1.1rem 0}
+.xy-product strong {font:660 1.45rem system-ui;letter-spacing:-.055em;gap:.6rem}
+.xy-product strong svg{width:34px;height:34px;color:var(--leaf)}
+.xy-product :is(a,summary,button){display:inline-flex;align-items:center;min-height:44px;text-underline-offset:5px;cursor:pointer;color:inherit;font-size:.96rem}
+.xy-product nav a:last-child {border-radius:99px;padding:0 1.1rem;border:1px solid #fff6}
+.xy-product :is(a,summary):hover {text-decoration:underline}
+.xy-product :is(a,input,button,summary):focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.xy-product .xy-cover {display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);align-items:center;gap:7%;padding:clamp(3rem,6.6vw,7rem) 0;position:relative}
+.xy-product h1 {font:normal clamp(3.6rem,6.9vw,6.8rem)/.99 Georgia,serif;letter-spacing:-.066em;text-wrap:balance;max-width:13ch;margin:1.6rem 0}
+.xy-product .xy-cover>div>small{color:var(--leaf);display:flex;align-items:center;gap:.75rem}
+.xy-product .xy-cover>div>small::before{content:"";width:1.1rem;height:1.1rem;background:repeating-conic-gradient(currentColor 0 10deg,transparent 10deg 20deg);border-radius:50%}
+.xy-product .xy-cover>div>a:not(.xy-action){color:var(--leaf);border-bottom:1px solid currentColor;font-size:1.1rem}
+.xy-product p {font-size:1.1rem;line-height:1.6;max-width:40ch;color:var(--fog);margin:1rem 0}
+.xy-product small {display:block;font:600 .78rem ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
+.xy-cover section {min-width:0;position:relative;padding:clamp(1.35rem,2.7vw,2.45rem);background:var(--sheet);display:grid;gap:1.4rem;box-shadow:0 26px 56px #04171445;color:var(--ink);border-radius:8px}
+.xy-cover section::before {content:"";pointer-events:none;position:absolute;inset:-8px 0 auto;height:13px;background:radial-gradient(circle at 8px 0,transparent 5px,var(--sheet) 5.5px) 0 0/16px 14px repeat-x}
+.xy-cover section::after{content:"";position:absolute;inset:auto 0 -8px;height:13px;background:radial-gradient(circle at 8px 12px,transparent 5px,var(--sheet) 5.5px) 0 0/16px 14px repeat-x}
+.quote-top {justify-content:space-between;border-bottom:1px solid #112d2530;padding-bottom:1rem}
+.quote-top span {font:600 .8rem monospace;background:#e7e9da;padding:.21rem .65rem;border-radius:4px}
+.xy-cover label {display:grid;gap:.35rem;font-size:.88rem;min-width:0;font-weight:540}
+.xy-cover input {width:100%;min-width:0;min-height:46px;color:var(--ink);background:#fffef9;font-size:1rem;padding:.6rem .8rem;border:1px solid #bcbfb1;border-radius:5px;color-scheme:light}
+.xy-cover input::placeholder {color:#5b6c65}
+.xy-values,.quote-fields {display:grid;gap:1rem}
+.xy-product .quote-fields[hidden],.xy-product .quote-readout[data-preview=false] {display:none}
+.xy-values {grid-template-columns:1fr 1fr}
+.quote-total{justify-content:space-between;border-top:1px dashed #809284;padding-top:1.2rem;gap:.5rem}
+.quote-total span {font-size:.9rem}
+.xy-cover output {font:500 clamp(2.1rem,3.4vw,3.4rem)/1.12 Georgia,serif;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.quote-total:has(+.quote-buttons button:disabled) output {font:500 1rem system-ui;letter-spacing:0;color:#982e20}
+.quote-buttons{gap:.75rem}
+.quote-buttons button {justify-content:center;min-height:48px;border-radius:8px;padding:.7rem 1.3rem;font-weight:580;border:1px solid #bcbfb1;flex:auto}
+.xy-product .xy-action {color:var(--ink);background:var(--leaf);justify-content:center;border-radius:8px;padding:.7rem 1.3rem;gap:1.3rem}
+.quote-buttons .xy-action{background:var(--ink);color:var(--sheet)}
+.quote-buttons button:hover {transform:translateY(-2px);box-shadow:0 4px 7px #112d251a}
+.xy-product button:disabled {opacity:.5;cursor:not-allowed}
+.xy-product main>section+section,.xy-product footer{border-top:1px solid #ffffff38;padding:2rem 0}
+.xy-product main>section+section {display:grid;grid-template-columns:1fr 1.5fr;gap:1rem}
+.xy-product main>section+section :not(h2){grid-column:2}
+.xy-product main>section+section p {margin:0;max-width:64ch}
+.xy-product h2 {font:normal 2.25rem/1.15 Georgia,serif;letter-spacing:-.045em}
+.xy-product .quote-readout p{color:var(--ink)}
+.xy-product [hidden]{display:none}
+.xy-product details[open] summary {display:block;color:var(--leaf)}
+.xy-product summary::after{content:"+";margin-left:1rem}
+.xy-product details[open] summary::after{content:"−"}
+@media(max-width:780px){
+ .xy-product :is(header,main,footer){width:90%}
+ .xy-product header {gap:0;padding:.65rem 0}
+ .xy-product strong {font-size:1.12rem;gap:.25rem}
+ .xy-product nav {gap:.7rem}
+ .xy-product nav a{font-size:.84rem}
+ .xy-product nav a:last-child{border:0;padding:0}
+ .xy-product .xy-cover {grid-template-columns:100%;gap:1.8rem;padding:2rem 0}
+ .xy-product h1 {font-size:clamp(2.65rem,10vw,4rem);margin:.75rem 0}
+ .xy-product p{font-size:.97rem;margin:.65rem 0}
+ .xy-product .xy-cover>div>a[href="#estimate"]{display:none}
+ .xy-cover section {gap:1rem}
+ .quote-buttons button {padding:.65rem .7rem;font-size:.85rem}
+ .xy-product main>section+section {display:block}
+ .xy-product main>section+section h2 {margin-bottom:.9rem}
+}
+@media print{
+ .xy-product {background:white;color:black;min-height:0}
+ .xy-product :is(header,footer,.quote-buttons,.quote-fields,#pricing,#faq,.xy-cover>div) {display:none}
+ .xy-product .xy-cover,.xy-product .quote-readout[data-preview=false] {display:block}
+ .xy-product .xy-cover {padding:0}
+ .xy-product .quote-top small {display:none}
+ .xy-product .xy-cover section {box-shadow:none;background:white}
+ .xy-cover section::before,.xy-cover section::after{display:none}
+}
+
+/* ---- 只调整产品展示，打印保留纸张结构 ---- */
+@media screen {
+ .xy-product:is([data-direction=utility],[data-direction=gallery],[data-direction=playful]) h1 {font-family:system-ui,sans-serif;font-weight:660;line-height:1.03}
+ .xy-product[data-direction=playful] .xy-cover section {border-radius:24px;box-shadow:6px 7px var(--leaf)}
+ .xy-product:is([data-direction=playful],[data-direction=utility],[data-direction=gallery]) .xy-cover section::before,
+ .xy-product:is([data-direction=playful],[data-direction=utility],[data-direction=gallery]) .xy-cover section::after {display:none}
+ .xy-product[data-direction=premium] .xy-cover section {border-radius:0;outline:1px solid var(--leaf);outline-offset:9px}
+ .xy-product[data-direction=utility] .xy-cover {gap:4%;padding-block:2.75rem}
+ .xy-product[data-direction=editorial] h1 {font-style:italic}
+}

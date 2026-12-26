@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 本地资源或技能数据。
+ * [OUTPUT]: 去除本机路径的目录数据。
+ * [POS]: 把通用链接和技能卡片统一成稳定条目。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -141,6 +147,12 @@ function validateCard(raw, index) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error(`Directory item at index ${index} must be an object.`)
   }
+  const generic = raw.kind === 'resource'
+  if (generic) {
+    const url = new URL(raw.url)
+    if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Resource requires a public HTTPS link')
+    raw = { ...raw, source:url.href, name:raw.title, repository:url.hostname, path:url.pathname, check:raw.note ?? raw.summary }
+  }
   const required = ['id', 'name', 'repository', 'path', 'category', 'title', 'summary', 'check']
   for (const field of required) {
     if (typeof raw[field] !== 'string' || !raw[field].trim()) {
@@ -155,6 +167,7 @@ function validateCard(raw, index) {
       : null
   return {
     id,
+    ...(generic ? { kind: 'resource' } : {}),
     slug: createItemSlug(id),
     name: raw.name.trim(),
     repository: raw.repository.trim(),

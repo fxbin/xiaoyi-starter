@@ -7,14 +7,16 @@
   "brand": {
     "name": "LedgerCraft",
     "shortName": "LC",
-    "tagline": "Full-stack SaaS workspace powered by A7s Builder v1.8.0 Commerce with XiaoYi GEO and IndexNow overlays.",
+    "tagline": "Turn hours into a project quote.",
     "accentColor": "#111827",
     "contactEmail": "hello@ledgercraft.example"
   },
   "site": {
     "url": "https://ledgercraft.example",
     "defaultLocale": "en",
-    "supportedLocales": ["en"]
+    "supportedLocales": [
+      "en"
+    ]
   },
   "theme": {
     "preset": "designbookmark",
@@ -22,17 +24,20 @@
   },
   "seo": {
     "titleTemplate": "%s | LedgerCraft",
-    "defaultDescription": "Production-grade SaaS starter built on A7s Builder v1.8.0 Commerce with Waffo Pancake, Dodo Payments, and Stripe support.",
+    "defaultDescription": "Enter your hours and rate. Get a clean, printable quote without a spreadsheet.",
     "ogImage": "/og-card.png",
     "twitterCard": "summary_large_image"
   },
   "a7s": {
-    "modules": ["commerce"]
+    "modules": [
+      "commerce"
+    ]
   },
   "saas": {
-    "audience": "Independent developers and overseas SaaS customers",
-    "primaryAction": "Get started",
-    "layout": "studio"
+    "audience": "Freelancers & small studios",
+    "primaryAction": "Print quote",
+    "layout": "studio",
+    "demo": "quote"
   },
   "features": {
     "login": true,

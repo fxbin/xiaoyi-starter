@@ -7,14 +7,16 @@
   "brand": {
     "name": "ListTidy",
     "shortName": "LT",
-    "tagline": "Trim spaces, drop blank lines, and deduplicate UTF-8 text lists locally in your browser without uploading a single byte.",
-    "accentColor": "#0f766e",
+    "tagline": "Clean text lists in your browser.",
+    "accentColor": "#3e55d9",
     "contactEmail": "hello@listtidy.example"
   },
   "site": {
     "url": "https://listtidy.example",
     "defaultLocale": "en",
-    "supportedLocales": ["en"]
+    "supportedLocales": [
+      "en"
+    ]
   },
   "theme": {
     "preset": "vercel",
@@ -41,10 +43,10 @@
     "thirdPartyAnalytics": false
   },
   "tool": {
-    "heroEyebrow": "Browser list cleaner",
-    "heroTitle": "Clean and deduplicate text lists",
-    "heroDescription": "Paste one item per line to trim spaces, drop blank rows, keep first occurrences, inspect every change, and export clean UTF-8 text.",
-    "privacyBadge": "Local only · Zero uploads or input logging",
+    "heroEyebrow": "List cleaner",
+    "heroTitle": "Clean up your list",
+    "heroDescription": "Paste one item per line. Get a tidy list without changing the order.",
+    "privacyBadge": "Only on this device",
     "downloadFilename": "listtidy-cleaned-list.txt"
   }
 }

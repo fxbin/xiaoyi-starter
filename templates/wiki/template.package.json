@@ -1,5 +1,6 @@
 {
   "scripts": {
+    "wiki:offline": "node scripts/export-offline.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build && node scripts/build-site.mjs",
     "build:live": "tsc --noEmit && vite build --mode live --outDir dist-live && node scripts/build-site.mjs --live",

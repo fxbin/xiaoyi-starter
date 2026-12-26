@@ -1,0 +1,79 @@
+/**
+ * [INPUT]: 主样式的语义变量。
+ * [OUTPUT]: 附属页面与页脚样式。
+ * [POS]: 由主样式引入。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding-block: 1.5rem 2.25rem;
+  font-size: 0.84rem;
+  color: var(--muted-foreground);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.footer-links a {
+  text-decoration: none;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.footer-links a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.visually-hidden-search-btn {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .search-kbd {
+    display: none;
+  }
+  .search-input {
+    padding-right: 0.9rem;
+  }
+  .card-meta-row {
+    flex-wrap: wrap;
+  }
+}
+
+[data-view-controls] {display:flex;flex-wrap:wrap;gap:.25rem}
+[data-view-controls] button, .favorite {cursor:pointer;min-height:44px;min-width:44px;color:var(--foreground);font:500 .86rem var(--font-sans-stack);padding:.4rem .6rem;border-radius:var(--radius-button)}
+[data-view-controls] button[aria-pressed=true] {background:var(--foreground);color:var(--background)}
+.card-footer .favorite {font-size:1.45rem;margin-left:auto}
+.card-footer .favorite[aria-pressed=true] {background:var(--surface-subtle)}
+:root .card-grid.compact-list {grid-template-columns:minmax(0,1fr);gap:.5rem}
+:root .compact-list .skill-card {padding:.7rem 1rem;gap:.2rem}
+.compact-list .card-meta {display:none}
+@media(min-width:900px) {
+  :root .compact-list .skill-card {display:grid;grid-template-columns:1fr minmax(20rem,auto);gap:.1rem 1rem}
+  .compact-list .card-footer {grid-column:2;grid-row:1/4;border:0;padding:0;gap:1rem}
+
+}
+@media(max-width:780px) {
+  :root .page-main {padding-top:1rem}
+  :root .directory-hero {margin-bottom:1rem}
+  :root .directory-hero .page-lead {font-size:.9rem;line-height:1.45;margin-top:.5rem}
+  :root .controls-panel {padding:0;background:transparent;border:0;box-shadow:none;gap:.6rem;margin-bottom:1rem}
+  :root .result-summary {gap:.35rem;flex-wrap:wrap}
+  :root .card-grid {grid-template-columns:minmax(0,1fr)}
+  .search-row {flex-wrap:wrap}
+  .search-field {min-width:0}
+  .card-footer {flex-wrap:wrap}
+}

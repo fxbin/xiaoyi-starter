@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /**
+ * [INPUT]: 发布域名及已启用的商业模块。
+ * [OUTPUT]: 检查首页、索引、收款健康、广告及汇总服务。
+ * [POS]: 发布后只读检查，预演模式不发请求。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  * Post-deploy production smoke & IndexNow verification helper.
  * Verifies /, /robots.txt, /sitemap.xml, and /<32-hex>.txt (when IndexNow is enabled).
  * Supports --dry-run (zero network requests) and --json.
@@ -79,6 +83,13 @@ const checks = [
   { id: 'robots', url: `${origin}/robots.txt`, expect: 'HTTP 200 and no site-wide Disallow: /' },
   { id: 'sitemap', url: `${origin}/sitemap.xml`, expect: 'HTTP 200 and valid <urlset>' },
 ]
+if (site.features?.payments && site.template === 'tool' && site.payments?.provider === 'waffo')
+  checks.push({id:'payment',url:origin+'/api/pass/health',expect:'Configured live_customer checkout and database'})
+if (site.features?.ads)
+  checks.push({id:'publisher',url:origin+'/publisher-ad.js',expect:'Ad consent loader'})
+if (site.metrics?.enabled) checks.push({id:'metrics',url:origin+'/api/outcomes/health',expect:'HTTP 204'})
+if (site.features?.ads || site.metrics?.enabled)
+  checks.push({id:'consent',url:origin+'/consent.js',expect:'Consent controls'})
 if (keyInfo) {
   checks.push({
     id: 'indexNowKey',
@@ -105,14 +116,21 @@ let cfDetected = false
 for (const check of checks) {
   try {
     const res = await fetch(check.url, {
-      redirect: 'follow',
+      redirect: 'error',
       signal: AbortSignal.timeout(15_000),
       headers: { 'user-agent': 'xiaoyi-starter-verify-live/0.5' },
     })
     if (res.headers.get('cf-ray')) cfDetected = true
     const text = await res.text()
     const issues = []
-    if (res.status !== 200) issues.push(`Expected HTTP 200, got ${res.status}`)
+    const expected = check.id === 'metrics' ? 204 : 200
+    if (res.status !== expected) issues.push('Expected HTTP ' + expected + ', got ' + res.status)
+    if (check.id === 'payment') {
+      const info = JSON.parse(text)
+      if (!info.available || info.channel !== 'live_customer') issues.push('Customer checkout is not ready')
+    }
+    if (check.id === 'publisher' && !text.includes('xiaoyiAdsConsent')) issues.push('Missing publisher loader')
+    if (check.id === 'consent' && !text.includes('xiaoyiConsent')) issues.push('Missing consent controls')
     if (check.id === 'home') {
       const xRobots = res.headers.get('x-robots-tag') ?? ''
       if (/noindex/i.test(xRobots)) issues.push(`Unexpected X-Robots-Tag: ${xRobots}`)

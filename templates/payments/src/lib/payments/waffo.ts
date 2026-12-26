@@ -1,7 +1,8 @@
 /**
- * Waffo Pancake integration (default payment provider for XiaoYi Starter).
- * Aligned with official AI integration docs: https://docs.waffo.ai/zh/integrate/ai-integration
- * Uses @waffo/pancake-ts (MIT, zero runtime deps, RSA-SHA256 signing & webhook verification).
+ * [INPUT]: Waffo SDK、服务端商户参数与订单号。
+ * [OUTPUT]: 提供一次性匿名收银台和原始通知验签。
+ * [POS]: 以本地订单号为幂等键，禁止客户端更改商品。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import {
   verifyWebhook,
@@ -72,9 +73,11 @@ export function resolveWaffoChannel(input: {
 }
 
 export function createWaffoClient(
-  creds: Pick<WaffoCredentials, 'merchantId' | 'privateKey'>,
+  creds: WaffoCredentials,
 ): WaffoPancake {
+  assertMerchantMatchesEnvironment(creds.merchantId, creds.environment)
   return new WaffoPancake({
+    environment: creds.environment,
     merchantId: creds.merchantId,
     privateKey: normalizePrivateKeyPem(creds.privateKey),
   })
@@ -95,11 +98,13 @@ export async function createWaffoCheckoutSession(params: {
     successUrl: params.successUrl,
     orderMerchantExternalId: params.orderId,
     metadata: {
+      ...params.metadata,
       orderId: params.orderId,
       planId: params.planId,
-      ...params.metadata,
     },
-  })
+    allowPromotionCodes: false,
+    expiresInSeconds: 1800,
+  }, { idempotencyKey: params.orderId })
   return {
     sessionId: session.sessionId,
     checkoutUrl: session.checkoutUrl,

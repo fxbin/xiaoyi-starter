@@ -1,7 +1,8 @@
 /**
- * Framework-agnostic Fetch / Cloudflare Workers payment route handlers.
- * Supports Waffo Pancake (default) and Dodo Payments (alternative).
- * Always reads raw webhook body BEFORE JSON parsing so cryptographic verification succeeds.
+ * [INPUT]: 支付通道、服务端环境与订单存储接口。
+ * [OUTPUT]: 提供可选支付套件的基础结账及回调示例。
+ * [POS]: 一次性工具由 pass-worker.ts 完成 D1 授权与退款。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { randomUUID } from 'node:crypto'
 import { resolveDodoChannel, verifyDodoStandardWebhook, type DodoEnvironment } from '../lib/payments/dodo.ts'
@@ -30,6 +31,7 @@ export interface CheckoutHandlerDeps {
   store: PaymentStore
   metadata?: Record<string, string>
   isSimulation?: boolean
+  isSelfTest?: boolean
   createSession: (params: {
     orderId: string
     plan: PaymentPlanConfig
@@ -86,7 +88,7 @@ export async function handleCheckoutRequest(
   const orderId = randomUUID()
   const currency = (plan.currency ?? deps.currency ?? 'USD').toUpperCase()
   const successUrl = `${origin}/?order=${encodeURIComponent(orderId)}`
-  const isSelfTest = Boolean(body.isSelfTest)
+  const isSelfTest = deps.isSelfTest === true
   const channel =
     deps.provider === 'waffo'
       ? resolveChannelForProvider({
@@ -207,16 +209,16 @@ export async function handleWaffoWebhookRequest(
     const order = orderId ? await deps.store.getOrderById(orderId) : null
     if (order && order.provider === 'waffo') {
       const eventCurrency = String(data?.currency ?? '').toUpperCase()
-      if (eventCurrency && order.currency.toUpperCase() !== eventCurrency) {
+      if (order.environment !== deps.environment || order.currency.toUpperCase() !== eventCurrency) {
         return Response.json({ error: 'Webhook currency mismatch' }, { status: 400 })
       }
       const paidCents = parseAmountToCents(data?.chargedAmount ?? data?.amount)
-      if (paidCents !== null && paidCents < order.amountCents) {
+      if (paidCents === null || paidCents < order.amountCents) {
         return Response.json({ error: 'Webhook amount mismatch' }, { status: 400 })
       }
       if (data?.subtotal !== undefined) {
         const subtotalCents = parseAmountToCents(data.subtotal)
-        if (subtotalCents !== null && subtotalCents < order.amountCents) {
+        if (subtotalCents !== order.amountCents) {
           return Response.json({ error: 'Webhook subtotal mismatch' }, { status: 400 })
         }
       }

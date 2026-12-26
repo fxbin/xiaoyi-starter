@@ -5,9 +5,13 @@
 - **上游仓库**：`https://github.com/A7s-AI/a7s-builder`
 - **此前基线**：`v1.4.1`（commit `ddb68a8481de28420d6924ce92cbcd31a6006758`）
 - **本次选定提交**：**`v1.8.0`（commit `88de6702858e4d7497622851ee4fbb059d715b75`，2026-12-24）**
-- **XiaoYi Starter 当前版本**：**`0.9.0`**（采纳**方案 A**：`lite` / `wiki` / `tool` 保留自研精简纯静态内核；`--template saas` 移除自研精简后端，改为通过 `scripts/lib/a7s-saas.mjs` 直接编排锁定版本的官方 **A7s Builder v1.8.0 `modules/commerce`**，仅施加无侵入 `templates/saas-overlay/` 叠加层，原字节保留 `starter.json` 与 `commerce/migrations/0001..0015`，100% 兼容上游 `scripts/upgrade.mjs` 升级流；内部调研与运营复盘文档保留在本机 `.gitignore` 的 `docs/internal/`，不提交进 Git）
+- **XiaoYi Starter 当前版本**：**`0.13.0`**（采纳**方案 A**：`lite` / `wiki` / `tool` 保留自研精简纯静态内核；`--template saas` 移除自研精简后端，改为通过 `scripts/lib/a7s-saas.mjs` 直接编排锁定版本的官方 **A7s Builder v1.8.0 `modules/commerce`**，仅施加`templates/saas-overlay/` 叠加层，原字节保留 `starter.json` 与 `commerce/migrations/0001..0015`，按上游 `scripts/upgrade.mjs --plan` 逐版核对；内部调研与运营复盘文档保留在本机 `.gitignore` 的 `docs/internal/`，不提交进 Git）
 
 > 本工程属于深度裁剪的派生结构（`mode: "trimmed-core"`），仅保留静态内容/目录站和纯浏览器工具站所需的最小底座。新生成的网站会**实体复制**所需的共享源码与字体文件，绝不依赖本机某份 `a7s-builder` 或 `xiaoyi-starter` 目录。
+
+### v1.8.0 测试适配点
+
+生成器仅在 tests/e2e-commerce/vite.e2e.config.ts 的模拟分支将 runWorkerFirst 设为 false，避免受保护预览的资源路由阻断 Vite。上游升级时复查测试配置。迁移、业务源码和浏览器断言保持原样。
 
 ## 2. 实际复用与改编的文件清单（v0.2.0）
 
@@ -45,10 +49,6 @@
 
 ## 4. 维护与升级方法
 
-由于大量上游样式、字体、设计引擎、UI 原语与扫描脚本已保持**逐字节原样复制**，升级时只需：
+按 [维护手册](docs/maintenance.md) 分别核对母工程、A7s 核心、XiaoYi 叠加层与独立站。每次以正式发布标签和完整提交为准，分支头只作参考。
 
-1. 查看上游差异：`https://github.com/A7s-AI/a7s-builder/compare/88de6702858e4d7497622851ee4fbb059d715b75...main`。
-2. 对原样复制的文件直接 diff 替换（`tokens.css`、`presets.css`、`design-compiler.mjs`、`asset-headers.ts`、`dev-ports.mjs`、`scan.mjs`、`components/ui/*`）。
-3. 注意保留 `design-catalog.json` 中我们追加的原创 `designbookmark` 条目，以及 `compat.css` 与 `submit-indexnow.mjs` 包装层。
-4. 更新 `scripts/lib/constants.mjs` 中的 `UPSTREAM_A7S` 与本文件，递增 `STARTER_VERSION`，运行母工程测试并在外部临时目录重建 Lite 与 Tool 站验证全套门禁。
-5. 当某个具体项目需要登录、订阅、积分账本、D1/R2 或异步任务时，阅读 [docs/saas-expansion.md](docs/saas-expansion.md) 改用标准 A7s Builder 新建独立仓库迁移业务。
+静态站要按来源清单比较样式、字体、组件和脚本。保留自有 designbookmark 条目、compat.css 与 IndexNow 包装。SaaS 只把可快进的自有脚本、动效和指南放入 managedFiles。A7s 核心与测试适配单独核对。

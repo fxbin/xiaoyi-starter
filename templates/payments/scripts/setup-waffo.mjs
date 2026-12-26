@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Config-driven Waffo Pancake store, product & webhook provisioning script.
- * Reads site.config.json payments.plans. Use --dry-run for zero-network plan output.
- * Aligned with https://docs.waffo.ai/zh/integrate/ai-integration
+ * [INPUT]: 站点商品配置和受限环境变量。
+ * [OUTPUT]: 预演或创建一次性商品并登记三类回调。
+ * [POS]: 仅在明确授权后执行远程商户配置。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -99,7 +100,7 @@ async function main() {
     environment,
     storeName,
     webhookUrl,
-    webhookEvents: ['order.completed'],
+    webhookEvents: ['order.completed', 'checkout.expired', 'refund.succeeded'],
     credentialsPresent: Boolean(merchantId && rawPrivateKey),
     plans,
   }
@@ -165,7 +166,7 @@ async function main() {
     storeId,
     channel: 'http',
     url: webhookUrl,
-    events: ['order.completed'],
+    events: ['order.completed', 'checkout.expired', 'refund.succeeded'],
     testMode: environment === 'test',
   })
 

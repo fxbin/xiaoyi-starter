@@ -1,0 +1,18 @@
+# templates/
+> L2 | Parent: ../AGENTS.md
+
+母工程地图不复制到新站。静态站由生成器单独创建 AGENTS.md。
+
+- lite/ 渲染目录、分类及卡片详情。
+- wiki-farm/ 用农场日历和礼物数据替换默认 Wiki 样稿。
+- wiki-game/ 仅在生成游戏 Wiki 时下发。替换行业入口和文章样稿。
+- wiki/ 渲染知识库及客户端搜索。
+- tool/ 提供浏览器文本工具。
+- shared/ 供静态站生成与同步使用。
+- payments/ 按选项注入静态站收款文件。
+- saas-overlay/ 为 A7s 站提供附加检查与操作说明。
+
+- ads/ 编译许可控制的正文广告位。
+- one-time/ 提供 Tool 单次购买、恢复及退款。
+
+[PROTOCOL]: Update this header on change, then check AGENTS.md

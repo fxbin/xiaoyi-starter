@@ -1,0 +1,50 @@
+{
+  "template": "wiki",
+  "slug": "atlas-field-wiki",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "Atlas Field Wiki",
+    "shortName": "AW",
+    "tagline": "A field guide to publishing a knowledge base.",
+    "accentColor": "#165348",
+    "contactEmail": "hello@atlaswiki.example"
+  },
+  "site": {
+    "url": "https://atlaswiki.example",
+    "defaultLocale": "en",
+    "supportedLocales": [
+      "en"
+    ]
+  },
+  "theme": {
+    "preset": "designbookmark",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | Atlas Field Wiki",
+    "defaultDescription": "Structured static Markdown wiki featuring cross-linked reference guides, automatic backlinks, sticky TOC, and offline search.",
+    "ogImage": "/og-card.png",
+    "twitterCard": "summary_large_image"
+  },
+  "wiki": {
+    "heroEyebrow": "Atlas Field Wiki",
+    "heroTitle": "The field guide",
+    "heroDescription": "From your first Markdown page to a live knowledge base.",
+    "searchPlaceholder": "Search the guide"
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": true,
+    "thirdPartyAnalytics": false
+  },
+  "ads": {
+    "provider": "adsense",
+    "approved": false,
+    "client": "",
+    "slot": ""
+  }
+}

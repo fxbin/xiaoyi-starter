@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 站点配置、页面内容与语言。
+ * [OUTPUT]: 静态页面和体验方向属性。
+ * [POS]: lite 的预渲染入口。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import { getLocaleLabel, localePath } from '../lib/i18n.ts'
 import { getLiteMessages } from '../lib/messages.ts'
 import { escapeHtml, renderHeadHtml } from '../lib/seo.ts'
@@ -66,7 +72,7 @@ export function renderLayout(options: LayoutOptions): string {
   const scriptTag = scriptSrc ? `\n    <script type="module" src="${escapeHtml(scriptSrc)}"></script>` : ''
 
   return `<!doctype html>
-<html lang="${escapeHtml(locale)}" data-locale="${escapeHtml(locale)}" data-preset="${escapeHtml(site.theme.preset)}" data-theme="${escapeHtml(site.theme.mode)}" data-env="${mode}" style="${styleAttr}">
+<html lang="${escapeHtml(locale)}" data-locale="${escapeHtml(locale)}" data-preset="${escapeHtml(site.theme.preset)}" data-theme="${escapeHtml(site.theme.mode)}" data-direction="${escapeHtml(site.theme.direction ?? '')}" data-env="${mode}" style="${styleAttr}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -78,7 +84,7 @@ export function renderLayout(options: LayoutOptions): string {
     <header class="site-header">
       <div class="shell header-inner">
         <a class="brand-link" href="${escapeHtml(localized('/'))}">
-          <span class="brand-mark" aria-hidden="true">${escapeHtml(site.brand.shortName)}</span>
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 10 16 3l14 7-14 7zm0 6 4-2 10 5 10-5 4 2-14 7zm0 6 4-2 10 5 10-5 4 2-14 7z" fill="currentColor"/></svg></span>
           <span>${escapeHtml(site.brand.name)}</span>
         </a>
         <div class="header-right">

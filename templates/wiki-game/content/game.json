@@ -1,0 +1,106 @@
+{
+  "sample": true,
+  "patch": "1.4",
+  "platform": "PC",
+  "featured": [
+    "blade",
+    "ore",
+    "warden",
+    "fern",
+    "shard",
+    "tonic",
+    "hollow",
+    "citadel",
+    "charm",
+    "overview",
+    "pass"
+  ],
+  "items": {
+    "overview": {
+      "icon": "camp",
+      "place": "Briar Camp · A1",
+      "patch": "1.4",
+      "source": "Demo ruleset"
+    },
+    "warden": {
+      "icon": "helm",
+      "place": "Citadel gate · D2",
+      "patch": "1.4",
+      "source": "Demo ruleset"
+    },
+    "pass": {
+      "icon": "key",
+      "place": "Signal tower · C1",
+      "patch": "1.4",
+      "source": "Demo ruleset"
+    },
+    "ore": {
+      "icon": "ore",
+      "place": "Ember Hollow · B2",
+      "patch": "1.4",
+      "source": "Demo ruleset"
+    },
+    "fern": {
+      "icon": "leaf",
+      "place": "Mirror Fen · B3",
+      "patch": "1.4",
+      "source": "Demo ruleset"
+    },
+    "shard": {
+      "icon": "shard",
+      "place": "North ridge · C1",
+      "patch": "1.4",
+      "source": "Demo ruleset"
+    },
+    "blade": {
+      "icon": "sword",
+      "place": "Camp forge · A1",
+      "patch": "1.4",
+      "source": "Demo ruleset",
+      "recipe": {
+        "station": "Camp forge",
+        "needs": {
+          "ore": 4,
+          "shard": 2
+        }
+      }
+    },
+    "tonic": {
+      "icon": "flask",
+      "place": "Camp still · A1",
+      "patch": "1.4",
+      "source": "Demo ruleset",
+      "recipe": {
+        "station": "Camp still",
+        "needs": {
+          "fern": 3
+        }
+      }
+    },
+    "charm": {
+      "icon": "ring",
+      "place": "Workbench · A1",
+      "patch": "1.4",
+      "source": "Demo ruleset",
+      "recipe": {
+        "station": "Workbench",
+        "needs": {
+          "shard": 3,
+          "fern": 2
+        }
+      }
+    },
+    "hollow": {
+      "icon": "mine",
+      "place": "Old quarry · B2",
+      "patch": "1.4",
+      "source": "Demo ruleset"
+    },
+    "citadel": {
+      "icon": "castle",
+      "place": "High pass · D2",
+      "patch": "1.4",
+      "source": "Demo ruleset"
+    }
+  }
+}

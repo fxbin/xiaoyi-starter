@@ -7,19 +7,21 @@
   "brand": {
     "name": "Field Index",
     "shortName": "FI",
-    "tagline": "Find task-ready agent skills by outcome, inspect exact repository provenance, and check what to verify before use.",
-    "accentColor": "#171717",
+    "tagline": "A directory of agent skills, organized by task.",
+    "accentColor": "#d6fb72",
     "contactEmail": "hello@fieldindex.example"
   },
   "site": {
     "url": "https://fieldindex.example",
     "defaultLocale": "en",
-    "supportedLocales": ["en"]
+    "supportedLocales": [
+      "en"
+    ]
   },
   "theme": {
     "preset": "design-md",
     "designSlug": "designbookmark",
-    "mode": "light"
+    "mode": "dark"
   },
   "seo": {
     "titleTemplate": "%s | Field Index",
@@ -42,10 +44,10 @@
     "thirdPartyAnalytics": false
   },
   "directory": {
-    "heroEyebrow": "Agent skills directory",
-    "heroTitle": "Find a skill by the task you need to finish",
-    "heroDescription": "Search and compare catalogued entries by outcome, category, repository provenance, and license signal. Untested entries are labeled honestly.",
-    "searchPlaceholder": "Search tasks, skills, or repos...",
+    "heroEyebrow": "The collection",
+    "heroTitle": "Explore agent skills",
+    "heroDescription": "Find a workflow, inspect the source and save it for later.",
+    "searchPlaceholder": "Search by task or tool",
     "sourceLabel": "Original source",
     "sampleNotice": "Metadata-only catalog. Skills are not executed or mirrored here, and every card preserves its original untested status."
   }

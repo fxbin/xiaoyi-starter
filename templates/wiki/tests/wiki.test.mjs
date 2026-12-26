@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 生成站的文章和词典。
+ * [OUTPUT]: 验证 Markdown 安全、双链与语言完整性。
+ * [POS]: 普通样稿和游戏样稿共用同一结构契约。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import test from 'node:test'
@@ -53,7 +59,7 @@ Read [[overview|Home]] and [bad](javascript:alert(1)) or [ok](https://example.or
   assert.equal(rendered.toc[0].id, 'safe-section')
 })
 
-test('loadWikiContent compiles 6 articles with bidirectional backlinks, prev/next, and search index', () => {
+test('loadWikiContent compiles sample articles with bidirectional backlinks, prev/next, and search index', () => {
   const wiki = loadWikiContent(resolve('content'), 'en', ['en'])
   const en = wiki.en
   assert.ok(en.articles.length >= 6)

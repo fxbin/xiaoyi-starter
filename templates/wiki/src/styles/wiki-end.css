@@ -1,0 +1,197 @@
+/**
+ * [INPUT]: 主样式的语义变量。
+ * [OUTPUT]: 附属页面与页脚样式。
+ * [POS]: 由主样式引入。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+.prose-card {
+  max-width: 740px;
+  padding: 1.5rem;
+  background: var(--card);
+  border: var(--card-border-width, 1px) solid var(--card-border-color, var(--border));
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+  display: grid;
+  gap: 1.15rem;
+}
+
+.prose-card h2 {
+  font-size: 1.02rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.prose-card p {
+  color: var(--muted-foreground);
+  line-height: 1.65;
+  font-size: 0.93rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.95rem;
+  border-radius: var(--radius-button);
+  border: 1px solid transparent;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.btn-secondary {
+  background: var(--background);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding-block: 1.35rem 2rem;
+  font-size: 0.83rem;
+  color: var(--muted-foreground);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.footer-links a {
+  text-decoration: none;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.footer-links a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+@media (max-width: 1080px) {
+  .wiki-shell-article {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .wiki-toc-rail {
+    display: none;
+  }
+  .section-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 780px) {
+  .header-inner {
+    flex-wrap: wrap;
+    padding-block: 0.4rem;
+  }
+  .header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .locale-switcher {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .locale-pill {
+    min-height: 44px;
+    padding-inline: 0.65rem;
+  }
+  .wiki-shell-hub,
+  .wiki-shell-article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding-top: 1rem;
+  }
+  .wiki-sidebar {
+    display: none;
+  }
+  .wiki-mobile-nav {
+    display: block;
+  }
+  .section-grid,
+  .wiki-card-grid,
+  .backlinks-list,
+  .article-pager {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pager-next {
+    text-align: left;
+  }
+}
+
+.toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-left: 1px solid var(--border);
+  display: grid;
+  gap: 0.25rem;
+}
+
+.toc-list a {
+  display: block;
+  padding: 0.22rem 0.7rem;
+  font-size: 0.81rem;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  margin-left: -1px;
+}
+
+.toc-level-3 a {
+  padding-left: 1.3rem;
+}
+
+.toc-list a:hover,
+.toc-list a[aria-current="true"] {
+  color: var(--foreground);
+  border-left-color: var(--brand-accent, var(--primary));
+  font-weight: 500;
+}
+
+.section-back {
+  margin-top: 1.25rem;
+}
+
+.prose-page {
+  padding-block: 2rem 4rem;
+}
+
+
+.inline-toc {display:none}
+[data-reading], [data-helpful] {display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:1rem 0}
+[data-reading] button, [data-helpful] button, .inline-toc summary {cursor:pointer;min-height:44px;border:1px solid var(--border);padding:.6rem .8rem;font-size:.86rem;border-radius:var(--radius-button)}
+[data-reading] button[aria-pressed=true] {color:var(--primary-foreground);background:var(--primary)}
+.reading-progress {position:fixed;inset:0 auto auto 0;width:100%;height:3px;accent-color:var(--brand-accent);z-index:50}
+.wiki-article .wiki-prose {grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;font-size:1.04rem;line-height:1.8}
+.wiki-article .wiki-prose.large {font-size:1.23rem}
+.wiki-article .wiki-prose.narrow {max-width:55ch;margin-inline:auto}
+.wiki-prose pre {max-width:100%;overflow:auto}
+@media(max-width:1080px){
+  .inline-toc {display:block;margin-block:1rem}
+  .inline-toc a {min-height:44px;align-content:center}
+}
+@media(max-width:780px){
+  .wiki-mobile-nav summary {min-height:44px;align-content:center}
+  .wiki-search-row {flex-wrap:wrap}
+  :root .wiki-search-input {min-width:0}
+  :root .article-meta {flex-wrap:wrap}
+}

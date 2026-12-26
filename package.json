@@ -1,7 +1,7 @@
 {
   "name": "xiaoyi-starter",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.13.0",
   "description": "Self-owned website starter generator: lean Lite/Wiki/Tool cores + official A7s Builder v1.8.0 Commerce bridge for SaaS.",
   "license": "MIT",
   "type": "module",
@@ -9,14 +9,29 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "ui:find": "node scripts/ui.mjs find",
+    "ui:score": "node scripts/ui.mjs score",
+    "ui:upstream": "node scripts/ui.mjs upstream",
+    "ux:check": "node templates/shared/scripts/ux-check.mjs",
     "create:site": "node scripts/create-site.mjs",
     "sync:plan": "node scripts/sync-site.mjs --plan",
     "sync:site": "node scripts/sync-site.mjs",
     "test": "node --test scripts/tests/*.test.mjs",
-    "lint": "biome check scripts templates/shared/scripts templates/lite/src templates/lite/scripts templates/wiki/src templates/wiki/scripts templates/tool/src templates/tool/scripts templates/saas-overlay/scripts templates/payments/src templates/payments/scripts"
+    "lint": "biome check scripts templates/shared/scripts templates/lite/src templates/lite/scripts templates/wiki/src templates/wiki/scripts templates/wiki-game/src templates/wiki-game/tests templates/wiki-farm/src templates/wiki-farm/tests templates/tool/src templates/tool/scripts templates/saas-overlay/scripts templates/payments/src templates/payments/scripts templates/ads/scripts templates/one-time/scripts templates/one-time/src templates/one-time/tests",
+    "upstream:check": "node scripts/maintain.mjs upstream:check",
+    "upstream:diff": "node scripts/maintain.mjs upstream:diff",
+    "upstream:verify": "node scripts/maintain.mjs upstream:verify",
+    "upstream:weekly": "node scripts/maintain.mjs upstream:weekly",
+    "sites:start": "node scripts/maintain.mjs sites:start",
+    "sites:ready": "node scripts/maintain.mjs sites:ready",
+    "sites:feedback": "node scripts/maintain.mjs sites:feedback",
+    "sites:status": "node scripts/maintain.mjs sites:status",
+    "overlay:plan": "node scripts/maintain.mjs overlay:plan",
+    "overlay:sync": "node scripts/maintain.mjs overlay:sync"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
-    "@resvg/resvg-js": "^2.6.2"
+    "@resvg/resvg-js": "^2.6.2",
+    "playwright": "1.62.0"
   }
 }

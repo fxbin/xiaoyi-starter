@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 本机文本、语言和清洗选项。
+ * [OUTPUT]: 撤销、结果切换、分页差异表、导出与交付插槽。
+ * [POS]: 免费工具独立运行，付费区只读本机结果。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import { Check, ClipboardPaste, Copy, Download, FileText, RotateCcw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackLocalEvent } from '../lib/analytics.ts'
@@ -65,6 +71,10 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
     downloadFilename: 'cleaned-list.txt',
   }
 
+  const [undo, setUndo] = useState('')
+  const [page, setPage] = useState(0)
+  const [output, setOutput] = useState(false)
+  const limit = 25
   const [inputText, setInputText] = useState('')
   const [options, setOptions] = useState<CleanOptions>(DEFAULT_CLEAN_OPTIONS)
   const [feedback, setFeedback] = useState<FeedbackState | null>(null)
@@ -77,6 +87,19 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
   const prevSigRef = useRef<string>('')
 
   const result = useMemo(() => cleanTextList(inputText, options), [inputText, options])
+  const pages = Math.ceil(result.diffRows.length / limit)
+  const selected = Math.max(0, Math.min(page, pages - 1))
+  const lang = activeLocale.split('-')[0]
+  const tr = (en:string,zh:string,ja:string) => lang === 'zh' ? zh : lang === 'ja' ? ja : en
+  const [previous, next, pagesLabel] = lang === 'zh' ? ['上一页','下一页','差异分页'] :
+    lang === 'ja' ? ['前へ','次へ','変更点のページ'] : ['Previous','Next','Changes']
+  useEffect(() => {
+    const slot = document.querySelector('[data-export-slot]')
+    const panel = document.querySelector('[data-pass]')
+    if (slot && panel && !slot.contains(panel)) slot.append(panel)
+    if (slot) slot.setAttribute('data-ready', String(Boolean(result.outputText.trim())))
+    window.dispatchEvent(new Event('xiaoyi:result'))
+  }, [result.outputText])
   const statsSignature = `${result.stats.hasInput}:${result.stats.outputLines}:${result.stats.trimmedCount}:${result.stats.removedEmptyCount}:${result.stats.removedDuplicateCount}`
   const lineUnit = (count: number) => (count === 1 ? msg['panes.lineSingular'] : msg['panes.linePlural'])
 
@@ -107,6 +130,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
   }, [result.stats.hasInput, statsSignature])
 
   function resetCopied() {
+    setPage(0)
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current)
       copyTimerRef.current = null
@@ -132,6 +156,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
   }
 
   function handleInputChange(value: string) {
+    setUndo('')
     setInputText(value)
     setFeedback(null)
     resetCopied()
@@ -147,6 +172,8 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
   }
 
   function handleLoadSample() {
+    if (inputText) setUndo(inputText)
+    setOutput(false)
     setInputText(SAMPLE_TEXT)
     resetCopied()
     setFeedback({ tone: 'success', message: msg['feedback.loadedSample'] })
@@ -155,6 +182,8 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
   }
 
   function handleClear() {
+    setUndo(inputText)
+    setOutput(false)
     setInputText('')
     resetCopied()
     setFeedback(null)
@@ -174,6 +203,11 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
         throw new Error('Clipboard read unavailable')
       }
       const pasted = await navigator.clipboard.readText()
+      if (!pasted.trim()) {
+        setFeedback({tone:'warning',message:msg['feedback.clipboardEmpty']})
+        return
+      }
+      if (inputText) setUndo(inputText)
       setInputText(pasted)
       resetCopied()
       setFeedback(
@@ -263,10 +297,10 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
   const removedTotal = result.stats.removedEmptyCount + result.stats.removedDuplicateCount
 
   return (
-    <div className="shell tool-main">
+    <div className="shell tool-main workpad">
       <section className="tool-intro">
         <div>
-          <div className="eyebrow">{toolConfig.heroEyebrow}</div>
+
           <h1 className="tool-title">{toolConfig.heroTitle}</h1>
           <p className="tool-lead">{toolConfig.heroDescription}</p>
         </div>
@@ -277,7 +311,9 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
       </section>
 
       <Card className="workbench-options" aria-label={msg['options.aria']}>
-        <div className="toggle-group">
+        <details className="options-fold" open={typeof window !== 'undefined' && !window.matchMedia('(max-width: 860px)').matches}>
+          <summary>{msg['options.aria']} <span>{Object.values(options).filter(Boolean).length} / 4</span></summary>
+          <div className="toggle-group">
           <label className="toggle-chip motion-press" data-active={options.trimLines}>
             <input
               type="checkbox"
@@ -319,11 +355,17 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
             <span>{msg['options.caseSensitive']}</span>
           </label>
         </div>
+        </details>
         <div className="option-actions">
           <Button className="motion-press" variant="outline" onClick={handleLoadSample} data-action="load-sample">
             <Sparkles aria-hidden="true" />
             <span>{msg['options.loadSample']}</span>
           </Button>
+          {undo && <Button variant="outline" data-undo="" onClick={()=>{
+            handleInputChange(undo)
+            setOutput(false)
+            requestAnimationFrame(()=>inputRef.current?.focus())
+          }}>{tr('Undo','撤销','元に戻す')}</Button>}
           <Button className="motion-press" variant="ghost" onClick={handleResetOptions} data-action="reset-options">
             <RotateCcw aria-hidden="true" />
             <span>{msg['options.reset']}</span>
@@ -331,7 +373,11 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
         </div>
       </Card>
 
-      <section className="panes" aria-label={msg['panes.aria']}>
+      <div className="pane-switch">
+        <button type="button" aria-pressed={!output} onClick={() => setOutput(false)}>{msg['panes.inputLabel']}</button>
+        <button type="button" aria-pressed={output} onClick={() => setOutput(true)}>{msg['panes.outputLabel']} · {result.stats.outputLines}</button>
+      </div>
+      <section className="panes" data-output={output} aria-label={msg['panes.aria']}>
         <Card className="pane-card">
           <div className="pane-head">
             <div className="pane-title-group">
@@ -347,7 +393,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
                 <ClipboardPaste aria-hidden="true" />
                 <span>{msg['panes.paste']}</span>
               </Button>
-              <Button className="motion-press" variant="ghost" size="sm" onClick={handleClear} data-action="clear">
+              <Button className="motion-press" variant="ghost" size="sm" disabled={!inputText} onClick={handleClear} data-action="clear">
                 <Trash2 aria-hidden="true" />
                 <span>{msg['panes.clear']}</span>
               </Button>
@@ -359,13 +405,13 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
             className="workbench-textarea"
             value={inputText}
             onChange={(event) => handleInputChange(event.target.value)}
-            placeholder={msg['panes.inputPlaceholder']}
+            placeholder={tr('Paste your list here…','在这里粘贴清单…','ここに貼り付けてください…')}
             spellCheck={false}
             data-input-textarea
           />
           <CardFooter className="pane-foot">
-            <span>{msg['panes.inputFootLeft']}</span>
-            <span>{msg['panes.inputFootRight']}</span>
+            <span>{tr('One item per line','每行一项','1行に1項目')}</span>
+            <span>{inputText.length.toLocaleString(activeLocale)} {tr('characters','字符','文字')}</span>
           </CardFooter>
         </Card>
 
@@ -385,7 +431,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
                 className="copy-morph copy-morph-on-primary motion-press"
                 variant="default"
                 size="sm"
-                onClick={handleCopy}
+                disabled={!result.outputText} onClick={handleCopy}
                 data-action="copy"
                 data-copied={copied ? 'true' : 'false'}
               >
@@ -400,7 +446,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
                   </span>
                 </span>
               </Button>
-              <Button className="motion-press" variant="outline" size="sm" onClick={handleDownload} data-action="download">
+              <Button className="motion-press" variant="outline" size="sm" disabled={!result.outputText} onClick={handleDownload} data-action="download">
                 <Download aria-hidden="true" />
                 <span>{msg['panes.download']}</span>
               </Button>
@@ -412,13 +458,24 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
             className="workbench-textarea"
             value={result.outputText}
             readOnly
-            placeholder={msg['panes.outputPlaceholder']}
+            placeholder={result.stats.hasInput?tr('All rows were removed. Review your options.','没有保留行，请检查设置。','設定を確認してください。'):''}
             spellCheck={false}
             data-output-textarea
           />
+          {!inputText && <div className="result-ghost" aria-hidden="true">
+            <svg aria-hidden="true" viewBox="0 0 148 68" width="148" height="68" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <rect x="7" y="7" width="44" height="54" rx="7" fill="var(--card)"/>
+              <path d="M17 20h23M17 29h13M17 38h23M17 47h17M65 34h17m-6-6 6 6-6 6"/>
+              <rect x="96" y="7" width="44" height="54" rx="7" fill="var(--card)"/>
+              <path d="M106 20h22M106 29h13M106 38h17"/>
+              <circle cx="132" cy="53" r="13" stroke="none" fill="currentColor"/>
+              <path d="m126 53 4 4 8-9" stroke="var(--card)"/>
+            </svg>
+            {tr('Your clean list will appear here','整理后的内容将显示在这里','ここに結果が表示されます')}
+          </div>}
           <CardFooter className="pane-foot">
-            <span>{msg['panes.outputFootLeft']}</span>
-            <span>{toolConfig.downloadFilename}</span>
+            <span aria-live="polite">{removedTotal} {tr('rows removed','行已移除','行を削除')}</span>
+            <span>{tr('Order preserved','保留原顺序','順序を維持')}</span>
           </CardFooter>
         </Card>
       </section>
@@ -445,7 +502,13 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
         </div>
       )}
 
-      <section className="stats-strip" aria-label={msg['stats.aria']}>
+      {inputText && <button type="button" className="jump-result" onClick={()=>{
+        setOutput(!output)
+        requestAnimationFrame(()=> (output ? inputRef : outputRef).current?.focus())
+      }}>{output ? '← '+msg['panes.inputLabel'] : msg['panes.outputLabel']+' ('+result.stats.outputLines+') →'}</button>}
+      <div data-export-slot="" />
+      {inputText && <>
+      <section className="stats-strip"  aria-label={msg['stats.aria']}>
         <Card className="stat-card">
           <div className="stat-label">{msg['stats.before']}</div>
           <div className="stat-value" data-stat-before>
@@ -477,6 +540,11 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
           <h2>{msg['diff.title']}</h2>
           <Badge variant="outline">{msg['diff.badge']}</Badge>
         </div>
+        {pages > 1 && <nav className="diff-nav" aria-label={pagesLabel}>
+          <Button variant="outline" disabled={selected === 0} onClick={() => setPage(selected - 1)}>{previous}</Button>
+          <span aria-live="polite">{selected + 1} / {pages}</span>
+          <Button variant="outline" disabled={selected + 1 === pages} onClick={() => setPage(selected + 1)}>{next}</Button>
+        </nav>}
         {result.diffRows.length === 0 ? (
           <div className="diff-empty-wrap">
             <EmptyState
@@ -502,7 +570,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
               </TableRow>
             </TableHeader>
             <TableBody>
-              {result.diffRows.map((row) => (
+              {result.diffRows.slice(selected * limit, (selected + 1) * limit).map((row) => (
                 <TableRow key={row.lineNumber} data-diff-status={row.status}>
                   <TableCell className="diff-mono tabular-nums">{row.lineNumber}</TableCell>
                   <TableCell className="diff-mono">{formatVisibleWhitespace(row.raw)}</TableCell>
@@ -520,6 +588,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
           </Table>
         )}
       </Card>
+      </>}
     </div>
   )
 }

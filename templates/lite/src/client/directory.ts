@@ -1,7 +1,13 @@
 /**
+ * [INPUT]: 目录静态条目、位置和本机偏好。
+ * [OUTPUT]: 筛选、收藏、最近浏览与列表视图。
+ * [POS]: 仅记录条目 ID，隐私模式退回内存。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+/**
  * Lightweight client enhancement for the Lite directory homepage (zero framework runtime).
  * Preserves full static HTML fallback when JavaScript is disabled.
- * Includes sliding active category pill indicator and `/` key badge flash.
+ * Includes active category scrolling and `/` key badge flash.
  * Distinguishes directory_view and source_click local events.
  */
 import { trackLocalEvent } from '../lib/analytics.ts'
@@ -13,7 +19,7 @@ const clearBtn = document.querySelector<HTMLButtonElement>('[data-clear-filters]
 const emptyClearBtn = document.querySelector<HTMLButtonElement>('[data-empty-clear]')
 const resultCount = document.querySelector<HTMLElement>('[data-result-count]')
 const emptyState = document.querySelector<HTMLElement>('[data-empty-state]')
-const pillRail = document.querySelector<HTMLElement>('[data-pill-rail]')
+
 const cards = [...document.querySelectorAll<HTMLElement>('[data-skill-card]')]
 const pills = [...document.querySelectorAll<HTMLAnchorElement>('[data-category-pill]')]
 
@@ -25,31 +31,15 @@ function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-function syncPillIndicator(scrollActiveIntoView = false): void {
-  if (!pillRail) return
+function scrollToCategory(scrollActiveIntoView = false): void {
+  if (!scrollActiveIntoView) return
   const active = pills.find((pill) => pill.classList.contains('is-active')) ?? pills[0]
   if (!active) return
-  if (scrollActiveIntoView) {
-    active.scrollIntoView({
-      inline: 'nearest',
-      block: 'nearest',
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-    })
-  }
-  const railRect = pillRail.getBoundingClientRect()
-  const activeRect = active.getBoundingClientRect()
-  const x = Math.round(activeRect.left - railRect.left - pillRail.clientLeft + pillRail.scrollLeft)
-  const y = Math.round(activeRect.top - railRect.top - pillRail.clientTop + pillRail.scrollTop)
-  pillRail.style.setProperty('--pill-x', `${x}px`)
-  pillRail.style.setProperty('--pill-y', `${y}px`)
-  pillRail.style.setProperty('--pill-w', `${Math.round(active.offsetWidth)}px`)
-  pillRail.style.setProperty('--pill-h', `${Math.round(active.offsetHeight)}px`)
-  if (pillRail.getAttribute('data-pill-ready') !== 'true') {
-    pillRail.setAttribute('data-pill-ready', 'true')
-    window.requestAnimationFrame(() => {
-      pillRail.setAttribute('data-pill-animate', 'true')
-    })
-  }
+  active.scrollIntoView({
+    inline: 'nearest',
+    block: 'nearest',
+    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+  })
 }
 
 function flashSearchKbd(): void {
@@ -103,13 +93,83 @@ function getCategoryDisplayName(slug: string): string {
   return clone.textContent?.trim() || slug
 }
 
+let scope = 'all'
+const originalEmpty=emptyState?.querySelector('h2')?.textContent ?? ''
+const originalHint=emptyState?.querySelector('p')?.textContent ?? ''
+
+const grid = document.querySelector<HTMLElement>('[data-card-grid]')
+const controls = document.querySelector<HTMLElement>('[data-view-controls]')
+const tr = (en:string,zh:string,ja:string) => document.documentElement.lang.startsWith('zh') ? zh :
+  document.documentElement.lang === 'ja' ? ja : en
+function recall(key:string): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(key) ?? '[]')
+    return Array.isArray(list) ? list.filter(item => typeof item === 'string') : []
+  } catch { return [] }
+}
+function remember(key:string, entries:string[]) {
+  try { localStorage.setItem(key, JSON.stringify(entries)) } catch { /* 禁用存储时只在当前页保留 */ }
+}
+const saved = new Set(recall('xy.saved'))
+const recent = recall('xy.recent')
+const selectors = new Map<string,HTMLButtonElement>()
+function action(name:string, click:()=>void) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.textContent = name
+  button.onclick = click
+  controls?.append(button)
+  return button
+}
+if (grid && controls) {
+  for (const [id,name] of [['all',tr('Explore','发现','探す')],['saved',tr('Saved','收藏','保存')],['recent',tr('Recent','最近','履歴')]]) {
+    selectors.set(id,action(name,() => { scope=id; applyFilter(input?.value ?? '',currentCategory) }))
+  }
+  const toggle = action('', () => {
+    const list = grid.classList.toggle('compact-list')
+    toggle.textContent = list ? tr('Grid','网格','グリッド') : tr('List','列表','リスト')
+    remember('xy.layout',list ? ['list'] : [])
+  })
+  toggle.textContent = tr('List','列表','リスト')
+  if (recall('xy.layout')[0] === 'list') toggle.click()
+  for (const card of cards) {
+    const id = card.dataset.key ?? ''
+    const btn = document.createElement('button')
+    const paint = () => {
+      btn.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4Q6 3 7 3H17Q18 3 18 4V21L12 17L6 21Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"/></svg>'
+      btn.setAttribute('aria-pressed',String(saved.has(id)))
+      btn.setAttribute('aria-label',tr('Save ','收藏 ','保存 ') + card.querySelector('h2')?.textContent)
+    }
+    btn.type='button'
+    btn.className='favorite'
+    btn.onclick = () => {
+      if (saved.has(id)) saved.delete(id)
+      else saved.add(id)
+      remember('xy.saved',[...saved])
+      paint()
+      applyFilter(input?.value ?? '',currentCategory)
+    }
+    paint()
+    card.prepend(btn)
+    card.addEventListener('click',e=>{
+      if (!(e.target instanceof Element && e.target.closest('a'))) return
+      try { sessionStorage.setItem('xy.scope',scope) } catch { /* 保留本页状态 */ }
+      const index=recent.indexOf(id)
+      if (index>=0) recent.splice(index,1)
+      recent.unshift(id)
+      remember('xy.recent',recent.slice(0,20))
+    })
+  }
+}
 function applyFilter(q: string, category: string, scrollPill = false): number {
   const normalizedQuery = q.trim().toLowerCase()
   let visible = 0
   for (const card of cards) {
     const matchesCat = !category || card.dataset.category === category
     const matchesQuery = !normalizedQuery || (card.dataset.search ?? '').includes(normalizedQuery)
-    const show = matchesCat && matchesQuery
+    const key = card.dataset.key ?? ''
+    const show = matchesCat && matchesQuery && (scope==='all' || (scope==='saved' ? saved.has(key) : recent.includes(key)))
+    card.style.order = scope === 'recent' ? String(recent.indexOf(key)) : ''
     card.hidden = !show
     if (show) visible++
   }
@@ -121,10 +181,20 @@ function applyFilter(q: string, category: string, scrollPill = false): number {
     else pill.removeAttribute('aria-current')
   }
 
-  syncPillIndicator(scrollPill)
+  scrollToCategory(scrollPill)
 
-  const hasFilters = Boolean(normalizedQuery || category)
-  if (clearBtn) clearBtn.hidden = !hasFilters
+  for (const [name,btn] of selectors) btn.setAttribute('aria-pressed',String(name===scope))
+  const savedButton=selectors.get('saved')
+  if (savedButton) savedButton.textContent=tr('Saved','收藏','保存')+' · '+cards.filter(el=>saved.has(el.dataset.key??'')).length
+  if (emptyState && !visible) {
+    const title=emptyState.querySelector('h2')
+    const hint=emptyState.querySelector('p')
+    const plain=!normalizedQuery && !category && scope!=='all'
+    if (title) title.textContent=!plain?originalEmpty:scope==='saved'?tr('No saved items yet','还没有收藏','保存した項目はありません'):tr('No recent visits','还没有浏览记录','閲覧履歴はありません')
+    if (hint) hint.textContent=!plain?originalHint:scope==='saved'?tr('Use the bookmark on a card to keep it here.','点击卡片上的书签即可收藏。','カードのしおりから保存できます。'):tr('Open a resource to add it to this list.','打开条目后会在此显示。','項目を開くとここに表示されます。')
+  }
+  const hasFilters = Boolean(normalizedQuery || category || scope !== 'all')
+  if (clearBtn) clearBtn.hidden = !normalizedQuery && !category
   if (emptyState) emptyState.hidden = visible > 0
   if (resultCount) {
     const categoryLabel = getCategoryDisplayName(category)
@@ -141,6 +211,7 @@ function applyFilter(q: string, category: string, scrollPill = false): number {
 }
 
 function resetFilters(): void {
+  scope = 'all'
   if (input) input.value = ''
   currentCategory = ''
   lastSearchSignature = ''
@@ -150,6 +221,13 @@ function resetFilters(): void {
 }
 
 if (input && cards.length > 0) {
+  const referrer = document.referrer && new URL(document.referrer)
+  if (referrer && referrer.origin===location.origin && referrer.pathname.includes('/skills/')) {
+    try {
+      const last = sessionStorage.getItem('xy.scope')
+      if (last && selectors.has(last)) scope=last
+    } catch { /* 私密窗口保留默认视图 */ }
+  }
   const initial = readStateFromUrl()
   currentCategory = initial.category
   input.value = initial.q
@@ -161,16 +239,6 @@ if (input && cards.length > 0) {
     resultCount: visible,
   })
 
-  if (document.fonts?.ready) {
-    document.fonts.ready.then(() => syncPillIndicator(false)).catch(() => {})
-  }
-  if (pillRail && typeof ResizeObserver !== 'undefined') {
-    const ro = new ResizeObserver(() => syncPillIndicator(false))
-    ro.observe(pillRail)
-  } else {
-    window.addEventListener('resize', () => syncPillIndicator(false))
-  }
-
   input.addEventListener('input', () => {
     const q = input.value
     writeStateToUrl(q, currentCategory, true)
@@ -178,7 +246,7 @@ if (input && cards.length > 0) {
   })
 
   input.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && (input.value || currentCategory)) {
+    if (event.key === 'Escape' && (input.value || currentCategory || scope !== 'all')) {
       event.preventDefault()
       resetFilters()
     }
@@ -205,7 +273,7 @@ if (input && cards.length > 0) {
       event.preventDefault()
       const nextCategory = pill.dataset.categoryPill ?? ''
       if (nextCategory === currentCategory) {
-        syncPillIndicator(true)
+        scrollToCategory(true)
         return
       }
       currentCategory = nextCategory
@@ -232,6 +300,11 @@ if (input && cards.length > 0) {
     applyFilter(next.q, next.category, true)
   })
 
+  // 详情返回后从本机存储恢复用户的筛选视图，搜索词仍由原路径处理。
+  window.addEventListener('pageshow',e=>{
+    if (!e.persisted) return
+    applyFilter(input.value,currentCategory)
+  })
   // Keyboard shortcut `/` focuses search cleanly and flashes the shortcut badge
   window.addEventListener('keydown', (event) => {
     if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return

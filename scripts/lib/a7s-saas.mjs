@@ -1,14 +1,13 @@
 /**
- * Official A7s Builder v1.8.0 (`modules/commerce`) SaaS orchestrator + upgrade-safe XiaoYi Overlay.
- * - Never modifies upstream `starter.json`, `commerce/migrations/0001..0015`, or `src/commerce/*`.
- * - Never deletes or overrides any upstream A7s package.json script or dependency.
- * - Keeps generated SaaS sites 100% compatible with official A7s `scripts/upgrade.mjs`.
+ * [INPUT]: 读取规范化站点配置与锁定版本的 A7s Git 检出。
+ * [OUTPUT]: 写入三个助手的设计导航。生成 Commerce 站，记录叠加文件的同步基线。
+ * [POS]: 保留上游 starter.json 与迁移，只在新站接管首页展示并叠加配置和检查。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { copyFile, mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
+import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -17,6 +16,7 @@ import {
   STARTER_VERSION,
   UPSTREAM_A7S,
 } from './constants.mjs'
+import { overlayFiles, overlayPaths, sha256Hex } from './template-files.mjs'
 import { generateBrandAssets } from './favicon.mjs'
 import { suggestInstallRegistry } from './install-source.mjs'
 import { compileDesignMarkdown } from '../../templates/shared/scripts/design-compiler.mjs'
@@ -24,20 +24,40 @@ import { resolveDesignMarkdown } from '../../templates/shared/scripts/design.mjs
 import { isPlaceholderDomain } from '../../templates/shared/src/lib/site-config.ts'
 
 const ROOT_DIR = fileURLToPath(new URL('../../', import.meta.url))
-const SHARED_DIR = join(ROOT_DIR, 'templates', 'shared')
-const OVERLAY_DIR = join(ROOT_DIR, 'templates', 'saas-overlay')
+const MOCK_VITE_CONFIG = 'tests/e2e-commerce/vite.e2e.config.ts'
 
-function validateA7sCheckout(dir) {
-  const createScript = join(dir, 'scripts', 'create.mjs')
-  if (!existsSync(createScript)) {
-    throw new Error(
-      `Invalid A7s Builder checkout at "${dir}": missing scripts/create.mjs.`,
-    )
+// A7s 模拟服务器关闭了 TEST_PROTECTION，却仍继承预览站的资源路由。
+// 仅模拟模式让 Vite 提供客户端入口。生产和商户沙盒继续使用上游配置。
+async function configureCommerceMock(target) {
+  const path = join(target, MOCK_VITE_CONFIG)
+  const original = await readFile(path, 'utf8')
+  const marker = 'assets: worker.assets,'
+  if (original.split(marker).length !== 2 || !original.includes('E2E_COMMERCE_MOCK: mockFlag')) {
+    throw new Error(`Unexpected A7s mock configuration in ${path}. Review the test adapter before upgrading.`)
+  }
+  await writeFile(path, original.replace(marker,
+    "assets: mockFlag === '1' ? { ...worker.assets, runWorkerFirst: false } : worker.assets,",
+  ))
+}
+
+function validateA7sCheckout(dir, commit) {
+  if (!existsSync(join(dir, '.git')) || !existsSync(join(dir, 'scripts', 'create.mjs'))) {
+    throw new Error(`Expected an A7s Git checkout with scripts/create.mjs at ${dir}. Existing files preserved.`)
+  }
+  const git = (...args) => execFileSync('git', ['--no-optional-locks', '-C', dir, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim()
+  const head = git('rev-parse', 'HEAD')
+  if (head !== commit) throw new Error(`Expected A7s commit ${commit}, got ${head} at ${dir}. Existing files preserved.`)
+  if (git('status', '--porcelain', '--untracked-files=normal')) {
+    throw new Error(`A7s checkout has local changes at ${dir}. Use a clean checkout. Existing files preserved.`)
   }
 }
 
 export function ensureA7sBuilderSource({
   explicitSource = null,
+  plan = false,
   cacheDir = DEFAULT_A7S_CACHE_DIR,
   commit = UPSTREAM_A7S.commit,
   repoUrl = UPSTREAM_A7S.repo,
@@ -45,30 +65,19 @@ export function ensureA7sBuilderSource({
   const envSource = explicitSource?.trim() || process.env.XIAOYI_A7S_SOURCE?.trim() || ''
   if (envSource) {
     const resolvedDir = resolve(envSource)
-    validateA7sCheckout(resolvedDir)
+    validateA7sCheckout(resolvedDir, commit)
     return { dir: resolvedDir, sourceKind: 'explicit', commit }
   }
 
   const resolvedCache = resolve(cacheDir)
-  if (existsSync(join(resolvedCache, 'scripts', 'create.mjs'))) {
-    try {
-      const head = execFileSync('git', ['-C', resolvedCache, 'rev-parse', 'HEAD'], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }).trim()
-      if (head === commit) {
-        return { dir: resolvedCache, sourceKind: 'cache', commit }
-      }
-      rmSync(resolvedCache, { recursive: true, force: true })
-    } catch {
-      rmSync(resolvedCache, { recursive: true, force: true })
-    }
+  if (existsSync(resolvedCache)) {
+    validateA7sCheckout(resolvedCache, commit)
+    return { dir: resolvedCache, sourceKind: 'cache', commit }
   }
+  if (plan) return { dir: resolvedCache, sourceKind: 'not-cached', commit }
 
   mkdirSync(dirname(resolvedCache), { recursive: true })
-  const tempClone = `${resolvedCache}.tmp-${process.pid}-${Date.now()}`
-  rmSync(tempClone, { recursive: true, force: true })
-
+  const tempClone = mkdtempSync(resolvedCache + '.tmp-')
   try {
     console.error(`[saas] Fetching pinned A7s Builder ${UPSTREAM_A7S.tag} (${commit.slice(0, 12)}) into cache...`)
     execFileSync(
@@ -81,14 +90,7 @@ export function ensureA7sBuilderSource({
       ['-C', tempClone, 'checkout', '--detach', commit],
       { stdio: ['ignore', 'pipe', 'pipe'] },
     )
-    const actualHead = execFileSync('git', ['-C', tempClone, 'rev-parse', 'HEAD'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim()
-    if (actualHead !== commit) {
-      throw new Error(`Expected A7s commit ${commit}, got ${actualHead}.`)
-    }
-    validateA7sCheckout(tempClone)
+    validateA7sCheckout(tempClone, commit)
     renameSync(tempClone, resolvedCache)
     return { dir: resolvedCache, sourceKind: 'cloned-cache', commit }
   } catch (error) {
@@ -125,9 +127,10 @@ export async function planOrCreateA7sSaasSite({
   plan = false,
   designSlug = null,
   a7sSource = null,
+  release = UPSTREAM_A7S,
 }) {
   const resolvedTarget = resolve(targetPath)
-  const source = ensureA7sBuilderSource({ explicitSource: a7sSource })
+  const source = ensureA7sBuilderSource({ explicitSource: a7sSource, plan, commit: release.commit })
   const a7sModules = siteConfig.saas?.a7sModules?.length ? siteConfig.saas.a7sModules : ['commerce']
   const requestedDesign = (designSlug?.trim() || siteConfig.theme.designSlug || '').trim()
   const isDesignBookmark = requestedDesign === 'designbookmark'
@@ -148,14 +151,15 @@ export async function planOrCreateA7sSaasSite({
     },
   }
 
-  const shouldEmitIndexNowKey =
+  const publicSite =
     siteConfig.environment === 'production' &&
     !siteConfig.noindex &&
     siteConfig.allowIndexingInProduction &&
-    !isPlaceholderDomain(siteConfig.site.url) &&
-    siteConfig.seo.indexNow.enabled
+    !isPlaceholderDomain(siteConfig.site.url)
+  const shouldEmitIndexNowKey = publicSite && siteConfig.seo.indexNow.enabled
 
   const overlayFilesPlanned = [
+    MOCK_VITE_CONFIG,
     'site.config.json (owner metadata patched)',
     'package.json (additive xiaoyi:* / verify:live / seo:indexnow scripts)',
     '.gitignore (append docs/internal/)',
@@ -165,13 +169,9 @@ export async function planOrCreateA7sSaasSite({
     'public/og-card.png',
     'public/apple-touch-icon.png',
     'public/manifest.webmanifest',
-    'src/styles/motion.css',
-    'scripts/submit-indexnow-core.mjs',
-    'scripts/xiaoyi-indexnow.mjs',
-    'scripts/xiaoyi-verify-live.mjs',
-    'scripts/xiaoyi-geo-check.mjs',
-    'docs/xiaoyi-saas-guide.md',
-    'docs/new-site-intake.md',
+    'src/ProductHome.tsx', 'src/product-home.css', 'src/product-home.json', 'src/routes/index.tsx (owner page)',
+    'AGENTS.md (append UI guide)', 'CLAUDE.md (append UI guide)', 'GEMINI.md (append UI guide)',
+    ...overlayPaths,
   ]
   if (isDesignBookmark) {
     overlayFilesPlanned.push('DESIGN.md (designbookmark)', 'src/styles/design-tokens.css (designbookmark)')
@@ -180,12 +180,9 @@ export async function planOrCreateA7sSaasSite({
     overlayFilesPlanned.push('public/<32-hex-generated-on-create>.txt')
   }
 
-  const tempDir = mkdtempSync(join(tmpdir(), 'xiaoyi-a7s-product-'))
-  const productConfigPath = join(tempDir, 'product.config.json')
-  writeFileSync(productConfigPath, `${JSON.stringify(productConfig, null, 2)}\n`, 'utf8')
-
+  const targetExisted = existsSync(resolvedTarget)
   let a7sStdout = ''
-  try {
+  if (source.sourceKind !== 'not-cached') {
     const cliArgs = [
       join(source.dir, 'scripts', 'create.mjs'),
       '--target',
@@ -195,7 +192,7 @@ export async function planOrCreateA7sSaasSite({
       '--name',
       packageSlug,
       '--product-config',
-      productConfigPath,
+      JSON.stringify(productConfig),
     ]
     if (requestedDesign && !isDesignBookmark) {
       cliArgs.push('--design', requestedDesign)
@@ -203,27 +200,24 @@ export async function planOrCreateA7sSaasSite({
     if (plan) {
       cliArgs.push('--plan')
     }
-    a7sStdout = execFileSync(process.execPath, cliArgs, {
-      cwd: source.dir,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-  } catch (error) {
-    const stderr = error?.stderr ? String(error.stderr).trim() : ''
-    const stdout = error?.stdout ? String(error.stdout).trim() : ''
-    throw new Error(
-      `A7s Builder create failed: ${stderr || stdout || (error instanceof Error ? error.message : String(error))}`,
-    )
-  } finally {
-    rmSync(tempDir, { recursive: true, force: true })
+    try {
+      a7sStdout = execFileSync(process.execPath, cliArgs, {
+        cwd: source.dir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+    } catch (error) {
+      const detail = String(error?.stderr || error?.stdout || '').trim()
+      throw new Error(`A7s Builder create failed: ${detail || 'no output'}`)
+    }
   }
 
   const a7sResult = tryParseJsonFromStdout(a7sStdout)
   const installRegistry = suggestInstallRegistry({ target: resolvedTarget })
 
   if (plan) {
-    if (existsSync(resolvedTarget)) {
-      throw new Error(`Expected --plan to perform zero writes, but target exists: ${resolvedTarget}`)
+    if (existsSync(resolvedTarget) !== targetExisted || (targetExisted && readdirSync(resolvedTarget).some(name => name !== '.DS_Store'))) {
+      throw new Error(`A7s --plan changed target: ${resolvedTarget}`)
     }
     return {
       mode: 'plan',
@@ -233,10 +227,11 @@ export async function planOrCreateA7sSaasSite({
       packageName: packageSlug,
       target: resolvedTarget,
       environment: siteConfig.environment,
-      noindex: siteConfig.noindex,
+      noindex: !publicSite,
       a7sSource: source,
       a7sModules,
       a7sPlan: a7sResult,
+      planScope: source.sourceKind === 'not-cached' ? 'overlay-only' : 'upstream-and-overlay',
       wouldWriteOverlayCount: overlayFilesPlanned.length,
       xiaoyiOverlayFiles: overlayFilesPlanned,
       indexNow: {
@@ -245,12 +240,13 @@ export async function planOrCreateA7sSaasSite({
       },
       ...(requestedDesign ? { design: { slug: requestedDesign, source: isDesignBookmark ? 'curated' : 'a7s-upstream' } } : {}),
       ...(installRegistry ? { installRegistry } : {}),
-      upstream: UPSTREAM_A7S,
+      upstream: release,
     }
   }
 
   const physicalTarget = await realpath(resolvedTarget)
-  const overlayWritten = []
+  await configureCommerceMock(physicalTarget)
+  const overlayWritten = [MOCK_VITE_CONFIG]
 
   // 1. Generate deterministic raster PNG OG/touch brand assets & manifest
   const brandAssets = generateBrandAssets(siteConfig)
@@ -287,26 +283,41 @@ export async function planOrCreateA7sSaasSite({
     designSummary = { slug: requestedDesign, source: 'a7s-upstream' }
   }
 
-  // 3. Add restrained motion CSS layer
-  const motionDest = join(physicalTarget, 'src', 'styles', 'motion.css')
-  await mkdir(dirname(motionDest), { recursive: true })
-  await copyFile(join(SHARED_DIR, 'src', 'styles', 'motion.css'), motionDest)
-  overlayWritten.push('src/styles/motion.css')
+  // 仅新建站点接管首页，升级时保留站主对路由及产品的所有修改。
+  const route = join(physicalTarget, 'src/routes/index.tsx')
+  if (existsSync(route)) {
+    const original = await readFile(route, 'utf8')
+    const marker = "import { BuildingPlaceholder } from '../studio/BuildingPlaceholder'"
+    if (!original.includes(marker) || !original.includes('component: BuildingPlaceholder,')) throw new Error('请核对上游首页路由变化')
+    for (const name of ['ProductHome.tsx', 'product-home.css']) {
+      await writeFile(join(physicalTarget,'src',name), await readFile(join(ROOT_DIR,'templates/saas-overlay',name)), {flag:'wx'})
+      overlayWritten.push('src/'+name)
+    }
+    const copy = { name: siteConfig.brand.name, title: siteConfig.brand.tagline, description: siteConfig.seo.defaultDescription,
+      audience: siteConfig.saas?.audience ?? '', action: siteConfig.saas?.primaryAction ?? 'Get started',
+      demo: siteConfig.saas?.demo ?? '', pricing:'See available plans in your account.', direction: siteConfig.theme.direction }
+    await writeFile(join(physicalTarget,'src/product-home.json'), JSON.stringify(copy,null,2)+'\n', {flag:'wx'})
+    await writeFile(route,original.replace(marker, "import { ProductHome } from '../ProductHome'").replace('component: BuildingPlaceholder,','component: ProductHome,'))
+    overlayWritten.push('src/product-home.json','src/routes/index.tsx')
+  }
 
-  // 4. Add XiaoYi IndexNow, verify-live, GEO check scripts & docs
-  const scriptsToCopy = [
-    [join(SHARED_DIR, 'scripts', 'submit-indexnow-core.mjs'), 'scripts/submit-indexnow-core.mjs'],
-    [join(OVERLAY_DIR, 'scripts', 'xiaoyi-indexnow.mjs'), 'scripts/xiaoyi-indexnow.mjs'],
-    [join(OVERLAY_DIR, 'scripts', 'xiaoyi-verify-live.mjs'), 'scripts/xiaoyi-verify-live.mjs'],
-    [join(OVERLAY_DIR, 'scripts', 'xiaoyi-geo-check.mjs'), 'scripts/xiaoyi-geo-check.mjs'],
-    [join(OVERLAY_DIR, 'docs', 'xiaoyi-saas-guide.md'), 'docs/xiaoyi-saas-guide.md'],
-    [join(ROOT_DIR, 'docs', 'new-site-intake.md'), 'docs/new-site-intake.md'],
-  ]
-  for (const [src, relDest] of scriptsToCopy) {
-    const dest = join(physicalTarget, relDest)
+  const managedFiles = {}
+  for (const { rel, full } of overlayFiles(ROOT_DIR)) {
+    const dest = join(physicalTarget, rel)
+    const content = await readFile(full)
     await mkdir(dirname(dest), { recursive: true })
-    await copyFile(src, dest)
-    overlayWritten.push(relDest)
+    await writeFile(dest, content)
+    managedFiles[rel] = sha256Hex(content)
+    overlayWritten.push(rel)
+  }
+
+  // ---- 仅在生成新站时补充导航，保留上游规则与站主后续修改 ----
+  for (const name of ['AGENTS.md','CLAUDE.md','GEMINI.md']) {
+    const dest=join(physicalTarget,name)
+    const prior=existsSync(dest) ? await readFile(dest,'utf8') : name==='AGENTS.md' ? '' : '@AGENTS.md\n'
+    const link='界面改动先读 [设计规范](docs/ui-system.md)，按站型查 [任务示例](docs/ui-patterns.json)。'
+    await writeFile(dest,prior+'\n'+link+'\n')
+    overlayWritten.push(name)
   }
 
   // 5. Auto-generate unique IndexNow verification file strictly for public production sites
@@ -326,6 +337,7 @@ export async function planOrCreateA7sSaasSite({
     : {}
   const patchedSiteConfig = {
     ...a7sSiteConfig,
+    testProtection: !publicSite,
     theme: {
       ...(a7sSiteConfig.theme ?? {}),
       preset: isDesignBookmark ? 'design-md' : (a7sSiteConfig.theme?.preset ?? upstreamPreset),
@@ -336,10 +348,7 @@ export async function planOrCreateA7sSaasSite({
       siteName: siteConfig.brand.name,
       title: siteConfig.brand.name,
       description: siteConfig.seo.defaultDescription,
-      siteUrl:
-        siteConfig.environment === 'production' && !siteConfig.noindex && !isPlaceholderDomain(siteConfig.site.url)
-          ? siteConfig.site.url
-          : (a7sSiteConfig.seo?.siteUrl ?? ''),
+      siteUrl: publicSite ? siteConfig.site.url : '',
       ogImage: '/og-card.png',
       twitterCard: siteConfig.seo.twitterCard,
     },
@@ -379,12 +388,13 @@ export async function planOrCreateA7sSaasSite({
   // 9. Write xiaoyi.overlay.json (separate from A7s starter.json — NEVER touch starter.json!)
   const overlayMeta = {
     overlay: STARTER_NAME,
+    managedFiles,
     xiaoyiStarterVersion: STARTER_VERSION,
     backend: 'a7s-builder-commerce',
-    upstream: UPSTREAM_A7S,
+    upstream: release,
     a7sModules,
     environment: siteConfig.environment,
-    noindex: siteConfig.noindex,
+    noindex: !publicSite,
     allowIndexingInProduction: siteConfig.allowIndexingInProduction,
     paymentsProvider: siteConfig.payments?.provider ?? 'waffo',
     aiCrawlers: siteConfig.seo.aiCrawlers ?? 'allow',
@@ -421,7 +431,7 @@ export async function planOrCreateA7sSaasSite({
     packageName: packageSlug,
     target: physicalTarget,
     environment: siteConfig.environment,
-    noindex: siteConfig.noindex,
+    noindex: !publicSite,
     a7sSource: source,
     a7sStarterGenerator: starterJson?.generator ?? null,
     a7sModules,
@@ -430,6 +440,6 @@ export async function planOrCreateA7sSaasSite({
     indexNow: indexNowMeta,
     ...(designSummary ? { design: designSummary } : {}),
     ...(installRegistry ? { installRegistry } : {}),
-    upstream: UPSTREAM_A7S,
+    upstream: release,
   }
 }

@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 使用临时输出与静态站配置。
+ * [OUTPUT]: 验证行业隔离、静态模板、同步、资源和预演约定。
+ * [POS]: 母工程回归测试，SaaS 用例另见 saas.test.mjs。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -172,7 +178,7 @@ test('rebranded lite and tool sites carry zero old brand or domain residue and k
       targetPath: toolTarget,
     })
 
-    for (const rel of ['site.config.json', 'README.md', 'AGENTS.md', 'public/favicon.svg', 'public/og-card.svg', 'package.json']) {
+    for (const rel of ['site.config.json', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'docs/ui-system.md', 'docs/ui-patterns.json', 'public/favicon.svg', 'public/og-card.svg', 'package.json']) {
       const dirContent = readFileSync(join(dirTarget, rel), 'utf8')
       assert.doesNotMatch(dirContent, /Field Index|fieldindex\.example|ListTidy|listtidy\.example|Launch Studio/i, `Lite rebrand ${rel} leaked old brand`)
       assert.doesNotMatch(dirContent, /\/Users\//, `Lite rebrand ${rel} leaked local path`)
@@ -319,7 +325,7 @@ test('generates valid raster PNG OG/touch icons, manifest, CI workflow, and mana
     assert.equal(siteCfg.seo.ogImage, '/og-card.png')
 
     const starter = JSON.parse(readFileSync(join(target, 'starter.json'), 'utf8'))
-    assert.equal(starter.xiaoyiStarterVersion, '0.9.0')
+    assert.equal(starter.xiaoyiStarterVersion, '0.13.0')
     assert.ok(starter.managedFiles['src/lib/seo.ts'])
     assert.ok(starter.managedFiles['scripts/verify-live.mjs'])
     assert.equal('src/styles/design-tokens.css' in starter.managedFiles, false)
@@ -626,7 +632,9 @@ test('lite generated site surfaces ownerProject badges on cards, download MIME t
     const dirClient = readFileSync(join(out, 'src/client/directory.ts'), 'utf8')
     assert.match(dirClient, /shouldDedupeClick/)
     assert.match(dirClient, /download_initiated/)
-    assert.match(dirClient, /pillRail\.scrollLeft/, 'Pill indicator must account for horizontal rail scrollLeft')
+    assert.match(dirClient, /active\.scrollIntoView/ )
+    assert.match(dirClient, /pill\.setAttribute\('aria-current', 'true'\)/)
+    assert.doesNotMatch(pagesTs, /data-pill-indicator/)
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
@@ -680,111 +688,25 @@ test('wiki template plans/creates 6 cross-linked articles, supports multi-locale
   }
 })
 
-function createMockA7sFixture(dir) {
-  mkdirSync(join(dir, 'scripts'), { recursive: true })
-  const createScript = `
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-const args = process.argv.slice(2)
-const get = (k) => { const i = args.indexOf(k); return i !== -1 ? args[i + 1] : null }
-const target = get('--target')
-const isPlan = args.includes('--plan')
-const name = get('--name') || 'mock-saas'
-const modules = (get('--modules') || '').split(',').filter(Boolean)
-if (isPlan) {
-  console.log(JSON.stringify({ mode: 'plan', project: name, modules }))
-  process.exit(0)
-}
-mkdirSync(join(target, 'commerce', 'migrations'), { recursive: true })
-mkdirSync(join(target, '.agents', 'skills', 'security-scan', 'scripts'), { recursive: true })
-const migrations = [
-  '0001_identity.sql', '0002_billing.sql', '0003_dodo_portal.sql', '0004_account_settings.sql',
-  '0005_resources.sql', '0006_auth_and_audit.sql', '0007_integrity_and_verification.sql',
-  '0008_consistency_and_hardening.sql', '0009_admin_platform.sql', '0010_admin_agent_control_plane.sql',
-  '0011_redeem_and_invoices.sql', '0012_disputes_signup_bonus_and_view_as.sql', '0013_read_path_indexes.sql',
-  '0014_account_scoped_balance_view.sql', '0015_payment_settlement.sql',
-]
-for (const m of migrations) writeFileSync(join(target, 'commerce', 'migrations', m), '-- mock\\n', 'utf8')
-writeFileSync(join(target, 'starter.json'), JSON.stringify({ generator: 'a7s-builder', version: '1.8.0', name }, null, 2) + '\\n', 'utf8')
-writeFileSync(join(target, 'site.config.json'), JSON.stringify({ officialDemo: false, theme: { preset: 'vercel', mode: 'system' }, seo: { siteName: 'Launch Studio', title: 'Launch Studio', description: '', siteUrl: '', ogImage: '', twitterCard: 'summary_large_image' }, supportEmail: '', legal: {} }, null, 2) + '\\n', 'utf8')
-writeFileSync(join(target, 'package.json'), JSON.stringify({ name, scripts: { dev: 'node scripts/dev.mjs', typecheck: 'tsc --noEmit' }, dependencies: { react: '19.2.7' } }, null, 2) + '\\n', 'utf8')
-writeFileSync(join(target, '.gitignore'), 'node_modules/\\n.dev.vars\\n.env*\\n*.secrets.json\\n', 'utf8')
-writeFileSync(join(target, '.agents', 'skills', 'security-scan', 'scripts', 'scan.mjs'), 'export {}', 'utf8')
-console.log(JSON.stringify({ mode: 'create', project: name, modules }))
-`
-  writeFileSync(join(dir, 'scripts', 'create.mjs'), createScript, 'utf8')
-}
-
-test('saas template bridges official A7s Builder with upgrade-safe XiaoYi overlay and blocks sync:site', async () => {
-  const base = makeTempDir()
-  try {
-    const mockA7s = join(base, 'mock-a7s')
-    createMockA7sFixture(mockA7s)
-
-    const plannedTarget = join(base, 'saas-plan')
-    const planRes = await planOrCreateSite({
-      template: 'saas',
-      configPath: join(ROOT, 'examples/saas-app.json'),
-      targetPath: plannedTarget,
-      plan: true,
-      a7sSource: mockA7s,
-    })
-    assert.equal(planRes.mode, 'plan')
-    assert.equal(planRes.backend, 'a7s-builder-commerce')
-    assert.deepEqual(planRes.a7sModules, ['commerce'])
-    assert.equal(existsSync(plannedTarget), false)
-
-    const saasTarget = join(base, 'saas-created')
-    const createRes = await planOrCreateSite({
-      template: 'saas',
-      configPath: join(ROOT, 'examples/saas-app.json'),
-      designSlug: 'designbookmark',
-      targetPath: saasTarget,
-      a7sSource: mockA7s,
-    })
-    assert.equal(createRes.backend, 'a7s-builder-commerce')
-    assert.equal(createRes.a7sStarterGenerator, 'a7s-builder')
-
-    // Upstream starter.json stays untouched
-    const upstreamStarter = JSON.parse(readFileSync(join(saasTarget, 'starter.json'), 'utf8'))
-    assert.equal(upstreamStarter.generator, 'a7s-builder')
-    assert.equal(upstreamStarter.version, '1.8.0')
-
-    // Overlay files & additive scripts present without removing upstream scripts/deps
-    const pkg = JSON.parse(readFileSync(join(saasTarget, 'package.json'), 'utf8'))
-    assert.equal(pkg.scripts.dev, 'node scripts/dev.mjs')
-    assert.equal(pkg.dependencies.react, '19.2.7')
-    assert.equal(pkg.scripts['xiaoyi:check'], 'node scripts/xiaoyi-geo-check.mjs')
-    assert.equal(pkg.scripts['verify:live'], 'node scripts/xiaoyi-verify-live.mjs')
-    assert.equal(pkg.scripts['seo:indexnow'], 'node scripts/xiaoyi-indexnow.mjs')
-    assert.equal(existsSync(join(saasTarget, 'DESIGN.md')), true)
-    assert.equal(existsSync(join(saasTarget, 'src/styles/design-tokens.css')), true)
-    assert.equal(existsSync(join(saasTarget, 'src/styles/motion.css')), true)
-    assert.equal(existsSync(join(saasTarget, 'xiaoyi.overlay.json')), true)
-    assert.match(readFileSync(join(saasTarget, '.gitignore'), 'utf8'), /^docs\/internal\/$/m)
-
-    // Preview geo check passes cleanly
-    execFileSync(process.execPath, [join(saasTarget, 'scripts/xiaoyi-geo-check.mjs')], { cwd: saasTarget })
-
-    // sync:site explicitly rejects A7s-backed SaaS targets
-    await assert.rejects(
-      () => syncOrPlanSite({ targetPath: saasTarget, apply: false }),
-      /a7s-builder/i,
-    )
-
-    // Public production SaaS emits unique IndexNow key and passes dry-run checks
-    const liveTarget = join(base, 'saas-live')
-    const liveRes = await planOrCreateSite({
-      template: 'saas',
-      configPath: join(ROOT, 'examples/saas-app-live.json'),
-      targetPath: liveTarget,
-      a7sSource: mockA7s,
-    })
-    assert.equal(liveRes.indexNow.enabled, true)
-    execFileSync(process.execPath, [join(liveTarget, 'scripts/xiaoyi-geo-check.mjs')], { cwd: liveTarget })
-    execFileSync(process.execPath, [join(liveTarget, 'scripts/xiaoyi-verify-live.mjs'), '--dry-run'], { cwd: liveTarget })
-    execFileSync(process.execPath, [join(liveTarget, 'scripts/xiaoyi-indexnow.mjs'), '--dry-run'], { cwd: liveTarget })
-  } finally {
-    rmSync(base, { recursive: true, force: true })
+test('按需生成图鉴和农场站，三种 Wiki 不混入其他行业的内容或场景图',async t=>{
+  const base=mkdtempSync(join(tmpdir(),'xy-game-'))
+  t.after(()=>rmSync(base,{recursive:true,force:true}))
+  for(const profile of ['wiki-game','wiki-farm','wiki']){
+    const targetPath=join(base,profile)
+    const args={template:'wiki',targetPath,configPath:join(ROOT,'examples',profile+'.json')}
+    await planOrCreateSite({...args,plan:true})
+    assert.equal(existsSync(targetPath),false)
+    await planOrCreateSite(args)
+    const game=profile==='wiki-game'
+    const farm=profile==='wiki-farm'
+    const site=JSON.parse(readFileSync(join(targetPath,'site.config.json'),'utf8'))
+    assert.equal(site.wiki.profile,game?'game':farm?'farm':undefined)
+    for(const entry of ['public/honeybrook.webp','public/almanac.webp','content/farm.json','src/lib/harvest.ts','docs/farm-wiki.md']) {
+      assert.equal(existsSync(join(targetPath,entry)),farm)
+    }
+    for(const entry of ['public/vale.webp','content/game.json','src/render/relics.ts','content/articles/04-ore.md']) {
+      assert.equal(existsSync(join(targetPath,entry)),game)
+    }
+    assert.equal(existsSync(join(targetPath,'content/articles/02-information-architecture.md')),!game && !farm)
   }
 })

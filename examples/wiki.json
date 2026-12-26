@@ -7,14 +7,16 @@
   "brand": {
     "name": "Atlas Field Wiki",
     "shortName": "AW",
-    "tagline": "Plain-text Markdown knowledge base with bidirectional wikilinks and instant offline search.",
-    "accentColor": "#0f766e",
+    "tagline": "A field guide to publishing a knowledge base.",
+    "accentColor": "#165348",
     "contactEmail": "hello@atlaswiki.example"
   },
   "site": {
     "url": "https://atlaswiki.example",
     "defaultLocale": "en",
-    "supportedLocales": ["en"]
+    "supportedLocales": [
+      "en"
+    ]
   },
   "theme": {
     "preset": "designbookmark",
@@ -27,10 +29,10 @@
     "twitterCard": "summary_large_image"
   },
   "wiki": {
-    "heroEyebrow": "Operational knowledge base",
-    "heroTitle": "Atlas Field Wiki",
-    "heroDescription": "Reference documentation written in plain Markdown with verified bidirectional wikilinks, RSS updates, and zero-tracker offline search.",
-    "searchPlaceholder": "Search guides, headings, or tags... (/)"
+    "heroEyebrow": "Atlas Field Wiki",
+    "heroTitle": "The field guide",
+    "heroDescription": "From your first Markdown page to a live knowledge base.",
+    "searchPlaceholder": "Search the guide"
   },
   "features": {
     "login": false,

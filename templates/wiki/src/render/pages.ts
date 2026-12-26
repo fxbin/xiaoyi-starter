@@ -1,8 +1,15 @@
 /**
+ * [INPUT]: 站点配置、行业组件、页面内容与语言。
+ * [OUTPUT]: 静态页面、行业导航与体验方向属性。
+ * [POS]: wiki 的预渲染入口。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+/**
  * Static HTML renderer for the Wiki / Knowledge Base template.
  * Emits 3-column editorial layout (left sidebar, center prose, right TOC),
  * bidirectional backlinks, previous/next links, offline search-index.json, and RSS 2.0.
  */
+import { wikiProfile } from './profile.ts'
 import {
   buildLocaleAlternates,
   getLocaleLabel,
@@ -123,7 +130,7 @@ function renderDocument(options: {
   const switcher = renderLocaleSwitcher(site, locale, basePath)
 
   return `<!doctype html>
-<html lang="${escapeHtml(locale)}" data-locale="${escapeHtml(locale)}" data-preset="${escapeHtml(site.theme.preset)}" data-theme="${escapeHtml(site.theme.mode)}" data-env="${mode}" style="${styleAttr}">
+<html${site.wiki?.profile === 'game' ? ' data-game=""' : site.wiki?.profile === 'farm' ? ' data-farm=""' : ''} lang="${escapeHtml(locale)}" data-locale="${escapeHtml(locale)}" data-preset="${escapeHtml(site.theme.preset)}" data-theme="${escapeHtml(site.theme.mode)}" data-direction="${escapeHtml(site.theme.direction ?? '')}" data-env="${mode}" style="${styleAttr}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -135,12 +142,14 @@ function renderDocument(options: {
     <header class="site-header">
       <div class="shell header-inner">
         <a class="brand-link" href="${escapeHtml(localized('/'))}">
-          <span class="brand-mark" aria-hidden="true">${escapeHtml(site.brand.shortName)}</span>
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M1 25 12 7l4 7 5-8 10 19H1Zm5-3h10l-4-8zm13 0h7l-5-10-3 5z" fill="currentColor" fill-rule="evenodd"/></svg></span>
           <span>${escapeHtml(site.brand.name)}</span>
         </a>
         <div class="header-right">
           <nav class="header-nav" aria-label="${escapeHtml(msg['nav.primary'])}">
             <a class="nav-link" href="${escapeHtml(localized('/'))}"${options.activeNav === 'home' ? ' aria-current="page"' : ''}>${escapeHtml(msg['nav.home'])}</a>
+            ${site.wiki?.profile==='farm' ? `<a class="nav-link" href="${escapeHtml(localized('/'))}#planting">Planting</a><a class="nav-link" href="${escapeHtml(localized('/'))}#gifts">Gifts</a>` : ''}
+            ${site.wiki?.profile==='game' ? `<a class="nav-link" href="${escapeHtml(localized('/'))}#codex">Index</a><a class="nav-link" href="${escapeHtml(localized('/'))}#craft">Crafting</a>` : ''}
             <a class="nav-link" href="${escapeHtml(localized('/privacy/'))}"${options.activeNav === 'privacy' ? ' aria-current="page"' : ''}>${escapeHtml(msg['nav.privacy'])}</a>
             <a class="nav-link" href="${escapeHtml(localized('/rss.xml'))}">${escapeHtml(msg['nav.rss'])}</a>
           </nav>${switcher}
@@ -245,12 +254,13 @@ export function buildAllWikiPages(
     })
 
     // Home / Wiki Hub
-    const homeSidebar = renderSidebarNav(data.sections, site, locale)
+
     const sectionCards = data.sections
-      .map((sec) => {
+      .map((sec,index) => {
         const href = localized(`/sections/${sec.slug}/`)
         const countLabel = interpolate(msg['home.articleCount'], { count: sec.articles.length })
         return `<a class="section-card" href="${escapeHtml(href)}">
+  <span class="chapter-number" aria-hidden="true">${String(index+1).padStart(2,'0')} <span>↗</span></span>
   <div class="section-card-head">
     <strong>${escapeHtml(sec.title)}</strong>
     <span class="metric-pill">${escapeHtml(countLabel)}</span>
@@ -265,16 +275,11 @@ export function buildAllWikiPages(
       .join('\n')
 
     const homeRoute = localized('/')
-    const homeMain = `      <div class="shell wiki-shell wiki-shell-hub">
-        <details class="wiki-mobile-nav">
-          <summary>${escapeHtml(msg['nav.browseMenu'])}</summary>
-          ${homeSidebar}
-        </details>
-        <aside class="wiki-sidebar" aria-label="${escapeHtml(msg['nav.sections'])}">
-          ${homeSidebar}
-        </aside>
+    const profile = wikiProfile(site, data, localized, mode)
+    const homeMain = profile?.home(renderSearchWidget(locale,site,wikiConfig.searchPlaceholder)) ?? `<div class="shell field-hub">
         <div class="wiki-content">
           <section class="wiki-hero">
+            <div class="atlas-art" aria-hidden="true"></div>
             <div class="eyebrow">${escapeHtml(wikiConfig.heroEyebrow)}</div>
             <h1 class="wiki-title">${escapeHtml(wikiConfig.heroTitle)}</h1>
             <p class="wiki-lead">${escapeHtml(wikiConfig.heroDescription)}</p>
@@ -470,9 +475,13 @@ export function buildAllWikiPages(
             </div>
           </header>
           ${fallbackBanner}
+          ${profile?.article(article) ?? ''}
+          <div data-reading></div>
+          ${tocHtml ? `<details class="inline-toc"><summary>${escapeHtml(msg['article.toc'])}</summary>${tocHtml}</details>` : ''}
           <div class="wiki-prose">
             ${article.html}
           </div>
+          <div data-helpful></div>
           <section class="backlinks-panel">
             <h2>${escapeHtml(msg['article.backlinks'])}</h2>
             ${backlinksHtml}

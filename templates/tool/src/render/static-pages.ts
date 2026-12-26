@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 站点配置、页面内容与语言。
+ * [OUTPUT]: 静态页面和体验方向属性。
+ * [POS]: tool 的预渲染入口。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import {
   buildLocaleAlternates,
   getLocaleLabel,
@@ -53,7 +59,7 @@ function renderChrome(
     <header class="site-header">
       <div class="shell header-inner">
         <a class="brand-link" href="${escapeHtml(localized('/'))}">
-          <span class="brand-mark" aria-hidden="true">${escapeHtml(site.brand.shortName)}</span>
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M8 10h16M8 16h8M8 22h5M18 21l2 2 5-6" fill="none" stroke="var(--xy-on)" stroke-width="2.4" stroke-linecap="round"/></svg></span>
           <span>${escapeHtml(site.brand.name)}</span>
         </a>
         <div class="header-right">
@@ -111,7 +117,7 @@ function renderDocument(options: {
   const body = renderChrome(site, locale, basePath, options.active, options.mainHtml, wrapInRoot)
 
   return `<!doctype html>
-<html lang="${escapeHtml(locale)}" data-locale="${escapeHtml(locale)}" data-preset="${escapeHtml(site.theme.preset)}" data-theme="${escapeHtml(site.theme.mode)}" data-env="${mode}" style="${styleAttr}">
+<html lang="${escapeHtml(locale)}" data-locale="${escapeHtml(locale)}" data-preset="${escapeHtml(site.theme.preset)}" data-theme="${escapeHtml(site.theme.mode)}" data-direction="${escapeHtml(site.theme.direction ?? '')}" data-env="${mode}" style="${styleAttr}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

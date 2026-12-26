@@ -7,14 +7,16 @@
   "brand": {
     "name": "ListTidy Pro",
     "shortName": "LT",
-    "tagline": "Trim spaces, drop blank lines, and deduplicate UTF-8 text lists locally in your browser.",
-    "accentColor": "#0f766e",
+    "tagline": "Clean text lists in your browser.",
+    "accentColor": "#3e55d9",
     "contactEmail": "hello@listtidy.example"
   },
   "site": {
     "url": "https://listtidy.example",
     "defaultLocale": "en",
-    "supportedLocales": ["en"]
+    "supportedLocales": [
+      "en"
+    ]
   },
   "theme": {
     "preset": "vercel",
@@ -22,7 +24,7 @@
   },
   "seo": {
     "titleTemplate": "%s | ListTidy Pro",
-    "defaultDescription": "Clean messy text lists locally in your browser with optional one-time supporter pass scaffolding powered by Waffo Pancake.",
+    "defaultDescription": "Clean messy text lists locally in your browser with an optional one-time purchase for a printable checklist.",
     "twitterCard": "summary_large_image",
     "aiCrawlers": "allow",
     "indexNow": {
@@ -47,18 +49,18 @@
     "plans": [
       {
         "id": "pro-pass",
-        "name": "ListTidy Pro Pass",
-        "description": "One-time supporter and batch preset unlock.",
+        "name": "Printable checklist",
+        "description": "Download a printable checklist from your cleaned list.",
         "amountCents": 900,
         "billing": "one_time"
       }
     ]
   },
   "tool": {
-    "heroEyebrow": "Browser list cleaner",
-    "heroTitle": "Clean and deduplicate text lists",
-    "heroDescription": "Paste one item per line to trim spaces, drop blank rows, keep first occurrences, inspect every change, and export clean UTF-8 text.",
-    "privacyBadge": "Local only · Zero uploads or input logging",
+    "heroEyebrow": "List cleaner",
+    "heroTitle": "Clean up your list",
+    "heroDescription": "Paste one item per line. Get a tidy list without changing the order.",
+    "privacyBadge": "Only on this device",
     "downloadFilename": "listtidy-cleaned-list.txt"
   }
 }

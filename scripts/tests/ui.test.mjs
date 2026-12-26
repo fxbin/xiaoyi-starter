@@ -1,0 +1,52 @@
+/**
+ * [INPUT]: 设计目录、任务检索 CLI 与临时验收记录。
+ * [OUTPUT]: 验证双语匹配、源码存在、无匹配退出码与评分降级。
+ * [POS]: 只验证离线证据契约。视觉与交互由真实 Chrome 验收。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { resolve } from 'node:path'
+const root=resolve(import.meta.dirname,'../..')
+function run(args,status=0){
+  const output=spawnSync(process.execPath,['scripts/ui.mjs',...args],{cwd:root,encoding:'utf8'})
+  assert.equal(output.status,status,output.stderr)
+  return JSON.parse(output.stdout)
+}
+test('设计示例按站型和中英文任务检索，空结果不推荐无关界面',()=>{
+  const entries=run(['find'])
+  assert.equal(new Set(entries.map(e=>e.id)).size,8)
+  for(const entry of entries){
+    const folder=['game','farm'].includes(entry.requires)?'wiki-'+entry.requires:entry.requires==='waffo'?'one-time':entry.template==='saas'?'saas-overlay':entry.template
+    const src=entry.template==='saas'?entry.source.replace(/^src\//,''):entry.source
+    assert.ok(existsSync(resolve(root,'templates',folder,src)),src)
+    assert.ok(entry.avoid && entry.example && entry.verify && entry.states.length>=4)
+  }
+  for (const [query,id] of [['模拟经营','farm-wiki'],['种植日历','farm-wiki'],['游戏 Wiki','game-wiki'],['知识库搜索','search'],['恢复购买','restore'],['去重','clean'],['quote','quote'],['gallery','directory'],['profile','account']]) {
+    assert.equal(run(['find',query])[0].id,id)
+  }
+  assert.deepEqual(run(['find','文章搜索','--template','lite'],1),[])
+  assert.deepEqual(run(['find','unknownXYZ'],1),[])
+})
+test('自动分不能替代人工评价，缺少手机任务或变量失败扣分',t=>{
+  const target=mkdtempSync(resolve(tmpdir(),'xy-ui-'))
+  t.after(()=>rmSync(target,{recursive:true,force:true}))
+  const dir=resolve(target,'docs/internal/ux')
+  mkdirSync(dir,{recursive:true})
+  const report={template:'wiki',ok:true,errors:[],tasks:[390,1440].map(width=>({width,searchRetry:true,reading:true})),
+    viewports:[320,390,430,1280,1440,1920].map(width=>({width,overflow:0,first:90,headings:1,unnamed:0,ui:{issues:[],ratios:{a:5,b:6,c:7,d:9}}}))}
+  const score=status=>{
+    writeFileSync(resolve(dir,'report.json'),JSON.stringify(report))
+    return run(['score','--target',target],status)
+  }
+  const good=score(0)
+  assert.equal(good.earned,60)
+  assert.equal(good.total,null)
+  report.tasks.shift()
+  assert.equal(score(1).earned,35)
+  report.viewports[0].ui.issues.push('missing token')
+  assert.equal(score(1).earned,25)
+})

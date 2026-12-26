@@ -1,0 +1,152 @@
+{
+  "sample": true,
+  "patch": "1.0",
+  "source": "Fictional almanac",
+  "seasons": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Winter"
+  ],
+  "days": 28,
+  "crops": {
+    "carrot": {
+      "icon": 0,
+      "season": "Spring",
+      "grow": 4,
+      "again": 0,
+      "seed": 12,
+      "sell": 30
+    },
+    "strawberry": {
+      "icon": 1,
+      "season": "Spring",
+      "grow": 7,
+      "again": 4,
+      "seed": 50,
+      "sell": 42
+    },
+    "radish": {
+      "icon": 2,
+      "season": "Spring",
+      "grow": 3,
+      "again": 0,
+      "seed": 10,
+      "sell": 19
+    },
+    "cauliflower": {
+      "icon": 3,
+      "season": "Spring",
+      "grow": 10,
+      "again": 0,
+      "seed": 40,
+      "sell": 118
+    },
+    "corn": {
+      "icon": 4,
+      "season": "Summer",
+      "grow": 8,
+      "again": 4,
+      "seed": 54,
+      "sell": 50
+    },
+    "tomato": {
+      "icon": 5,
+      "season": "Summer",
+      "grow": 5,
+      "again": 3,
+      "seed": 36,
+      "sell": 24
+    },
+    "watermelon": {
+      "icon": 6,
+      "season": "Summer",
+      "grow": 11,
+      "again": 0,
+      "seed": 60,
+      "sell": 168
+    },
+    "blueberry": {
+      "icon": 7,
+      "season": "Summer",
+      "grow": 9,
+      "again": 4,
+      "seed": 70,
+      "sell": 55
+    },
+    "pumpkin": {
+      "icon": 8,
+      "season": "Autumn",
+      "grow": 12,
+      "again": 0,
+      "seed": 80,
+      "sell": 220
+    },
+    "eggplant": {
+      "icon": 9,
+      "season": "Autumn",
+      "grow": 6,
+      "again": 3,
+      "seed": 40,
+      "sell": 28
+    },
+    "onion": {
+      "icon": 10,
+      "season": "Autumn",
+      "grow": 5,
+      "again": 0,
+      "seed": 14,
+      "sell": 38
+    },
+    "wheat": {
+      "icon": 11,
+      "season": "Autumn",
+      "grow": 4,
+      "again": 0,
+      "seed": 9,
+      "sell": 21
+    }
+  },
+  "villagers": {
+    "nell": {
+      "icon": 12,
+      "season": "Spring",
+      "day": 12,
+      "loves": [
+        "strawberry",
+        "carrot",
+        "blueberry"
+      ]
+    },
+    "otis": {
+      "icon": 13,
+      "season": "Summer",
+      "day": 18,
+      "loves": [
+        "corn",
+        "wheat",
+        "pumpkin"
+      ]
+    },
+    "cleo": {
+      "icon": 14,
+      "season": "Autumn",
+      "day": 7,
+      "loves": [
+        "onion",
+        "tomato",
+        "cauliflower"
+      ]
+    },
+    "finn": {
+      "icon": 15,
+      "season": "Winter",
+      "day": 15,
+      "loves": [
+        "watermelon",
+        "eggplant",
+        "radish"
+      ]
+    }
+  }
+}

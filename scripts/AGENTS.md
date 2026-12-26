@@ -1,0 +1,12 @@
+# scripts/
+> L2 | Parent: ../AGENTS.md
+
+- ui.mjs 查询设计场景、核算自动分项并比对 Astryx 版本。
+- create-site.mjs 解析建站参数并输出 JSON 结果。
+- sync-site.mjs 区分差异预演与快进写入。
+- maintain.mjs 解析发行检查、演练、站点登记及叠加同步参数。
+- lib/ 执行建站、配置校验与同步。
+- locks/ 保存静态站首次安装的冻结依赖。
+- tests/ 校验生成物及本地 HTTP 行为。
+
+[PROTOCOL]: Update this header on change, then check AGENTS.md

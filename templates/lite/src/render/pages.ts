@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 目录条目与多语言配置。
+ * [OUTPUT]: 列表、分类、详情和方法页。
+ * [POS]: 渐进增强前保留全部静态条目。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import {
   buildLocaleAlternates,
   getLocaleLabel,
@@ -19,6 +25,7 @@ import {
   type SitemapEntry,
 } from '../lib/seo.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
+import { cover } from './cover.ts'
 import { renderLayout } from './layout.ts'
 import { type DirectoryDataset, type DirectoryItem, getCategories } from './types.ts'
 
@@ -79,17 +86,19 @@ function renderCard(
     ? `<span class="badge">${escapeHtml(msg['badge.ownerProject'])}</span>`
     : ''
 
-  return `<article class="skill-card" data-skill-card data-category="${escapeHtml(item.categorySlug)}" data-owner-project="${item.ownerProject}" data-search="${escapeHtml(searchBlob)}">
+  const hue = [...item.category].reduce((n,c)=>(n*31+c.charCodeAt(0))%360,0)
+  return `<article style="--category-hue:${hue}" class="skill-card" data-skill-card data-key="${escapeHtml(item.id)}" data-category="${escapeHtml(item.categorySlug)}" data-owner-project="${item.ownerProject}" data-search="${escapeHtml(searchBlob)}">
+        ${cover(item.name,item.id)}
         <div class="card-top">
           <div class="card-badges">
-            <span class="badge">${escapeHtml(item.category)}</span>
+            <span class="badge category-label">${escapeHtml(item.category)}</span>
             ${ownerBadge}
           </div>
           ${renderStatusBadge(item, msg)}
         </div>
         <h2 class="card-title"><a href="${escapeHtml(detailHref)}">${escapeHtml(loc.title)}</a></h2>
         <p class="card-summary">${escapeHtml(loc.summary)}</p>
-        <div class="card-meta">
+        ${item.kind === 'resource' ? `<div class="card-meta">${escapeHtml(item.repository)}</div>` : `<div class="card-meta">
           <div class="card-meta-row">
             <span>${escapeHtml(item.repository)}</span>
             <span>${escapeHtml(item.licenseSignal)}</span>
@@ -98,7 +107,7 @@ function renderCard(
             <span>${escapeHtml(item.name)}</span>
             <span>${escapeHtml(shortCommit(item.commit, msg))}</span>
           </div>
-        </div>
+        </div>`}
         <div class="card-footer">
           <a class="card-link" href="${escapeHtml(detailHref)}">${escapeHtml(msg['card.inspectDetails'])}</a>
           ${sourceLink}
@@ -188,7 +197,7 @@ export function buildAllLitePages(
     const homeBase = '/'
     const homeRoute = localized(homeBase)
     const categoryPills = [
-      `<span class="pill-indicator" aria-hidden="true" data-pill-indicator></span>`,
+
       `<a class="pill motion-press is-active" href="${escapeHtml(homeRoute)}" data-category-pill="" aria-current="true">${escapeHtml(msg['home.all'])} <span class="pill-count">${dataset.items.length}</span></a>`,
       ...categories.map(
         (cat) =>
@@ -203,13 +212,13 @@ export function buildAllLitePages(
       ? `<div class="notice-bar" role="note"><span>${escapeHtml(interpolate(msg['home.sampleBanner'], { count: dataset.items.length }))}</span></div>`
       : `<div class="notice-bar" role="note"><span>${escapeHtml(dirConfig.sampleNotice)}</span><span class="mono">${escapeHtml(interpolate(msg['home.asOf'], { date: dataset.asOf, count: dataset.items.length }))}</span></div>`
 
-    const homeBody = `      <section class="directory-hero">
+    const homeBody = `<div class="collection">
+      <section class="directory-hero">
         <div class="eyebrow">${escapeHtml(dirConfig.heroEyebrow)}</div>
         <h1 class="page-title">${escapeHtml(dirConfig.heroTitle)}</h1>
         <p class="page-lead">${escapeHtml(dirConfig.heroDescription)}</p>
       </section>
 
-      ${sampleBanner}
 
       <section class="controls-panel" aria-label="${escapeHtml(msg['home.filterAria'])}">
         <form class="search-row" action="${escapeHtml(homeRoute)}" method="get" data-filter-form data-home-path="${escapeHtml(homeRoute)}">
@@ -221,16 +230,16 @@ export function buildAllLitePages(
           <button type="submit" class="btn btn-secondary motion-press visually-hidden-search-btn">${escapeHtml(msg['home.searchBtn'])}</button>
           <button type="button" class="btn btn-secondary motion-press" data-clear-filters hidden>${escapeHtml(msg['home.clearFilters'])}</button>
         </form>
-        <nav class="category-strip pill-rail" aria-label="${escapeHtml(msg['home.categoryAria'])}" data-pill-rail>
+        <nav class="category-strip" aria-label="${escapeHtml(msg['home.categoryAria'])}">
             ${categoryPills}
         </nav>
         <div class="result-summary">
           <span data-result-count aria-live="polite" data-showing-template="${escapeHtml(msg['home.showing'])}" data-showing-filtered-template="${escapeHtml(msg['home.showingFiltered'])}">${escapeHtml(interpolate(msg['home.showing'], { visible: dataset.items.length, total: dataset.items.length }))}</span>
-          <span>${escapeHtml(msg['home.uniqueNote'])}</span>
+          <div data-view-controls></div>
         </div>
       </section>
 
-      <section aria-label="${escapeHtml(msg['home.entriesAria'])}">
+      <section class="entries" aria-label="${escapeHtml(msg['home.entriesAria'])}">
         <div class="card-grid" data-card-grid>
       ${cardsHtml}
         </div>
@@ -241,6 +250,7 @@ export function buildAllLitePages(
         </div>
       </section>
 
+      </div>\n      ${sampleBanner}
       <section class="related-section" aria-label="${escapeHtml(msg['home.browseCategoriesAria'])}">
         <h2>${escapeHtml(msg['home.browseCategoriesTitle'])}</h2>
         <div class="category-index">
@@ -456,7 +466,7 @@ export function buildAllLitePages(
               <span class="copy-id-note" role="status" aria-live="polite" data-copy-id-status></span>
             </div>
             <div>
-              <dt>${escapeHtml(msg['detail.skillName'])}</dt>
+              ${item.kind === 'resource' ? `<dt>URL</dt><dd>${escapeHtml(item.source ?? '')}</dd>` : `<dt>${escapeHtml(msg['detail.skillName'])}</dt>
               <dd class="mono">${escapeHtml(item.name)}</dd>
             </div>
             <div>
@@ -473,7 +483,7 @@ export function buildAllLitePages(
             </div>
             <div>
               <dt>${escapeHtml(msg['detail.licenseSignal'])}</dt>
-              <dd>${escapeHtml(item.licenseSignal)}</dd>
+              <dd>${escapeHtml(item.licenseSignal)}</dd>`}
             </div>
             <div>
               <dt>${escapeHtml(msg['detail.verificationStatus'])}</dt>

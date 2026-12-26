@@ -7,6 +7,10 @@ description: Select, compile, and craft a bespoke, Apple-HIG quality visual iden
 
 Use this skill whenever the user starts a new product visual pass, asks to customize brand colors, switch design systems, refresh typography, polish dark/light mode, or eliminate a generic starter appearance.
 
+## XiaoYi task and visual review
+
+Read `docs/ui-system.md`, select a matching task in `docs/ui-patterns.json`, then read `docs/experience.md` when present. Set theme.direction separately from the preset. Keep the primary task in the first viewport. Test a normal result, a long result, an empty result and recovery. Run `pnpm ux:check` on the built local site. Inspect the actual screenshots before updating any visual baseline.
+
 ## 1. Read Before Styling
 
 1. Read `site.config.json` (inspect `officialDemo` and `theme: { preset, designSlug, mode }`).

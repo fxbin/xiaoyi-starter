@@ -1,0 +1,46 @@
+{
+  "template": "wiki",
+  "slug": "honeybrook-wiki",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "Honeybrook Wiki",
+    "shortName": "HB",
+    "tagline": "A fictional farming game almanac. Demo data only.",
+    "accentColor": "#386344",
+    "contactEmail": "hello@honeybrook.example"
+  },
+  "site": {
+    "url": "https://honeybrook.example",
+    "defaultLocale": "en",
+    "supportedLocales": [
+      "en"
+    ]
+  },
+  "theme": {
+    "preset": "vercel",
+    "mode": "light",
+    "direction": "editorial"
+  },
+  "seo": {
+    "titleTemplate": "%s | Honeybrook Wiki",
+    "defaultDescription": "A fictional farming game guide with an interactive planting calendar, crop returns and favorite gifts.",
+    "ogImage": "/og-card.png",
+    "twitterCard": "summary_large_image"
+  },
+  "wiki": {
+    "profile": "farm",
+    "heroEyebrow": "THE FARMER’S ALMANAC",
+    "heroTitle": "Honeybrook",
+    "heroDescription": "Plan a season of harvests and find a gift for every neighbor.",
+    "searchPlaceholder": "Search crops and villagers…"
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  }
+}

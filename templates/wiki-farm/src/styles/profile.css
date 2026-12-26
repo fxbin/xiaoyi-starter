@@ -1,0 +1,148 @@
+/**
+ * [INPUT]: 农场组件、季节状态、场景和手绘图集。
+ * [OUTPUT]: 纸面日历、收获标记、比较表和村民卡片。
+ * [POS]: 只在农场站加载。正文与搜索继续使用通用 Wiki 样式。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+:root[data-farm][data-preset][data-theme] {
+ --background:light-dark(#fbf8ef,#17231d);--foreground:light-dark(#223d2c,#fff5db);
+ --card:light-dark(#fffefa,#22342b);--border:light-dark(#ded9c8,#465648);
+ --surface-subtle:light-dark(#f4f1e5,#304337);--muted-foreground:light-dark(#586450,#cbd3bb);
+ --primary:light-dark(#326449,#afdcb0);--primary-foreground:light-dark(#fffef5,#163320);
+ --xy-action:var(--primary);--xy-on:var(--primary-foreground);--ring:var(--primary);
+ --xy-title:'Newsreader',Georgia,serif;--honey:light-dark(#8d421a,#ffcd86);
+ --peach:light-dark(#ffebc6,#5c3a1c);--sage:light-dark(#eaf1e0,#364b3c);
+ scroll-padding-top:86px
+}
+[data-farm] body{font-family:Geist,system-ui,sans-serif}
+[data-farm] .shell{width:min(1180px,90%)}
+:root[data-farm] .brand-link{font:630 1.38rem var(--xy-title);letter-spacing:-.025em}
+:root[data-farm] .brand-mark{display:inline-grid;place-items:center;width:31px;height:31px;position:relative}
+[data-farm] .brand-mark svg{display:none}
+[data-farm] .brand-mark::before,[data-farm] .brand-mark::after{content:'';width:14px;height:22px;border-radius:100% 0;background:var(--xy-action);transform:rotate(-65deg);position:absolute;left:2px;top:8px}
+[data-farm] .brand-mark::after{transform:rotate(8deg);background:#8da657;left:16px;top:1px}
+:root[data-farm] .nav-link{font-weight:550;font-size:.92rem}
+:root[data-farm] .header-nav{gap:.8rem}
+:root[data-farm] .nav-link[aria-current=page]{color:var(--xy-action)}
+.homestead{position:relative;z-index:3;isolation:isolate;background:#fff5df;color:#173e27;border-bottom:1px solid #ded9c8}
+.homestead::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#fff5df10 0%,#fff5dfde 30%,#fff5df00 55%),url(/honeybrook.webp) center 57% /cover}
+.homestead .shell{padding-block:clamp(2.3rem,3.3vw,4.6rem) 2rem}
+.homestead h1{font:570 clamp(4.1rem,5.9vw,6.5rem)/1 var(--xy-title);letter-spacing:-.056em;max-width:52%;margin:1rem 0 .1rem;overflow-wrap:anywhere}
+.homestead .eyebrow{font-weight:660;color:#81401a;font-size:.76rem;letter-spacing:.15em}
+:root[data-farm] .homestead .eyebrow::before{background:#b96b3c;width:1.75rem;height:2px}
+.homestead .wiki-lead{color:#3e5039;font-size:1.1rem;max-width:min(43%,37ch);margin:.2rem 0 1.45rem}
+.homestead .wiki-search{position:relative;max-width:min(43%,475px)}
+.homestead .wiki-search-input{background:#fffef9;color:#283629;border:1px solid #d2c7ac;border-radius:12px;box-shadow:0 4px 12px #683d1412;color-scheme:light;min-height:52px}
+.homestead .wiki-search-input::placeholder{color:#62665e}
+:root[data-farm] .wiki-search-row::before{background:#456547}
+.homestead .wiki-search-clear,.homestead .wiki-search-row::after{color:#4b5841;background:#f4f0e5;border:1px solid #e6ded0}
+.homestead .wiki-search-hint{display:none}
+.homestead .wiki-search-results{position:absolute;inset:100% 0 auto;z-index:2;color:var(--foreground);max-height:40svh;overscroll-behavior:contain}
+.homestead .intro-links{font-size:.85rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;color:#535940;margin:.35rem 0 0}
+.intro-links a{color:#305132;font-weight:650;min-height:44px;align-content:center;text-underline-offset:4px}
+.almanac>.shell{padding-block:2.2rem 5rem;isolation:isolate}
+.almanac .block-head,.date-title,.price-head,.legend,.person,.fact-name,.favorites,.favorites a,.price-head label,.seasons,#gifts label,.prices th button{display:flex;align-items:center;gap:.7rem}
+.almanac .block-head,.date-title,.price-head{justify-content:space-between;flex-wrap:wrap;margin:0 0 1.3rem}
+.almanac h2,.almanac h3{font:570 2.22rem/1.12 var(--xy-title);letter-spacing:-.032em;margin:0}
+.almanac h3{font-size:1.5rem;letter-spacing:-.022em}
+.seasons{background:var(--surface-subtle);padding:4px;border-radius:40px;gap:3px;border:1px solid var(--border)}
+.seasons button,.days button,.prices th button{background:none;border:none;color:inherit;font:inherit}
+.seasons button{min-height:40px;border-radius:26px;padding:0 1.2rem;font-size:.94rem;font-weight:550}
+.seasons button:hover,.days button:hover{box-shadow:inset 0 0 0 1px var(--primary)}
+.almanac button[aria-pressed=true]:not(.prices button){background:var(--primary);color:var(--primary-foreground)}
+.farm-layout{display:grid;grid-template-columns:minmax(0, .91fr) minmax(0,1.35fr);gap:1.55rem;align-items:start}
+.paper,.farm-facts{background:var(--card);padding:1.45rem;border:1px solid var(--border);border-radius:18px;box-shadow:0 3px 0 #6d56220a}
+.date-title,.price-head{margin-bottom:1rem}
+.date-title span,.price-head label,.basis,.legend,.prices details,.person small,.farm-facts small{color:var(--muted-foreground);font-size:.87rem}
+.date-title span,.date-title h3,.price-head h3{align-content:center;min-height:30px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.38rem}
+.days button{min-height:44px;background:var(--surface-subtle);border-radius:9px;font-size:.96rem;font-weight:500;position:relative}
+.days button.picking{background:var(--peach);color:var(--honey);font-weight:680}
+.days .picking::after{content:'';position:absolute;bottom:4px;width:4px;height:4px;left:calc(50% - 2px);border-radius:50%;background:currentColor}
+.legend{gap:1.25rem;margin-block:1rem;flex-wrap:wrap}
+.legend span::before{content:'';display:inline-block;width:.78rem;height:.78rem;border-radius:3px;background:var(--primary);margin-right:.45rem;vertical-align:-1px}
+.legend span+span::before{background:var(--peach);border:1px solid var(--honey)}
+[data-result]{padding-top:1rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.3rem;font-size:.91rem}
+[data-result] a,.almanac .all-crops a,.farm-facts a{color:var(--primary);font-weight:600;text-underline-offset:3px}
+.price-head label{cursor:pointer;gap:.45rem}
+.price-head input{accent-color:var(--primary);width:17px;height:17px}
+.prices table{width:100%;border-collapse:separate;border-spacing:0;font-size:.97rem;text-align:right;font-variant-numeric:tabular-nums}
+.prices tr>*{padding:.25rem .62rem;border-bottom:1px solid var(--border)}
+.prices thead th{color:var(--muted-foreground);font-size:.83rem;font-weight:550;padding-block:.56rem}
+.prices tr>:first-child{text-align:left}
+.prices tbody tr:hover{background:var(--surface-subtle)}
+.prices tr:has([aria-pressed=true]){background:var(--sage)}
+.prices th button{min-height:51px;font-weight:580;text-decoration-thickness:1px;text-underline-offset:4px;text-align:left;padding:0;width:100%}
+.prices th button:hover{text-decoration:underline}
+.prices td:last-child{color:var(--primary);font-weight:650}
+.prices tr.late td:first-of-type,.prices tr.late td:last-child{color:var(--honey)}
+.basis{margin:.95rem 0 .1rem}
+.prices summary{color:var(--primary);font-weight:600;min-height:38px;align-content:center;cursor:pointer}
+.prices details p{line-height:1.6}
+.painting{display:inline-block;background-image:url(/almanac.webp);background-repeat:no-repeat;background-size:400% 400%;width:43px;aspect-ratio:1;flex:none;mix-blend-mode:multiply}
+[data-theme=dark] .painting{mix-blend-mode:normal;border-radius:50%;background-color:white}
+#gifts,.all-crops{margin-top:2.8rem}
+#gifts label{font-size:.95rem}
+#gifts select{border:1px solid var(--border);background:var(--card);color:var(--foreground);min-height:44px;border-radius:8px;padding:0 .7rem;font-size:1rem}
+.neighbors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:1rem}
+.neighbor{padding:1.1rem}
+.person .painting,.fact-name .painting{width:66px}
+.person a,.favorites a{color:inherit;text-decoration:none}
+.person a:hover,.favorites a:hover{text-decoration:underline}
+.favorites{flex-wrap:wrap;gap:.4rem;margin-top:1rem}
+.favorites a{background:var(--surface-subtle);padding:.27rem .6rem .27rem .32rem;gap:.35rem;border-radius:9px;font-size:.9rem;min-height:44px}
+.favorites .painting{width:30px}
+.all-crops h2{margin-bottom:.8rem}
+.all-crops a{display:inline-block;margin-right:1.2rem;align-content:center;min-height:44px}
+.farm-facts{margin-block:1.2rem;overflow-wrap:anywhere}
+.farm-facts p{margin:.6rem 0}
+.farm-facts small{display:block;margin-top:.7rem}
+@media(max-width:1050px){
+ .farm-layout{grid-template-columns:100%}
+ .homestead::before{background-position:center,56% center}
+ .homestead .wiki-lead,.homestead .wiki-search{max-width:50%}
+ .homestead .wiki-search-row{flex-wrap:nowrap}
+ .dates{padding:1rem}
+}
+@media(max-width:780px){
+ :root[data-farm] .header-nav{gap:0}
+ :root[data-farm] .brand-link{font-size:1.15rem;gap:.3rem}
+ :root[data-farm] .nav-link{font-size:.86rem}
+ :root[data-farm] .header-nav a:nth-last-child(-n+2){display:none}
+ :root[data-farm] .shell{width:92%}
+ .homestead::before{background:linear-gradient(0deg,#fff5df 0%,#fff5df 51%,#fff5dfd9 62%,#fff5df00 79%),url(/honeybrook.webp) 88% top /auto 56% no-repeat}
+ .homestead .shell{padding:clamp(8.5rem,34vw,12rem) 0 .2rem}
+ .homestead h1{font-size:clamp(3.15rem,12.5vw,4.5rem);max-width:100%;margin:.7rem 0 0}
+ .homestead .eyebrow{font-size:.69rem}
+ .homestead .wiki-lead,.homestead .wiki-search{width:100%;max-width:100%;font-size:.95rem;margin:.15rem 0 .9rem}
+ .homestead .wiki-search{margin:0}
+ .homestead .wiki-search-input{min-height:47px;padding-right:1rem}
+ .homestead .wiki-search-input:not(:placeholder-shown){padding-right:5rem}
+ .intro-links{font-size:.8rem}
+ .almanac>.shell{padding-top:1.5rem}
+ .almanac h2{font-size:1.9rem}
+ .almanac h3{font-size:1.36rem}
+ .almanac .block-head{margin-bottom:.9rem}
+ .seasons{width:100%;justify-content:space-between}
+ .seasons button{flex:1;padding:0 .2rem;font-size:.9rem}
+ .paper{padding:1rem}
+ .days{gap:3px}
+ .days button{min-height:40px}
+ .prices{padding:.85rem .58rem}
+ .prices table{font-size:.84rem}
+ .prices th button{gap:.16rem;min-height:46px;overflow-wrap:anywhere}
+ .prices .painting{width:29px}
+ .prices tr>*{padding:.4rem .22rem}
+ .prices thead th{font-size:.78rem}
+ .price-head,.prices details,.basis{padding-inline:.4rem}
+ .neighbors{grid-template-columns:100%}
+ .person .painting{width:60px}
+ .date-title span,.legend,.price-head label{font-size:.79rem}
+ .legend{gap:.7rem}
+}
+@media(max-width:365px){
+ .prices .painting{display:none}
+ .paper.dates{padding:.7rem}
+ .days button{min-height:36px}
+ .prices table{font-size:.78rem}
+}

@@ -41,3 +41,7 @@ Lite 模板只消费本文件中的元数据字段，**不会执行技能，也�
 1. 更新 `src/data/items.json`（确保每条 `id` 和 `slug` 唯一，未实测保持 `tested: false`）。
 2. 执行 `pnpm test && pnpm build && pnpm deploy:check`。
 3. 浏览 `/`、分类页和详情页核对条目数量、来源链接和 `Not yet tested` 状态。
+
+## 通用资源输入
+
+在建站参数 --data 指定的 JSON 的 items 里加入 `{"kind":"resource","id":"guide","title":"Guide","url":"https://docs.example/","category":"Reference","summary":"Documentation index","note":"Check the version first"}`。用实际 HTTPS 链接替换示意地址。生成时从网址取得域名和路径。沿用 /skills/ 地址以保留旧链接。按站替换原技能站的说明和标签。

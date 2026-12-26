@@ -1,0 +1,92 @@
+/**
+ * [INPUT]: 工具工作区状态与主题。
+ * [OUTPUT]: 清单操作区、输出提示、付费区与移动端切换。
+ * [POS]: 隔离工作台样式和静态说明页。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+/* ---- 输入与结果组成一个工作区 ---- */
+:root[data-direction=utility] {
+ --background:light-dark(#f4f6fc,#111421);--card:light-dark(#fff,#1a2034);--foreground:light-dark(#182041,#f4f6ff);
+ --muted-foreground:light-dark(#515e7b,#bec8df);--border:light-dark(#d9dfef,#37435c);
+ --primary:var(--xy-action);--primary-foreground:var(--xy-on);--surface-subtle:var(--xy-wash);
+}
+body:has(.workpad){background:radial-gradient(ellipse at 85% 8%,color-mix(in srgb,var(--xy-action) 8%,transparent),transparent 50%),var(--background)}
+body:has(.workpad) .site-header {background:transparent;border:0}
+:root .workpad {padding-top:clamp(1.25rem,3.5vw,3rem)}
+.workpad .tool-intro {align-items:center;margin-bottom:1.8rem}
+.workpad .tool-title {font-size:clamp(2.3rem,4vw,3.65rem);line-height:1.06;font-weight:640}
+.workpad .tool-lead {font-size:1rem;max-width:66ch;margin-top:.85rem}
+.workpad .privacy-pill {background:none;border:0;font:500 .86rem var(--font-sans-stack,system-ui);color:var(--xy-dim);padding:0}
+.workpad .privacy-pill svg {color:var(--xy-action);height:18px;width:18px}
+.workpad .workbench-options {border:0;box-shadow:none;gap:.45rem;background:none;padding:0;align-items:end;margin-bottom:1.1rem}
+.workpad .options-fold summary {color:var(--xy-dim);font-size:.88rem;line-height:2.75rem}
+.workpad .options-fold summary span {font-weight:450;margin-left:4px}
+.workpad .options-fold .toggle-chip {display:flex;gap:.6rem;border-radius:9px;min-height:44px;background:var(--card);color:var(--xy-dim);border:1px solid var(--xy-rule);padding:0 .8rem;font-size:.86rem}
+.workpad .options-fold .toggle-chip[data-active=true] {color:var(--foreground);background:var(--card);border-color:var(--xy-rule)}
+.workpad .options-fold .toggle-dot {width:17px;height:17px;opacity:1;transform:none;border-radius:5px;outline:none;border:1px solid currentColor;background:none;position:relative}
+.workpad .options-fold .toggle-chip[data-active=true] .toggle-dot {background:var(--xy-action);outline:none;border:0}
+.workpad .toggle-chip[data-active=true] .toggle-dot::after {content:"";position:absolute;left:6px;top:3px;width:5px;height:9px;transform:rotate(45deg);border:solid var(--xy-on);border-width:0 2px 2px 0}
+.workpad .toggle-chip:focus-within{outline:2px solid var(--xy-action)}
+.workpad .option-actions button {background:none;box-shadow:none;border:0;font-size:.86rem;color:var(--xy-action)}
+.workpad .option-actions button:hover {background:var(--xy-wash)}
+.workpad .panes {gap:1px;background:var(--border);border:1px solid var(--border);box-shadow:0 15px 42px #1822560b,0 2px 6px #18225608;border-radius:var(--xy-radius);overflow:hidden}
+.workpad .pane-card {position:relative;border:0;border-radius:0;background:var(--card);box-shadow:none}
+.workpad .pane-card:focus-within {box-shadow:inset 0 0 0 2px var(--xy-action)}
+.workpad .pane-head{background:transparent;padding:.75rem 1.25rem;border-color:var(--border)}
+.workpad .pane-title{font-weight:630;font-size:1rem}
+.workpad .pane-actions button {font-size:.86rem;box-shadow:none;border-radius:9px}
+.workpad .pane-actions button:disabled {opacity:.55}
+.workpad .pane-actions [data-action=copy] {background:var(--xy-action);color:var(--xy-on)}
+.workpad .pane-actions button:not(:disabled):hover {filter:brightness(.93)}
+.workpad .workbench-textarea {min-height:265px;resize:none;box-shadow:none;outline:0;padding:1.35rem;font-size:.98rem;line-height:1.8}
+.workpad .workbench-textarea::placeholder {color:var(--muted-foreground)}
+.workpad .pane-foot {background:none;font-family:inherit;color:var(--xy-dim);padding:.8rem 1.25rem;gap:.6rem;font-size:.8rem}
+.result-ghost {position:absolute;inset:30% 0 24%;display:grid;place-content:center;justify-items:center;gap:1.1rem;font-size:.88rem;color:var(--xy-dim);pointer-events:none}
+.result-ghost svg {color:color-mix(in srgb,var(--xy-action) 74%,var(--card))}
+.workpad .stats-strip {gap:.75rem}
+.workpad .stat-card,.workpad .diff-card {border-radius:var(--xy-radius);box-shadow:none}
+.workpad [data-pass] {position:relative;background:var(--card);padding:1.25rem 1.5rem 1rem 7.4rem;border-radius:var(--xy-radius);border:1px solid var(--border);margin-top:1.45rem}
+.workpad [data-pass]::before{position:absolute;content:"";width:60px;height:77px;left:1.8rem;top:1.6rem;transform:rotate(-8deg);background:repeating-linear-gradient(var(--xy-action) 0 2px,transparent 2px 11px) center/68% 58% no-repeat,var(--card);box-shadow:0 0 0 1px var(--xy-rule),4px 5px var(--xy-action),0 8px 16px #1822561d;border-radius:5px}
+.workpad [data-pass] h2 {letter-spacing:-.02em;font-size:1.12rem}
+.workpad [data-pass] p {color:var(--xy-dim);font-size:.86rem}
+.workpad [data-pass] summary {margin:0;font-size:.82rem;min-height:42px;color:var(--xy-action)}
+.workpad [data-pass] .btn-primary {background:var(--xy-action);color:var(--xy-on)}
+.workpad [data-pass] .pass-preview {overflow-wrap:anywhere;white-space:pre-wrap}
+.workpad [data-pass] .pass-actions {flex-wrap:wrap}
+.jump-result {display:none}
+@media(max-width:860px) {
+ .workpad .workbench-options{align-items:center;gap:0;margin-bottom:.25rem}
+ .workpad .tool-intro{gap:.45rem;margin:0 0 .75rem}
+ .workpad .tool-title{font-size:clamp(1.8rem,7.6vw,2.6rem)}
+ .workpad .tool-lead{display:block;margin-top:.5rem;font-size:.88rem;line-height:1.45}
+ .workpad .privacy-pill{font-size:.8rem}
+ .workpad .workbench-textarea {min-height:136px;height:20svh;font-size:1rem;padding:.95rem}
+ .workpad .pane-head,.workpad .pane-foot{padding:.5rem .8rem}
+ .workpad .pane-actions button{font-size:.81rem;padding-inline:.65rem}
+ .workpad .pane-switch {background:var(--xy-wash);border:0;border-radius:12px;padding:4px;margin-bottom:.7rem}
+ .workpad .pane-switch button {border:0;border-radius:8px;color:var(--xy-dim)}
+ .workpad .pane-switch button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #1224661d;color:var(--xy-action)}
+ .workpad [data-pass] {padding:1rem;margin-top:.9rem}
+ .workpad [data-pass]::before {display:none}
+ .workpad .jump-result {display:block;width:100%;font-weight:600;color:var(--xy-on);background:var(--xy-action);margin-top:.65rem;border-radius:10px}
+ .workpad [data-pass] .pass-actions {margin-top:.5rem}
+ .workpad .option-actions {gap:.1rem}
+ .workpad .options-fold summary{font-size:.82rem}
+ .workpad .option-actions button{font-size:.8rem}
+}
+
+/* ---- 保留输入顺序，按阅读和校对任务改变层级 ---- */
+[data-direction=professional] .workpad .pane-head {background:var(--xy-wash)}
+[data-direction=professional] .workpad .tool-title {font-size:clamp(1.8rem,3vw,2.4rem)}
+[data-direction=professional] .workpad .workbench-textarea {font-family:var(--font-mono-stack);line-height:1.45}
+[data-direction=playful] .workpad .panes {border:2px solid var(--foreground);box-shadow:5px 6px var(--foreground)}
+[data-direction=playful] .workpad .tool-title {font-weight:840;color:var(--xy-action);transform:rotate(-1deg)}
+[data-direction=playful] .workpad .toggle-chip {border-radius:99px}
+[data-direction=editorial] .workpad .tool-intro {border-bottom:1px solid var(--foreground);padding-bottom:1.4rem}
+[data-direction=editorial] .workpad .tool-title,[data-direction=premium] .workpad .tool-title {font-weight:450}
+[data-direction=editorial] .workpad .pane-title {font:italic 1.4rem var(--xy-title)}
+[data-direction=premium] .workpad .tool-intro {display:grid;justify-items:center;text-align:center}
+[data-direction=premium] .workpad .panes {box-shadow:0 22px 44px #52220d12}
+[data-direction=gallery] .workpad .panes {border:0;gap:var(--xy-gap);box-shadow:none;background:none;overflow:visible}
+[data-direction=gallery] .workpad .pane-card {border:1px solid var(--xy-rule);border-radius:var(--xy-radius);overflow:hidden}
+[data-direction=gallery] .workpad .pane-head {background:color-mix(in srgb,var(--xy-action) 8%,var(--card))}

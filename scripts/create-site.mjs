@@ -1,5 +1,11 @@
 #!/usr/bin/env node
 /**
+ * [INPUT]: 读取建站参数与生成器结果。
+ * [OUTPUT]: 输出 JSON 清单及下一步命令。
+ * [POS]: 建站 CLI 将广告和支付选项独立传给生成器。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+/**
  * XiaoYi Starter CLI entry.
  * Usage:
  *   pnpm create:site --template lite --config examples/directory.json --target ../demo-directory --plan
@@ -18,7 +24,7 @@ function printHelp() {
       'XiaoYi Starter — generate a standalone Lite directory, Wiki knowledge base, Tool utility, or SaaS web app.',
       '',
       'Usage:',
-      '  pnpm create:site --template <lite|wiki|tool|saas> --config <path> --target <path> [--design <slug>] [--locales <csv>] [--with-payments <waffo|dodo|stripe>] [--a7s-modules <csv>] [--a7s-source <path>] [--plan] [--data <path>] [--sample-only]',
+      '  pnpm create:site --template <lite|wiki|tool|saas> --config <path> --target <path> [--design <slug>] [--locales <csv>] [--with-ads <adsense|adsterra>] [--with-payments <waffo|dodo|stripe>] [--a7s-modules <csv>] [--a7s-source <path>] [--plan] [--data <path>] [--sample-only]',
       '',
       'Options:',
       '  --template <lite|wiki|tool|saas>  Template to scaffold (saas delegates to pinned A7s Builder v1.8.0 Commerce)',
@@ -26,6 +32,7 @@ function printHelp() {
       '  --target <path>                   Empty or non-existent directory outside this repo',
       '  --design <slug>                   Optional MIT DESIGN.md slug (11 offline curated incl. designbookmark, vercel, apple, claude, ibm...)',
       '  --locales <csv>                   Optional comma-separated BCP 47 locales (e.g. en,zh-CN,ja)',
+      '  --with-ads <provider>             Optional content ads (wiki/lite only): adsense or adsterra',
       '  --with-payments <provider>        Opt-in payment kit for lite/wiki/tool (waffo|dodo) or default guide for saas (waffo|dodo|stripe)',
       '  --a7s-modules <csv>               A7s Builder modules for --template saas (default: commerce)',
       '  --a7s-source <path>               Optional local A7s Builder v1.8.0 checkout (else pinned cache/clone)',
@@ -48,6 +55,7 @@ async function main() {
       target: { type: 'string' },
       design: { type: 'string' },
       locales: { type: 'string' },
+      'with-ads': { type: 'string' },
       'with-payments': { type: 'string' },
       'a7s-source': { type: 'string' },
       'a7s-modules': { type: 'string' },
@@ -72,6 +80,7 @@ async function main() {
     sampleOnly: Boolean(values['sample-only']),
     designSlug: values.design ?? null,
     localesOverride: values.locales ?? null,
+    withAds: values['with-ads'] ?? null,
     withPayments: values['with-payments'] ?? null,
     a7sSource: values['a7s-source'] ?? null,
     a7sModules: values['a7s-modules'] ?? null,
@@ -82,6 +91,9 @@ async function main() {
     console.error(
       `[plan] ${result.template} · "${result.brand}" → ${result.target} (${count} ${result.backend ? 'overlay ' : ''}files, zero writes performed)`,
     )
+    if (result.planScope === 'overlay-only') {
+      console.error('[plan] A7s not cached. Overlay only. Supply --a7s-source for full upstream validation.')
+    }
     if (result.design) {
       const label = result.design.name ? `${result.design.name} (${result.design.slug}, ` : `${result.design.slug} (`
       const radius = result.design.radius ? `, radius ${result.design.radius}` : ''

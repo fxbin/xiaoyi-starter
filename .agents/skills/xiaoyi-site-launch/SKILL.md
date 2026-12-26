@@ -1,12 +1,12 @@
 ---
 name: xiaoyi-site-launch
 archetype: general
-description: 使用 xiaoyi-starter（v0.9.0）一句话开新站：从立项前七问收敛需求、选定模板（lite 目录站 / wiki 知识库 / tool 纯浏览器工具 / saas 官方 A7s Builder v1.8.0 Commerce 桥接），生成配置 JSON、--plan 预演、建站、跑完本地门禁并交付。用户说「帮我开一个新站」「用 xiaoyi-starter 建站」「做成海外目录站/Wiki站/工具站/SaaS站」时触发；纯市场验证或判断是否值得做时先独立调研，已有站点的单文件修 bug 不自动触发。
+description: 使用 xiaoyi-starter（v0.13.0）一句话开新站：从立项前七问收敛需求、选定模板（lite 目录站 / wiki 知识库 / tool 纯浏览器工具 / saas 官方 A7s Builder v1.8.0 Commerce 桥接），生成配置 JSON、--plan 预演、建站、跑完本地门禁并交付。用户说「帮我开一个新站」「用 xiaoyi-starter 建站」「做成海外目录站/Wiki站/工具站/SaaS站」时触发；纯市场验证或判断是否值得做时先独立调研，已有站点的单文件修 bug 不自动触发。
 ---
 
 # 一键建站（xiaoyi-site-launch）
 
-用统一的母工程 `xiaoyi-starter`（`v0.9.0`），把「给谁解决什么问题、用户要得到什么结果」直接转化为独立、可维护、通过门禁检查的新站工程。
+用统一的母工程 `xiaoyi-starter`（`v0.13.0`），把「给谁解决什么问题、用户要得到什么结果」直接转化为独立、可维护、通过门禁检查的新站工程。
 
 ## When To Use & Scope
 
@@ -38,6 +38,10 @@ description: 使用 xiaoyi-starter（v0.9.0）一句话开新站：从立项前�
 | **`tool`** | 纯浏览器端工具（隐私优先） | 零后端 React 19 + Base UI 工作台，输入留本地不上传（约 99 KB gzip） |
 | **`saas`** | 全栈 SaaS（账号、订阅、积分、拒付/退款） | **桥接官方 A7s Builder v1.8.0 `modules/commerce`**（15 个不可变迁移 + 三渠道支付 + Admin）+ 无侵入 XiaoYi 叠加层 |
 
+模拟经营、种植日历、作物收益或礼物攻略选 wiki.profile=farm。以 examples/wiki-farm.json 预演，读 templates/wiki-farm/docs/farm-wiki.md。核对成熟计时、再生和补种。无商业功能的 Wiki 本地预览构建后可运行 pnpm wiki:offline。
+
+游戏合成与材料图鉴选择 wiki.profile=game，先查 `pnpm ui:find "游戏图鉴" --template wiki`，以 examples/wiki-game.json 预演。按 templates/wiki-game/docs/game-wiki.md 确定玩法、用户任务、主题资产、补丁和来源。样例只实现查物品与直接配方。地图、榜单和兑换码另行设计。不得带演示内容发布。
+
 按需附加参数：
 - `--design <slug>`：11 套离线纯 MIT 预设（如 `designbookmark`、`vercel`、`apple`、`claude`、`ibm` 等）。
 - `--locales <csv>`：`lite`/`wiki`/`tool` 多语言物理目录路由（如 `en,zh-CN,ja`）。
@@ -45,7 +49,13 @@ description: 使用 xiaoyi-starter（v0.9.0）一句话开新站：从立项前�
 - `--data <path>` 或 `--sample-only`：`lite` 目录数据导入。
 - `--a7s-modules <csv>` / `--a7s-source <path>`：`saas` 扩展模块（默认 `commerce`，可选追加 `marketing`、`sandbox`、`media` 等）或指定本地 A7s 检出（默认缓存 `~/.cache/xiaoyi-starter/a7s-builder-88de6702858e`）。
 
-### 3. 生成独立站点配置 JSON
+### 视觉和任务决策
+
+读母工程 templates/shared/docs/ui-system.md 与 experience.md。执行 `pnpm ui:find "用户任务关键词" --template 站型`。核实所选样例的前置条件，说明选用和舍弃原因。先写用户动作、可见结果、主按钮及失败后的恢复路径。只借鉴层级、密度和节奏，不复制案例资产。分别选择 theme.direction 和 --design。目录默认 gallery，知识库 editorial，工具 utility，SaaS professional。需要更鲜明或留白更多时选 playful 或 premium。
+
+### 3. 登记需求起点并生成配置
+
+需求明确且获准实际建站后，在母工程执行 `pnpm sites:start --target <目标绝对路径> --goal "可验收的用户任务"`，再开始配置和业务开发。仅预演不登记。已有记录保留原始起点。每次从 docs/maintenance.md 核对维护流程。
 
 复制 `examples/` 下对应示例作为起点：
 - 新站默认 `"environment": "preview"`、`"noindex": true`、`"allowIndexingInProduction": false`。
@@ -66,21 +76,27 @@ pnpm create:site --template <lite|wiki|tool|saas> --config <config.json> --targe
 
 ### 5. 按模板跑通全套本地门禁
 
+Chrome 查看 docs/internal/ux 的六档截图。需要比较方向时给 ux:check 加 --themes。母工程运行 `pnpm ui:score --target <站路径>`。人工 40 分单独按 docs/ui-review.md 复核。先按业务更改任务断言。SaaS 运行本地预览，再从母工程运行 pnpm ux:check --target <站路径> --origin http://127.0.0.1:<实际端口>。核对 ProductHome 与价格。若选广告或 metrics，按站接好许可管理。统计默认关闭，预览不能证明收入或真实流量。
+
 - **`lite` / `wiki` / `tool`**：
   ```sh
   cd ../<site-slug>
-  pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm security:scan && pnpm build && pnpm budget:check && pnpm deploy:check
+  pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test && pnpm security:scan && pnpm build && pnpm budget:check && pnpm launch:check && pnpm ux:check
   ```
   公开上线前补跑 `pnpm build:live && pnpm deploy:check:live`（拒绝占位域名与 SVG OG 图），并用 390px 与 1440px 视口核验核心流程与无脚本可读性；后续共享层升级可用 `xiaoyi-starter` 的 `pnpm sync:plan --target <站目录>`。
 
 - **`saas`（A7s Builder v1.8.0 Commerce）**：
   ```sh
   cd ../<site-slug>
-  pnpm install && pnpm typecheck && pnpm security:scan && pnpm xiaoyi:check && pnpm test:core && pnpm build
+  pnpm install --frozen-lockfile && pnpm typecheck && pnpm security:scan && pnpm xiaoyi:check && pnpm test:core && pnpm build
   ```
   严禁改动 `starter.json` 与 `commerce/migrations/0001..0015`；升级 SaaS 核心**只能**走上游 `A7s scripts/upgrade.mjs`（禁用 `xiaoyi-starter sync:site`）。
 
 ### 6. 交付与上线边界
+
+在双视口实测用户任务并留存证据后，从母工程执行 `pnpm sites:ready --target <站目录> --evidence <验收记录路径>`。用 `pnpm sites:status` 核对耗时、公共文件和站内定制。不得仅凭构建通过标记可用。
+
+生产发布后按实际部署版本核对搜索、完成任务人数、实付和退款。数据有来源并排除 QA 后，用 `pnpm sites:feedback --target <站目录> --input <本机汇总文件>` 登记。缺少证据标待验证。静态站、SaaS 自有文件分别用 sync:plan、overlay:plan。A7s 核心使用官方升级预演。
 
 1. 产物留在独立项目目录 `../<site-slug>`。
 2. 记录验证范围与尚未确认的事项。
@@ -89,3 +105,9 @@ pnpm create:site --template <lite|wiki|tool|saas> --config <config.json> --targe
 ## Output Checklist
 
 交付时简洁汇报：新站路径、所用模板与版本、配置/内容修改入口、已通过的本地检查与实测结果（含构建体积/安全扫描/双视口情况），以及尚未实测的云端/支付/真机边界。
+
+## v0.11.0 轻量站变现
+
+- Tool 买断使用 examples/tool-paid-waffo.json 或 --with-payments waffo。先 pnpm build，再 pnpm payment:preview。详见 [一次性购买](../../../templates/one-time/docs/one-time.md)。Dodo 保留原基础套件。
+- Wiki 和 Lite 可选 --with-ads adsense 或 --with-ads adsterra。示例为 examples/wiki-adsense.json 和 examples/wiki-adsterra.json。详见 [广告与同意管理](../../../templates/ads/docs/ads.md)。预览仅占位。按站二选一。
+- 默认关闭。轻量站不接受订阅。真实商户、广告账户和发布单独授权。

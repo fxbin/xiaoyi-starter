@@ -1,21 +1,77 @@
-# XiaoYi Starter (`v0.9.0`)
+# XiaoYi Starter (`v0.13.0`)
 
 我自持源码的海外独立开发建站模板工程，采用**双轨统一入口**（方案 A）：
-- **轻量静态三站（`lite` / `wiki` / `tool`）**：留在 `xiaoyi-starter` 自研精简内核（0 后端、17–99 KB gzip）。
-- **全栈 SaaS 站（`saas`）**：直接编排锁定版本的官方 **A7s Builder v1.8.0**（commit `88de6702858e4d7497622851ee4fbb059d715b75`，`modules/commerce`）+ **无侵入 XiaoYi 叠加层**（`og-card.png`、IndexNow、GEO 核查、`designbookmark` + `motion.css`、`docs/internal/` 隔离），**100% 兼容上游 `upgrade.mjs` 升级流**。
+- **轻量静态三站（`lite` / `wiki` / `tool`）**：留在 `xiaoyi-starter` 自研精简内核（基础站无后端，首页静态依赖预算为 35 或 140 KiB gzip）。
+- **全栈 SaaS 站（`saas`）**：直接编排锁定版本的官方 **A7s Builder v1.8.0**（commit `88de6702858e4d7497622851ee4fbb059d715b75`，`modules/commerce`）+ **XiaoYi 叠加层**（`og-card.png`、IndexNow、GEO 核查、`designbookmark` + `motion.css`、`docs/internal/` 隔离），按上游 `upgrade.mjs --plan` 逐版核对。
 
 > 上游版本对比、逐文件复用与升级方法见 [UPSTREAM.md](UPSTREAM.md)。
 > 账号、订阅、积分、D1/R2 等 SaaS 扩展路径与可选支付套件说明见 [docs/saas-expansion.md](docs/saas-expansion.md)。
 > 给后续 AI 的立项需求表见 [docs/new-site-intake.md](docs/new-site-intake.md)。
 > 内部调研与运营复盘类文档（含上线后 GEO 复查手册）仅保留在本机 `docs/internal/`（已加入 `.gitignore`，不提交进 Git，不随新站分发）。
 
+## 模拟经营 Wiki
+
+```bash
+pnpm ui:find '模拟经营' --template wiki
+pnpm create:site --config examples/wiki-farm.json --target ../honeybrook --plan
+pnpm create:site --config examples/wiki-farm.json --target ../honeybrook
+```
+
+[农场配置](examples/wiki-farm.json) · [换站与计价规则](templates/wiki-farm/docs/farm-wiki.md)。wiki.profile=farm 生成日历、净额对比和送礼反查。无 profile 时保留普通 Wiki。game 只用于合成与材料图鉴。各站独立出包。
+
+新生成的无商业功能 Wiki 预览站执行 `pnpm build && pnpm wiki:offline`。每次在站点 docs/internal 下新建离线目录，保留原始构建产物。将整个离线目录复制后打开 index.html。
+
+## 游戏 Wiki 行业样例
+
+```bash
+pnpm ui:find '游戏图鉴' --template wiki
+pnpm create:site --template wiki --config examples/wiki-game.json --target ../cinder-vale --plan
+pnpm create:site --template wiki --config examples/wiki-game.json --target ../cinder-vale
+```
+
+[换站手册](templates/wiki-game/docs/game-wiki.md) · [配置样例](examples/wiki-game.json)。生成时选 wiki.profile=game。素材与资料为虚构演示，禁止原样上线。普通 Wiki 不带游戏数据。图鉴、配方与站内文章由站主维护。
+
+## v0.13.0 产品体验与验收
+
+- [设计规范](templates/shared/docs/ui-system.md) · [组件任务目录](templates/shared/docs/ui-patterns.json) · [评分与多轮题库](docs/ui-review.md)。
+- 先用 `pnpm ui:find '目录收藏'` 选例。新站 AGENTS.md、CLAUDE.md、GEMINI.md 共用设计入口。
+- `pnpm ux:check --target ../my-site --themes` 查看六种方向。再用 `pnpm ui:score --target ../my-site` 汇总自动检查。人工 40 分独立记录。
+- `pnpm ui:upstream` 只读比对 Astryx 三个包的版本。默认不安装 Astryx。
+
+- [设计方向、同意管理与统计](templates/shared/docs/experience.md) · [站点维护](docs/maintenance.md)。
+- 静态站在 theme.direction 选 utility、editorial、gallery、professional、playful 或 premium。指定 --design 时保留选择。
+- 母工程可执行 `pnpm ux:check --target ../my-site`。独立静态站执行 `pnpm build && pnpm launch:check && pnpm ux:check`。验收需要本机 Chrome。
+- SaaS 先启动本地站，再从母工程执行 `pnpm ux:check --target ../my-saas --origin http://127.0.0.1:5173`。按打印的实际端口填写。示例为本机报价试算，业务页由站主维护。
+- 轻量站默认不发统计。可选第一方匿名事件按 UTC 日累计。广告收益可导入周报。真实用户数、实付金额、广告收入仍按后台证据核对。
+- 下文的零脚本与体积描述指未开启商业化的基础站。打开生产广告或统计会增加许可脚本。
+
+## v0.11.0 轻量站变现
+
+- Tool 买断使用 examples/tool-paid-waffo.json 或 --with-payments waffo。先 pnpm build，再 pnpm payment:preview。详见 [一次性购买](templates/one-time/docs/one-time.md)。Dodo 保留原基础套件。
+- Wiki 和 Lite 可选 --with-ads adsense 或 --with-ads adsterra。示例为 examples/wiki-adsense.json 和 examples/wiki-adsterra.json。详见 [广告与同意管理](templates/ads/docs/ads.md)。预览仅占位。按站二选一。
+- 默认关闭。轻量站不接受订阅。真实商户、广告账户和发布单独授权。
+
+## v0.10.0 维护入口
+
+从 [维护手册](docs/maintenance.md) 开始。运行 `pnpm upstream:check` 核对最新稳定版，`pnpm upstream:diff` 列改动，`pnpm upstream:verify` 在隔离目录从旧版演练到锁定版。运行 `pnpm upstream:weekly --verify-new` 生成中文周报，仅发现新版时演练候选。所有命令均保留当前版本锁。
+
+`pnpm sites:status` 自动发现同级目录的站点，并列出主动登记的库外项目。需求确认时在创建配置前运行 `pnpm sites:start --target ../my-site --goal "用户要完成的动作"`。验收和生产反馈分别用 `sites:ready` 和 `sites:feedback` 登记。静态共享层用 `sync:plan`，SaaS 自有扩展用 `overlay:plan`。
+
+## 首次使用与升级边界
+
+- 静态站自带 pnpm-lock.yaml。首次安装用 `pnpm install --frozen-lockfile`。Lite 和 Wiki 共用一套依赖，Tool 单独维护，选择 Waffo 时使用含 SDK 的锁。更新模板依赖参见 [锁文件维护](scripts/locks/AGENTS.md)。
+- `sync:site` 只接受有有效基线的 XiaoYi 静态站。对方主动删除的文件算本地修改，模板同时改动则报告冲突。同步不会恢复删除项，不更新站点自己的依赖。遇到链接或非普通文件先停止核对。
+- SaaS 预演遇到空缓存会返回 `planScope: overlay-only`，只核对本地配置与叠加清单。完整预演需要提供干净的指定提交 Git 检出或现有缓存。实际创建可按固定提交拉取。异常缓存原样保留。增加 marketing 等模块仍会带上 Commerce。
+- SaaS 默认使用 A7s 的 `testProtection` 禁止收录。此开关同时影响账号初始化与本地交易模拟。新站首页使用可编辑的 ProductHome，发布前核对定价及任务。上游升级预演会将 `tests/e2e-commerce/vite.e2e.config.ts` 列为手动合并项。查看 [SaaS 操作说明](templates/saas-overlay/docs/xiaoyi-saas-guide.md)。
+- 现有站点不会自动获得这些改动。对旧预览站，检查生成站的 `site.config.json` 中 `testProtection` 和实际返回的 robots 元数据。旧静态站从自己的清单生成锁文件，保留业务依赖。
+
 ## 1. v0.9.0 核心升级（方案 A：`--template saas` 改为复用官方 A7s Builder v1.8.0 Commerce）
 
 - **移除 v0.8.0 自研精简 SaaS 后端**（`templates/saas/`），不再重复造账号/账本/结算/拒付轮子。
 - **改为原生编排官方 A7s Builder v1.8.0（`scripts/lib/a7s-saas.mjs`）**：自动校验或拉取锁定提交 `88de6702858e4d7497622851ee4fbb059d715b75` 至本机缓存 `~/.cache/xiaoyi-starter/a7s-builder-88de6702858e`（也可用 `--a7s-source <path>` 指定本地检出），调用官方 `scripts/create.mjs --modules commerce`（可通过 `--a7s-modules` 按需扩展 `marketing`、`sandbox`、`media` 等）。
-- **无侵入叠加层（`templates/saas-overlay/`）**：
+- **站点与测试配置（`templates/saas-overlay/`）**：
   - **原字节保留**上游 `starter.json`（`generator: "a7s-builder"`）与全部 15 个不可变迁移 `commerce/migrations/0001..0015`，**不删除/覆盖**任何上游脚本与依赖。
-  - 仅追加 `xiaoyi.overlay.json`、`public/og-card.png`（1200×630）、`apple-touch-icon.png`（180×180）、`manifest.webmanifest`、`src/styles/motion.css`、可选 `designbookmark` `DESIGN.md` 编译结果、`docs/internal/` `.gitignore` 规则，以及 `xiaoyi:check`、`verify:live`、`seo:indexnow` 三个增量脚本。
+  - 新站保留上游首页路由头，替换占位组件，并追加 `xiaoyi.overlay.json`、`public/og-card.png`（1200×630）、`apple-touch-icon.png`（180×180）、`manifest.webmanifest`、`src/styles/motion.css`、可选 `designbookmark` `DESIGN.md` 编译结果、`docs/internal/` `.gitignore` 规则，以及 `xiaoyi:check`、`verify:live`、`seo:indexnow` 三个增量脚本。
   - `xiaoyi-starter sync:site` 自动拦截 `generator: "a7s-builder"` 项目，提示改用上游官方 `A7s scripts/upgrade.mjs` 升级。
 
 ## 2. v0.8.0 既有能力（`wiki` 知识库模板与支付套件解耦）
@@ -66,7 +122,7 @@
 | **`lite`** | 内容站、导航站、资源目录站 | 静态预渲染全部 HTML；分类/方法/隐私/404 **0 KB JS**；首页与详情页仅加载极轻原生 TS | [examples/directory.json](examples/directory.json)（`designbookmark`） |
 | **`wiki`** | Wiki、知识库、产品文档手册 | 静态 Markdown 编译 + 双向 `[[wikilinks]]` / 反向链接 / 三栏 TOC / 离线搜索 / RSS（**< 35 KB gzip**） | [examples/wiki.json](examples/wiki.json)（`designbookmark`） |
 | **`tool`** | 纯浏览器端小工具（输入 → 处理 → Diff → 复制/下载） | 静态预渲染首屏壳与 5 行示例表；`/privacy/` 与 `/404.html` **0 KB JS**；复用 A7s Base UI 原语 + React 19 | [examples/text-tool.json](examples/text-tool.json)（`vercel`） |
-| **`saas`** | 全栈 SaaS（账号、订阅、积分、拒付/退款） | **官方 A7s Builder v1.8.0 `modules/commerce`**（15 个不可变 D1 迁移 + Waffo/Dodo/Stripe + Admin）+ 无侵入 XiaoYi 叠加层 | [examples/saas-app.json](examples/saas-app.json)（`designbookmark`） |
+| **`saas`** | 全栈 SaaS（账号、订阅、积分、拒付/退款） | **官方 A7s Builder v1.8.0 `modules/commerce`**（15 个不可变 D1 迁移 + Waffo/Dodo/Stripe + Admin）+ XiaoYi 叠加层 | [examples/saas-app.json](examples/saas-app.json)（`designbookmark`） |
 
 ## 7. 从零创建下一站的最短命令
 
