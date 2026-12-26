@@ -1,0 +1,175 @@
+{
+  "template": "lite",
+  "slug": "field-index-eight",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "Field Index",
+    "shortName": "FI",
+    "tagline": "Web development resources",
+    "accentColor": "#d6fb72",
+    "contactEmail": "hello@fieldindex.example"
+  },
+  "site": {
+    "url": "https://fieldindex.example",
+    "defaultLocale": "en",
+    "supportedLocales": [
+      "en",
+      "zh-CN",
+      "ja",
+      "ko",
+      "de",
+      "es",
+      "fr",
+      "pt-BR"
+    ]
+  },
+  "theme": {
+    "preset": "design-md",
+    "designSlug": "designbookmark",
+    "mode": "dark"
+  },
+  "seo": {
+    "titleTemplate": "%s | Field Index",
+    "defaultDescription": "Find a guide, inspect its source and save it for your next project.",
+    "twitterCard": "summary_large_image",
+    "indexNow": {
+      "enabled": false
+    }
+  },
+  "privacy": {
+    "summary": "This static directory runs without user accounts, cookies, ads, or third-party trackers. External links lead directly to the original upstream repositories.",
+    "dataStaysLocal": true,
+    "analyticsNote": "Third-party analytics are disabled by default. Search filtering stays entirely in your browser."
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "directory": {
+    "heroEyebrow": "Developer toolkit",
+    "heroTitle": "Web development resources",
+    "heroDescription": "Find a guide, inspect its source and save it for your next project.",
+    "searchPlaceholder": "Search by topic or tool",
+    "sourceLabel": "View source",
+    "sampleNotice": "These links point to external sites. Check the source and its terms before use."
+  },
+  "locales": {
+    "zh-CN": {
+      "brand": {
+        "tagline": "网站开发资源"
+      },
+      "seo": {
+        "defaultDescription": "查找指南、核对来源，收藏下一个项目要用的工具。"
+      },
+      "directory": {
+        "heroEyebrow": "开发者工具箱",
+        "heroTitle": "网站开发资源",
+        "heroDescription": "查找指南、核对来源，收藏下一个项目要用的工具。",
+        "searchPlaceholder": "按主题或工具搜索",
+        "sourceLabel": "查看来源",
+        "sampleNotice": "链接指向外部网站，使用前请查看原文和使用条款。"
+      }
+    },
+    "ja": {
+      "brand": {
+        "tagline": "ウェブ開発の資料"
+      },
+      "seo": {
+        "defaultDescription": "ガイドを探し、出典を確認して、次のプロジェクト用に保存しましょう。"
+      },
+      "directory": {
+        "heroEyebrow": "開発者ツール集",
+        "heroTitle": "ウェブ開発の資料",
+        "heroDescription": "ガイドを探し、出典を確認して、次のプロジェクト用に保存しましょう。",
+        "searchPlaceholder": "トピックやツールを検索",
+        "sourceLabel": "出典を見る",
+        "sampleNotice": "外部サイトに移動します。利用前に出典と利用条件をご確認ください。"
+      }
+    },
+    "ko": {
+      "brand": {
+        "tagline": "웹 개발 자료"
+      },
+      "seo": {
+        "defaultDescription": "가이드를 찾고 출처를 확인한 후 다음 프로젝트에 사용할 자료를 저장하세요."
+      },
+      "directory": {
+        "heroEyebrow": "개발자 도구 모음",
+        "heroTitle": "웹 개발 자료",
+        "heroDescription": "가이드를 찾고 출처를 확인한 후 다음 프로젝트에 사용할 자료를 저장하세요.",
+        "searchPlaceholder": "주제 또는 도구 검색",
+        "sourceLabel": "출처 보기",
+        "sampleNotice": "외부 사이트로 연결됩니다. 사용하기 전에 출처와 이용 약관을 확인하세요."
+      }
+    },
+    "de": {
+      "brand": {
+        "tagline": "Webentwicklung"
+      },
+      "seo": {
+        "defaultDescription": "Anleitungen finden, Quellen prüfen und Werkzeuge für das nächste Projekt speichern."
+      },
+      "directory": {
+        "heroEyebrow": "Werkzeugkasten",
+        "heroTitle": "Webentwicklung",
+        "heroDescription": "Anleitungen finden, Quellen prüfen und Werkzeuge für das nächste Projekt speichern.",
+        "searchPlaceholder": "Thema oder Werkzeug suchen",
+        "sourceLabel": "Zur Quelle",
+        "sampleNotice": "Die Links führen zu externen Seiten. Prüfe vor der Nutzung die Quelle und die Bedingungen."
+      }
+    },
+    "es": {
+      "brand": {
+        "tagline": "Desarrollo web"
+      },
+      "seo": {
+        "defaultDescription": "Busca una guía, consulta la fuente y guarda tus herramientas para el próximo proyecto."
+      },
+      "directory": {
+        "heroEyebrow": "Herramientas",
+        "heroTitle": "Desarrollo web",
+        "heroDescription": "Busca una guía, consulta la fuente y guarda tus herramientas para el próximo proyecto.",
+        "searchPlaceholder": "Buscar un tema o herramienta",
+        "sourceLabel": "Ver fuente",
+        "sampleNotice": "Los enlaces llevan a sitios externos. Consulta la fuente y las condiciones de uso."
+      }
+    },
+    "fr": {
+      "brand": {
+        "tagline": "Développement web"
+      },
+      "seo": {
+        "defaultDescription": "Trouvez un guide, vérifiez sa source et enregistrez vos outils pour votre prochain projet."
+      },
+      "directory": {
+        "heroEyebrow": "Boîte à outils",
+        "heroTitle": "Développement web",
+        "heroDescription": "Trouvez un guide, vérifiez sa source et enregistrez vos outils pour votre prochain projet.",
+        "searchPlaceholder": "Rechercher un sujet ou un outil",
+        "sourceLabel": "Voir la source",
+        "sampleNotice": "Ces liens ouvrent des sites externes. Vérifiez la source et les conditions d’utilisation."
+      }
+    },
+    "pt-BR": {
+      "brand": {
+        "tagline": "Desenvolvimento web"
+      },
+      "seo": {
+        "defaultDescription": "Encontre um guia, confira a fonte e salve as ferramentas para seu próximo projeto."
+      },
+      "directory": {
+        "heroEyebrow": "Caixa de ferramentas",
+        "heroTitle": "Desenvolvimento web",
+        "heroDescription": "Encontre um guia, confira a fonte e salve as ferramentas para seu próximo projeto.",
+        "searchPlaceholder": "Pesquisar assunto ou ferramenta",
+        "sourceLabel": "Ver fonte",
+        "sampleNotice": "Os links levam a sites externos. Confira a fonte e os termos de uso."
+      }
+    }
+  }
+}

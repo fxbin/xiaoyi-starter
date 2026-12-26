@@ -10,4 +10,7 @@
 - locks/ 保存静态站首次安装的冻结依赖。
 - tests/ 校验生成物及本地 HTTP 行为。
 
+- directory-studio.mjs 按需启动 Lite 回环审核服务。
+- studio/ 提供运营台页面和浏览器交互。
+
 [PROTOCOL]: Update this header on change, then check AGENTS.md

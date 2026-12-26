@@ -1,4 +1,4 @@
-# AGENTS.md — XiaoYi Starter（自持建站模板母工程 · v0.14.0）
+# AGENTS.md — XiaoYi Starter（自持建站模板母工程 · v0.15.0）
 
 本工程是面向海外独立开发产品的双轨统一建站生成器：
 - **轻量静态三站（`lite` / `wiki` / `tool`）**：留在自研精简内核（基础站无后端，首页静态依赖预算为 35 或 140 KiB gzip）。
@@ -18,7 +18,13 @@
 - README.md 为英文入口。README.zh-CN.md 与 README.ja.md 分别提供简中和日文。
 - 更新三版时保持命令一致。示例截图见 docs/readme/。
 
-## v0.14.0 建站基础
+## v0.15.0 建站基础
+
+- 三类静态站按配置生成八语界面。示例见 examples/*-eight.json。
+- Lite 导入 examples/curated-data.json 可验证专题和译文。
+- [运营台](docs/directory-studio.md)只在母工程本机启动。
+- 草稿写入目标站 docs/internal。批准才改站点数据。
+- 发布、投稿渠道和 AI 由运营者分别启用。
 
 - 优先通用配置。行业样例只在明确需要时启用。
 - 新静态站执行 pnpm verify:local。SaaS 保留官方流程。

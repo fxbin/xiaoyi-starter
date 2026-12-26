@@ -1,7 +1,11 @@
 /**
- * Built-in UI dictionaries for the Wiki template (en, zh-CN, ja).
- * Key parity across all locales is enforced by tests/wiki.test.mjs.
+ * [INPUT]: 语言代码、原有三语和 translations.ts。
+ * [OUTPUT]: 八语界面词典及按区域匹配的查询函数。
+ * [POS]: 按配置提供界面文案，业务数据单独翻译。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
+import { translations } from './translations.ts'
+import { dictionaryLocale } from './i18n.ts'
 export interface WikiMessages {
   'nav.skip': string
   'nav.primary': string
@@ -182,11 +186,9 @@ export const WIKI_MESSAGES: Record<string, WikiMessages> = {
   en: EN,
   'zh-CN': ZH_CN,
   ja: JA,
+  ...translations,
 }
 
 export function getWikiMessages(locale: string): WikiMessages {
-  if (locale in WIKI_MESSAGES) return WIKI_MESSAGES[locale]
-  const base = locale.split('-')[0]
-  const matched = Object.keys(WIKI_MESSAGES).find((key) => key.split('-')[0] === base)
-  return matched ? WIKI_MESSAGES[matched] : EN
+  return WIKI_MESSAGES[dictionaryLocale(locale)]
 }

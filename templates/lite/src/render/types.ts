@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 目录 JSON。
- * [OUTPUT]: 资源与技能条目、分类汇总。
+ * [OUTPUT]: 资源与技能条目、标签、专题和分类汇总。
  * [POS]: 供静态目录渲染器复用。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -10,6 +10,7 @@
 
 export interface DirectoryItem {
   kind?: 'resource'
+  tags?: string[]
   id: string
   slug: string
   name: string
@@ -36,6 +37,13 @@ export interface DirectoryDataset {
   isSampleDataset: boolean
   originLabel: string
   items: DirectoryItem[]
+  collections?: {
+    slug: string
+    title: string
+    description: string
+    itemIds: string[]
+    translations?: Record<string, {title?: string; description?: string}>
+  }[]
 }
 
 export interface CategorySummary {

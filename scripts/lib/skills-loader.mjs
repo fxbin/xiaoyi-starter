@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 仅按显式路径读取资源或技能数据。默认返回示例。
- * [OUTPUT]: 去除本机路径的目录数据。
+ * [OUTPUT]: 去除本机路径的目录、译文、标签与有序专题。
  * [POS]: 把通用链接和技能卡片统一成稳定条目。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -21,7 +21,7 @@ export function createCategorySlug(category) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-  return normalized || 'general'
+  return normalized || (category ? 'group-' + Buffer.from(category).toString('hex').slice(0,90) : 'general')
 }
 
 function buildSampleItems() {
@@ -143,15 +143,45 @@ function buildSampleItems() {
   }
 }
 
-function validateCard(raw, index) {
+function translations(data, fields) {
+  if (data == null) return {}
+  if (typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid translations')
+  const entries = Object.entries(data).map(([code, values]) => {
+    if (!/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(code) || !values || typeof values !== 'object') throw new Error('Invalid translation')
+    const copy = {}
+    for (const key of fields) {
+      if (values[key] == null) continue
+      if (typeof values[key] !== 'string' || !values[key].trim()) throw new Error('Invalid translated '+key)
+      copy[key] = values[key].trim()
+    }
+    if (!Object.keys(copy).length) throw new Error('Empty translation')
+    return [code, copy]
+  })
+  return Object.fromEntries(entries)
+}
+
+export function validateCollections(groups = [], items) {
+  const known = new Set(items.map(item => item.id))
+  const slugs = new Set()
+  if (!Array.isArray(groups)) throw new Error('Invalid collections')
+  return groups.map(({slug,title,description,itemIds,translations:copy}) => {
+    if (typeof slug !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slugs.has(slug)) throw new Error('Invalid or duplicate collection slug')
+    slugs.add(slug)
+    if (![title,description].every(v=>typeof v==='string' && v.trim())) throw new Error('Missing collection title or description')
+    if (!Array.isArray(itemIds) || !itemIds.length || itemIds.length!==new Set(itemIds).size || !itemIds.every(id=>known.has(id))) throw new Error('Invalid collection members')
+    return {slug,title:title.trim(),description:description.trim(),itemIds,translations:translations(copy,['title','description'])}
+  })
+}
+
+export function validateCard(raw, index) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error(`Directory item at index ${index} must be an object.`)
   }
   const generic = raw.kind === 'resource'
   if (generic) {
-    const url = new URL(raw.url)
+    const url = new URL(raw.url ?? raw.source)
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Resource requires a public HTTPS link')
-    raw = { ...raw, source:url.href, name:raw.title, repository:url.hostname, path:url.pathname, check:raw.note ?? raw.summary }
+    raw = { ...raw, source:url.href, name:raw.title, repository:url.hostname, path:url.pathname, check:raw.note ?? raw.check ?? raw.summary }
   }
   const required = ['id', 'name', 'repository', 'path', 'category', 'title', 'summary', 'check']
   for (const field of required) {
@@ -160,6 +190,8 @@ function validateCard(raw, index) {
     }
   }
   const id = raw.id.trim()
+  const tags = raw.tags ?? []
+  if (!Array.isArray(tags) || tags.length>20 || !tags.every(tag=>typeof tag==='string' && tag.trim() && tag.length<=64)) throw new Error('Invalid tags')
   const source = typeof raw.source === 'string' && /^https?:\/\//i.test(raw.source.trim()) ? raw.source.trim() : null
   const licenseSource =
     typeof raw.licenseSource === 'string' && /^https?:\/\//i.test(raw.licenseSource.trim())
@@ -168,6 +200,8 @@ function validateCard(raw, index) {
   return {
     id,
     ...(generic ? { kind: 'resource' } : {}),
+    ...(tags.length ? { tags:[...new Set(tags.map(t=>t.trim()))] } : {}),
+    ...(raw.translations ? { translations:translations(raw.translations,['title','summary','check']) } : {}),
     slug: createItemSlug(id),
     name: raw.name.trim(),
     repository: raw.repository.trim(),
@@ -220,6 +254,7 @@ export function loadDirectoryDataset({ explicitDataPath = null, sampleOnly = fal
   return {
     asOf: typeof parsed.asOf === 'string' && parsed.asOf.trim() ? parsed.asOf.trim() : 'local-import',
     count: items.length,
+    ...(parsed.collections ? {collections:validateCollections(parsed.collections,items)} : {}),
     isSampleDataset: false,
     // 只记录条数，避免把源文件路径写入站点。
     originLabel: `Local JSON import (${items.length} entries)`,

@@ -32,7 +32,7 @@ async function start() {
     return new URL(values.origin).origin+'/'
   }
   assert.ok(existsSync(join(root,'dist/index.html')),'Run pnpm build first')
-  server=spawn(process.execPath,['scripts/preview.mjs','--port','4295',...(paid?['--local-payments']:[])],{cwd:root})
+  server=spawn(process.execPath,['scripts/preview.mjs','--port',paid?'4295':'0',...(paid?['--local-payments']:[])],{cwd:root})
   return new Promise((ok,fail)=>{
     const timer=setTimeout(()=>fail(new Error('Preview timed out')),10000)
     server.on('exit',()=>{clearTimeout(timer);fail(new Error('Preview closed'))})

@@ -47,3 +47,26 @@ Lite 模板只消费本文件中的元数据字段，**不会执行技能，也�
 ## 通用资源输入
 
 在建站参数 --data 指定的 JSON 的 items 里加入 `{"kind":"resource","id":"guide","title":"Guide","url":"https://docs.example/","category":"Reference","summary":"Documentation index","note":"Check the version first"}`。用实际 HTTPS 链接替换示意地址。生成时从网址取得域名和路径。沿用 /skills/ 地址以保留旧链接。按站替换原技能站的说明和标签。
+
+## 多语言和专题
+
+- 站点启用的语言写入 `site.supportedLocales`。默认语言读取条目原文，其他语言按语言代码查 `translations`。
+- 条目可带 `"tags":["writing","markdown"]` 和 `"translations":{"zh-CN":{"title":"写作指南","summary":"对照语法示例。","check":"先查看版本。"}}`。标签进入搜索和相关推荐。
+- 顶层 `collections` 是有序数组。每个专题使用唯一的小写短横线路径和已存在的条目 ID。按 `itemIds` 顺序展示。
+- 详情优先推荐同一专题的条目，然后考虑共同标签和分类。最多展示三条，不重复当前条目。
+
+```json
+{
+  "collections": [{
+    "slug": "first-site",
+    "title": "Build a site",
+    "description": "Start a site and write a page.",
+    "itemIds": ["guide"],
+    "translations": {"zh-CN": {"title": "搭建网站", "description": "建立网站并编写页面。"}}
+  }]
+}
+```
+
+## 本机审核
+
+在母工程运行 `pnpm directory:studio --target <本站目录>`。仅支持通用资源与专题。外部表单或邮件由运营者录入。批准只写入本地数据，不会发布。审核队列位于 `docs/internal/directory-review.json`。不要分发工作目录。

@@ -1,0 +1,109 @@
+<!doctype html>
+<!--
+[INPUT]: editor.js 提供本站数据和审核状态。
+[OUTPUT]: 资源、专题和待审队列的本地工作区。
+[POS]: 仅由母工程回环服务提供，不进入站点。
+[PROTOCOL]: Update this header on change, then check AGENTS.md
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>目录运营台 · XiaoYi Starter</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#222721;--muted:#626960;--line:#dfdfd8;--berry:#8b3044;--wash:#f4e8e9;--paper:#faf9f6;color:var(--ink);background:var(--paper);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+body,h1,h2,p{margin:0}
+header{border-bottom:1px solid var(--line);background:#fff}
+.bar,main{max-width:1136px;margin:auto;padding:0 32px}
+.bar,.row,.actions{display:flex;align-items:center;gap:12px}
+.bar{min-height:70px;font-weight:600}
+.logo{display:grid;grid-template-columns:repeat(3,5px);gap:3px;align-items:end;transform:skew(-12deg);margin-right:3px}
+.logo i{background:var(--berry);height:22px;border-radius:1px}
+.logo i:nth-child(2){height:16px}
+.bar small{margin-left:auto;font-weight:500;color:#306447;background:#eef5ed;border-radius:20px;padding:5px 11px;white-space:nowrap}
+.bar span{font-size:14px;font-weight:450;color:var(--muted);border-left:1px solid var(--line);padding-left:14px;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:272px minmax(0,1fr);gap:44px;padding-block:40px}
+aside,article{min-width:0}
+button,input,select,textarea{font:inherit;border:1px solid #d4d5ce;border-radius:9px;background:white;color:inherit;padding:10px 13px;min-height:44px}
+button{cursor:pointer;flex:none;transition:background .15s}
+button:hover{background:#f1ede8}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:3px solid #b35469;outline-offset:3px}
+.primary{color:white;background:var(--berry);border-color:var(--berry);font-weight:550}
+.primary:hover{background:#6f1f34}
+.row>*{min-width:0}
+aside .row button{flex:1}
+h1{font-size:29px;letter-spacing:-.03em;margin:3px 0 2px}
+h2{font-size:14px;margin:26px 0 10px}
+.eyebrow{font:600 12px/1.5 ui-monospace,monospace;color:var(--berry);letter-spacing:.1em}
+p,small,summary{color:var(--muted);font-size:14px}
+section{background:white;border-radius:18px;padding:30px;border:1px solid var(--line);margin-top:24px;box-shadow:0 5px 18px #281d1304}
+input,select,textarea{display:block;width:100%;font-weight:400;margin:6px 0 0}
+textarea{resize:vertical;line-height:1.6;min-height:86px}
+label{font-weight:550;font-size:14px;display:block;margin-top:19px}
+.row label{flex:1}
+section>label:first-child{margin-top:0}
+#fetch{margin-top:6px}
+summary{cursor:pointer;padding:13px 0}
+details{border-top:1px solid var(--line);margin-top:22px}
+details label:first-of-type{margin-top:2px}
+.actions{margin-top:22px;flex-wrap:wrap}
+.actions .primary{margin-left:auto}
+#queue{display:grid;gap:5px;max-height:42vh;overflow:auto}
+#queue button{border:0;background:transparent;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:5px}
+#queue button:hover,#queue button[aria-current]{background:var(--wash);color:var(--berry)}
+#queue span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#queue small{white-space:nowrap;font-size:12px}
+#status{position:sticky;bottom:12px;background:#233c31;color:white;padding:12px 16px;border-radius:12px;margin-top:14px;overflow-wrap:anywhere}
+#status:empty{display:none}
+#status.error{background:#8b3044}
+#original{white-space:pre-wrap;overflow-wrap:anywhere}
+#members{max-height:230px;overflow:auto}
+#members label{display:flex;align-items:center;gap:10px;margin:7px 0;overflow-wrap:anywhere}
+input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--berry);margin:0}
+[hidden]{display:none}
+@media(max-width:780px){.bar,main{padding-inline:16px}.bar{gap:8px;min-height:60px}.bar span{font-size:12px;padding-left:8px;flex:1}main{display:flex;flex-direction:column;padding-block:20px;gap:25px}h2{margin-top:14px}h1{font-size:24px}section{padding:17px;margin-top:16px}.row{gap:7px}.split{display:block}.actions{gap:6px}.actions button{padding-inline:10px}#queue{max-height:135px}}
+</style>
+<script src="/editor.js" defer></script>
+</head>
+<body>
+<header><div class="bar"><div class="logo" aria-hidden="true"><i></i><i></i><i></i></div>目录运营台<span id="brand"></span><small>● 仅本机</small></div></header>
+<main>
+<aside>
+<div class="row"><button type="button" id="new">＋ 资源</button><button type="button" id="group">＋ 专题</button></div>
+<h2 id="count">待审核</h2>
+<div id="queue"></div>
+<label for="existing">纠错与更新</label><select id="existing"></select>
+<details><summary>审核记录</summary><div id="history"></div></details>
+</aside>
+<article>
+<div class="eyebrow" id="step">01 / 02</div>
+<h1 id="heading">收录资源</h1>
+<p id="hint">输入网址提取简介，或手动录入投稿。保存草稿后再审核。</p>
+<section>
+<div id="source">
+<label for="url" style="margin:0">资源网址</label>
+<div class="row"><input id="url" type="url" placeholder="https://example.org"><button type="button" id="fetch">读取网页</button></div>
+<details id="offline"><summary>从 HTML 源码提取（离线）</summary>
+<label>粘贴网页 head 片段<textarea id="fragment" maxlength="50000" placeholder="&lt;title&gt;…&lt;/title&gt; 或 &lt;meta name=&quot;description&quot; …&gt;"></textarea></label>
+<small>仅在本机解析，不执行代码，不保存原始片段。</small>
+<button type="button" id="extract">提取标题与简介</button></details>
+</div>
+<div class="row split"><label>标题<input id="title" maxlength="180"></label><label>固定 ID<input id="id" placeholder="design-guide"></label></div>
+<label>简介<textarea id="summary" placeholder="它帮助谁解决什么问题？"></textarea></label>
+<div id="resource">
+<div class="row split"><label>分类<input id="category" list="categories"></label><datalist id="categories"></datalist><label>标签<input id="tags" placeholder="以逗号分隔"></label></div>
+<label>使用提示（可选）<input id="check"></label>
+</div>
+<div id="selection" hidden><h2>专题成员</h2><p>按勾选顺序展示。取消再勾选可移至末尾。</p><div id="members"></div></div>
+<details id="i18n"><summary id="langtitle">多语言介绍</summary><select aria-label="编辑译文" id="language"></select>
+<label>译文标题<input id="localTitle"></label><label>译文简介<textarea id="localSummary"></textarea></label><label id="noteLabel">译文提示<input id="localCheck"></label></details>
+<details id="compare" hidden><summary>查看修改前的原文</summary><p id="original"></p></details>
+<div class="actions"><button type="button" id="ai">AI 生成草稿</button><button type="button" id="reject" hidden>退回</button><button type="button" id="save" class="primary">保存待审</button><button type="button" id="approve" class="primary" hidden>批准并写入目录</button></div>
+</section>
+<p role="status" id="status"></p>
+</article>
+</main>
+</body>
+</html>

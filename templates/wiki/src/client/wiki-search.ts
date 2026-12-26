@@ -1,10 +1,12 @@
 /**
- * [INPUT]: 加载行业交互。读取搜索索引或本地预览内嵌数据。
+ * [INPUT]: 加载八语控件与行业交互。读取搜索索引或本地预览内嵌数据。
  * [OUTPUT]: 按标题排序，支持键盘导航、阅读偏好与反馈。
  * [POS]: 静态 Wiki 渐进增强，搜索失败后允许重试。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import './profile.ts'
+import { controls } from '../lib/controls.ts'
+const ui=controls(document.documentElement.lang)
 
 interface SearchEntry {
   slug: string
@@ -36,8 +38,7 @@ function initSearch(): void {
   const countTemplate = widget.dataset.countTemplate ?? '{count} matching article(s)'
   if (!input || !resultsEl) return
 
-  const lang = document.documentElement.lang.split('-')[0]
-  const retryText = lang === 'zh' ? '索引加载失败，重试' : lang === 'ja' ? '検索を再試行' : 'Search unavailable. Retry'
+  const retryText = ui.retry
   let entriesPromise: Promise<SearchEntry[] | null> | null = null
   const loadEntries = (): Promise<SearchEntry[] | null> => {
     if (!entriesPromise && location.protocol==='file:' && widget?.dataset.offlineIndex) {
@@ -69,7 +70,7 @@ function initSearch(): void {
     }
     if (hintEl) hintEl.hidden = true
     resultsEl.hidden = false
-    resultsEl.textContent = lang==='zh'?'搜索中…':lang==='ja'?'検索中…':'Searching…'
+    resultsEl.textContent = ui.searching
     const entries = await loadEntries()
     if (input.value.trim().toLowerCase() !== query) return
     if (!entries) {
@@ -231,9 +232,7 @@ function initReading() {
   const bar = document.querySelector('[data-reading]')
   const helpful = document.querySelector<HTMLElement>('[data-helpful]')
   if (!prose || !bar || !helpful) return
-  const lang = document.documentElement.lang.split('-')[0]
-  const tr = (en:string,zh:string,ja:string) => lang==='zh' ? zh : lang==='ja'? ja : en
-  const label=tr('Reading settings','阅读设置','表示設定')
+  const label=ui.reading
   const settings=document.createElement('details')
   const summary=document.createElement('summary')
   summary.textContent='Aa  ·  '+label
@@ -241,7 +240,7 @@ function initReading() {
   bar.append(settings)
   const progress = document.createElement('progress')
   progress.className = 'reading-progress'
-  progress.setAttribute('aria-label',tr('Reading progress','阅读进度','読書の進捗'))
+  progress.setAttribute('aria-label',ui.progress)
   progress.max = 1
   const update = () => {
     const rect = prose.getBoundingClientRect()
@@ -252,7 +251,7 @@ function initReading() {
   window.addEventListener('scroll',update,{passive:true})
   window.addEventListener('resize',update)
   const root = document.documentElement
-  for (const [option,title] of [['large',tr('Larger text','大字','文字拡大')],['narrow',tr('Narrow column','窄栏','幅を狭く')],['dark',tr('Dark mode','深色','ダーク')]]) {
+  for (const [option,title] of [['large',ui.larger],['narrow',ui.narrow],['dark',ui.dark]]) {
     const btn = document.createElement('button')
     btn.type='button'
     btn.textContent=title
@@ -280,14 +279,14 @@ function initReading() {
   }
   showFeedback()
   window.addEventListener('xiaoyi:metrics-consent',showFeedback)
-  helpful.textContent=tr('Was this useful?', '有帮助吗？','役に立ちましたか？')
-  for (const [vote,label] of [['yes',tr('Yes','有','はい')],['no',tr('No','没有','いいえ')]]) {
+  helpful.textContent=ui.helpful
+  for (const [vote,label] of [['yes',ui.yes],['no',ui.no]]) {
     const btn=document.createElement('button')
     btn.type='button'
     btn.textContent=label
     btn.onclick=()=>{
       window.dispatchEvent(new CustomEvent('xiaoyi:outcome',{detail:'article_'+vote}))
-      helpful.textContent=root.dataset.env === 'preview' ? tr('Preview · not sent','预览 · 未发送','プレビュー · 未送信') : tr('Thank you!', '谢谢反馈！','ありがとうございます。')
+      helpful.textContent=root.dataset.env === 'preview' ? ui.preview : ui.thanks
     }
     helpful.append(btn)
   }

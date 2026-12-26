@@ -7,4 +7,6 @@
 - site-config.ts 提供站型、游戏图鉴与农场 Wiki 选项和通用配置类型
 - theme.ts theme 配套资源
 
+- language-menu.ts 同一路由切换语言。多语菜单使用原生弹层。
+
 [PROTOCOL]: Update this header on change, then check AGENTS.md

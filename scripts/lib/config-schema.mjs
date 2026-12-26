@@ -478,7 +478,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
       directory.submitLabel =
         typeof rawDir.submitLabel === 'string' && rawDir.submitLabel.trim()
           ? rawDir.submitLabel.trim()
-          : 'Submit resource'
+          : undefined
     }
     const reportIssueUrl = assertSafeActionUrl(rawDir.reportIssueUrl, 'directory.reportIssueUrl', errors)
     if (reportIssueUrl) {
@@ -486,7 +486,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
       directory.reportIssueLabel =
         typeof rawDir.reportIssueLabel === 'string' && rawDir.reportIssueLabel.trim()
           ? rawDir.reportIssueLabel.trim()
-          : 'Report broken link'
+          : undefined
     }
     if (isRecord(rawConfig.dataSource) && typeof rawConfig.dataSource.localPath === 'string' && rawConfig.dataSource.localPath.trim()) {
       localDataPath = rawConfig.dataSource.localPath.trim()

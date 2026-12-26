@@ -1,9 +1,8 @@
 /**
- * Shared static multi-locale i18n helpers.
- * Inspired by game-site-starter's literal-folder static routing:
- * - Default locale stays unprefixed (/, /privacy/, /skills/<slug>/)
- * - Secondary locales use literal BCP 47 folder prefixes (/zh-CN/, /ja/privacy/, etc.)
- * - Zero runtime dependency; safe for both static SSG and browser hydration.
+ * [INPUT]: 站点语言列表和本地覆盖字段。
+ * [OUTPUT]: 语言名称、区域匹配、路由和多语言链接。
+ * [POS]: 仅界面回退基础语言，路径保持配置原值。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import type { SiteConfig } from './site-config.ts'
 
@@ -16,7 +15,19 @@ export const LOCALE_LABELS: Record<string, string> = {
   es: 'Español',
   fr: 'Français',
   de: 'Deutsch',
+  pt: 'Português',
   'pt-BR': 'Português',
+  zh: '简体中文',
+}
+
+const dictionaries = ['en','zh-CN','ja','ko','de','es','fr','pt-BR'] as const
+export function dictionaryLocale(locale:string): typeof dictionaries[number] {
+  const lower=locale.toLowerCase()
+  const exact=dictionaries.find(k=>k.toLowerCase()===lower)
+  if (exact) return exact
+  const base=lower.split('-')[0]
+  if (base==='zh' && !['zh','zh-hans','zh-sg'].includes(lower)) return 'en'
+  return dictionaries.find(k=>k.split('-')[0]===base) ?? 'en'
 }
 
 export function getLocaleLabel(locale: string): string {

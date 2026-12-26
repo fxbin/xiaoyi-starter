@@ -10,4 +10,6 @@
 - verification/ 展示静态站与历史 Commerce 演示。
 - internal/ 保存本机报告和登记，禁止分发。
 
+- directory-studio.md 给出八语建站与目录运营步骤。
+
 [PROTOCOL]: Update this header on change, then check AGENTS.md

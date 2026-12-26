@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 静态构建目录和显式的本地付款预览开关。
- * [OUTPUT]: 提供静态 HTTP 预览、404 和可选本地模拟接口。
+ * [OUTPUT]: 端口 0 自动分配，提供静态 HTTP 预览、404 和可选本地模拟接口。
  * [POS]: 模拟接口仅绑定回环地址，默认不加载支付代码。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -155,7 +155,7 @@ async function start() {
   })
 
   server.listen(port, hostArg, () => {
-    console.log(`[preview] Serving ${rootDir} (${mode}) at http://${hostArg}:${port}/`)
+    console.log(`[preview] Serving ${rootDir} (${mode}) at http://${hostArg}:${server.address().port}/`)
   })
 
   for (const signal of ['SIGINT', 'SIGTERM']) {

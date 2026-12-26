@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 本机文本、语言和清洗选项。
+ * [INPUT]: 本机文本、八语控件和清洗选项。
  * [OUTPUT]: 撤销、结果切换、分页差异表、导出与交付插槽。
  * [POS]: 免费工具独立运行，付费区只读本机结果。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -7,6 +7,7 @@
 import { Check, ClipboardPaste, Copy, Download, FileText, RotateCcw, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackLocalEvent } from '../lib/analytics.ts'
+import { controls } from '../lib/controls.ts'
 import { interpolate } from '../lib/i18n.ts'
 import { getToolMessages, type ToolDictionary } from '../lib/messages.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
@@ -89,10 +90,8 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
   const result = useMemo(() => cleanTextList(inputText, options), [inputText, options])
   const pages = Math.ceil(result.diffRows.length / limit)
   const selected = Math.max(0, Math.min(page, pages - 1))
-  const lang = activeLocale.split('-')[0]
-  const tr = (en:string,zh:string,ja:string) => lang === 'zh' ? zh : lang === 'ja' ? ja : en
-  const [previous, next, pagesLabel] = lang === 'zh' ? ['上一页','下一页','差异分页'] :
-    lang === 'ja' ? ['前へ','次へ','変更点のページ'] : ['Previous','Next','Changes']
+  const ui=controls(activeLocale)
+  const {prev:previous,next,changes:pagesLabel}=ui
   useEffect(() => {
     const slot = document.querySelector('[data-export-slot]')
     const panel = document.querySelector('[data-pass]')
@@ -365,7 +364,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
             handleInputChange(undo)
             setOutput(false)
             requestAnimationFrame(()=>inputRef.current?.focus())
-          }}>{tr('Undo','撤销','元に戻す')}</Button>}
+          }}>{ui.undo}</Button>}
           <Button className="motion-press" variant="ghost" onClick={handleResetOptions} data-action="reset-options">
             <RotateCcw aria-hidden="true" />
             <span>{msg['options.reset']}</span>
@@ -405,13 +404,13 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
             className="workbench-textarea"
             value={inputText}
             onChange={(event) => handleInputChange(event.target.value)}
-            placeholder={tr('Paste your list here…','在这里粘贴清单…','ここに貼り付けてください…')}
+            placeholder={ui.paste}
             spellCheck={false}
             data-input-textarea
           />
           <CardFooter className="pane-foot">
-            <span>{tr('One item per line','每行一项','1行に1項目')}</span>
-            <span>{inputText.length.toLocaleString(activeLocale)} {tr('characters','字符','文字')}</span>
+            <span>{ui.perLine}</span>
+            <span>{inputText.length.toLocaleString(activeLocale)} {ui.characters}</span>
           </CardFooter>
         </Card>
 
@@ -458,7 +457,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
             className="workbench-textarea"
             value={result.outputText}
             readOnly
-            placeholder={result.stats.hasInput?tr('All rows were removed. Review your options.','没有保留行，请检查设置。','設定を確認してください。'):''}
+            placeholder={result.stats.hasInput?ui.allRemoved:''}
             spellCheck={false}
             data-output-textarea
           />
@@ -471,11 +470,11 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
               <circle cx="132" cy="53" r="13" stroke="none" fill="currentColor"/>
               <path d="m126 53 4 4 8-9" stroke="var(--card)"/>
             </svg>
-            {tr('Your clean list will appear here','整理后的内容将显示在这里','ここに結果が表示されます')}
+            {ui.clean}
           </div>}
           <CardFooter className="pane-foot">
-            <span aria-live="polite">{removedTotal} {tr('rows removed','行已移除','行を削除')}</span>
-            <span>{tr('Order preserved','保留原顺序','順序を維持')}</span>
+            <span aria-live="polite">{removedTotal} {ui.removed}</span>
+            <span>{ui.order}</span>
           </CardFooter>
         </Card>
       </section>

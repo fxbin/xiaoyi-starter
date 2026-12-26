@@ -1,7 +1,7 @@
 {
   "name": "xiaoyi-starter",
   "private": true,
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Generate a standalone directory, wiki, browser tool or SaaS app from one JSON file.",
   "license": "MIT",
   "type": "module",
@@ -9,6 +9,7 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "directory:studio": "node scripts/directory-studio.mjs",
     "ui:find": "node scripts/ui.mjs find",
     "ui:score": "node scripts/ui.mjs score",
     "ui:upstream": "node scripts/ui.mjs upstream",

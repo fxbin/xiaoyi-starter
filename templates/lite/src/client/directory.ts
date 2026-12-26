@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 目录静态条目、位置和本机偏好。
+ * [INPUT]: 目录条目、八语控件、位置与本机偏好。
  * [OUTPUT]: 筛选、收藏、最近浏览与列表视图。
  * [POS]: 仅记录条目 ID，隐私模式退回内存。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -10,6 +10,7 @@
  * Includes active category scrolling and `/` key badge flash.
  * Distinguishes directory_view and source_click local events.
  */
+import { controls as getControls } from '../lib/controls.ts'
 import { trackLocalEvent } from '../lib/analytics.ts'
 
 const form = document.querySelector<HTMLFormElement>('[data-filter-form]')
@@ -99,8 +100,7 @@ const originalHint=emptyState?.querySelector('p')?.textContent ?? ''
 
 const grid = document.querySelector<HTMLElement>('[data-card-grid]')
 const controls = document.querySelector<HTMLElement>('[data-view-controls]')
-const tr = (en:string,zh:string,ja:string) => document.documentElement.lang.startsWith('zh') ? zh :
-  document.documentElement.lang === 'ja' ? ja : en
+const ui=getControls(document.documentElement.lang)
 function recall(key:string): string[] {
   try {
     const list = JSON.parse(localStorage.getItem(key) ?? '[]')
@@ -122,15 +122,15 @@ function action(name:string, click:()=>void) {
   return button
 }
 if (grid && controls) {
-  for (const [id,name] of [['all',tr('Explore','发现','探す')],['saved',tr('Saved','收藏','保存')],['recent',tr('Recent','最近','履歴')]]) {
+  for (const [id,name] of [['all',ui.explore],['saved',ui.saved],['recent',ui.recent]]) {
     selectors.set(id,action(name,() => { scope=id; applyFilter(input?.value ?? '',currentCategory) }))
   }
   const toggle = action('', () => {
     const list = grid.classList.toggle('compact-list')
-    toggle.textContent = list ? tr('Grid','网格','グリッド') : tr('List','列表','リスト')
+    toggle.textContent = list ? ui.grid : ui.list
     remember('xy.layout',list ? ['list'] : [])
   })
-  toggle.textContent = tr('List','列表','リスト')
+  toggle.textContent = ui.list
   if (recall('xy.layout')[0] === 'list') toggle.click()
   for (const card of cards) {
     const id = card.dataset.key ?? ''
@@ -138,7 +138,7 @@ if (grid && controls) {
     const paint = () => {
       btn.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4Q6 3 7 3H17Q18 3 18 4V21L12 17L6 21Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"/></svg>'
       btn.setAttribute('aria-pressed',String(saved.has(id)))
-      btn.setAttribute('aria-label',tr('Save ','收藏 ','保存 ') + card.querySelector('h2')?.textContent)
+      btn.setAttribute('aria-label',ui.save + ' ' + card.querySelector('h2')?.textContent)
     }
     btn.type='button'
     btn.className='favorite'
@@ -185,13 +185,13 @@ function applyFilter(q: string, category: string, scrollPill = false): number {
 
   for (const [name,btn] of selectors) btn.setAttribute('aria-pressed',String(name===scope))
   const savedButton=selectors.get('saved')
-  if (savedButton) savedButton.textContent=tr('Saved','收藏','保存')+' · '+cards.filter(el=>saved.has(el.dataset.key??'')).length
+  if (savedButton) savedButton.textContent=ui.saved+' · '+cards.filter(el=>saved.has(el.dataset.key??'')).length
   if (emptyState && !visible) {
     const title=emptyState.querySelector('h2')
     const hint=emptyState.querySelector('p')
     const plain=!normalizedQuery && !category && scope!=='all'
-    if (title) title.textContent=!plain?originalEmpty:scope==='saved'?tr('No saved items yet','还没有收藏','保存した項目はありません'):tr('No recent visits','还没有浏览记录','閲覧履歴はありません')
-    if (hint) hint.textContent=!plain?originalHint:scope==='saved'?tr('Use the bookmark on a card to keep it here.','点击卡片上的书签即可收藏。','カードのしおりから保存できます。'):tr('Open a resource to add it to this list.','打开条目后会在此显示。','項目を開くとここに表示されます。')
+    if (title) title.textContent=!plain?originalEmpty:scope==='saved'?ui.noSaved:ui.noRecent
+    if (hint) hint.textContent=!plain?originalHint:scope==='saved'?ui.saveHint:ui.recentHint
   }
   const hasFilters = Boolean(normalizedQuery || category || scope !== 'all')
   if (clearBtn) clearBtn.hidden = !normalizedQuery && !category

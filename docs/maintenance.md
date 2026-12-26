@@ -1,6 +1,6 @@
 # XiaoYi Starter 维护手册
 
-v0.14.0 · 从母工程根目录执行以下命令。需要 Node 24、pnpm 10 或更新版、Git 和 curl。维护结果存入本机 `docs/internal/maintenance/`，不要提交或随站分发。
+v0.15.0 · 从母工程根目录执行以下命令。需要 Node 24、pnpm 10 或更新版、Git 和 curl。维护结果存入本机 `docs/internal/maintenance/`，不要提交或随站分发。
 
 ## 每周先读报告
 

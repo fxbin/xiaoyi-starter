@@ -4,6 +4,8 @@
 
 XiaoYi Starter is an open-source website generator. Use one JSON file to build a searchable directory, a Markdown wiki, a browser tool or a SaaS app. Each project has its own source code and dependencies.
 
+We built our own website with XiaoYi Starter’s Lite template. The gallery, eight languages and six interactive demos are all in this repository.
+
 [Live website](https://xiaoyi-starter.vercel.app/) · [Website source](website/) · [Run the site locally](website/README.md#run-locally)
 
 ## Choose a starting point
@@ -54,8 +56,9 @@ Open the local URL printed by the terminal. Paste a few duplicate lines, compare
 ## Make it yours
 
 - **Brand and content** — Edit `site.config.json` in the generated project. Change the brand, theme, URL and SEO fields, then rebuild.
-- **Languages** — The static templates include English, Simplified Chinese and Japanese UI dictionaries. In this example, switch between `/`, `/zh-CN/` and `/ja/`. Set `site.defaultLocale` and `site.supportedLocales`, then add translated copy under `locales`. Adding a route does not translate content. See the [bilingual directory](examples/directory-i18n.json) and [Wiki translation guide](templates/wiki/docs/content-guide.md).
+- **Languages** — The static templates include English, Simplified Chinese, Japanese, Korean, German, Spanish, French and Brazilian Portuguese. See the [eight-language example](examples/tool-eight.json). In this example, switch between `/`, `/zh-CN/` and `/ja/`. Set `site.defaultLocale` and `site.supportedLocales`, then add translated copy under `locales`. Adding a route does not translate content. See the [bilingual directory](examples/directory-i18n.json) and [Wiki translation guide](templates/wiki/docs/content-guide.md).
 - **Checks** — Stop the preview with Ctrl+C. In the generated static site, run `pnpm verify:local` with Chrome installed. In the starter repository, run `pnpm lint && pnpm test`.
+- [Local directory studio](docs/directory-studio.md) supports URL import, optional local AI drafts, editorial review and collections.
 - **SaaS** — Follow the [Commerce setup guide](templates/saas-overlay/docs/xiaoyi-saas-guide.md) for its separate development and upgrade workflow.
 
 ## Reference

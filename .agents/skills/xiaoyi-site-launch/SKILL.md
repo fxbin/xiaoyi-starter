@@ -1,7 +1,7 @@
 ---
 name: xiaoyi-site-launch
 archetype: general
-description: 使用 xiaoyi-starter（v0.14.0）一句话开新站：从立项前七问收敛需求、选定模板（lite 目录站 / wiki 知识库 / tool 纯浏览器工具 / saas 官方 A7s Builder v1.8.0 Commerce 桥接），生成配置 JSON、--plan 预演、建站、跑完本地门禁并交付。用户说「帮我开一个新站」「用 xiaoyi-starter 建站」「做成海外目录站/Wiki站/工具站/SaaS站」时触发；纯市场验证或判断是否值得做时先独立调研，已有站点的单文件修 bug 不自动触发。
+description: 使用 xiaoyi-starter（v0.15.0）一句话开新站：从立项前七问收敛需求、选定模板（lite 目录站 / wiki 知识库 / tool 纯浏览器工具 / saas 官方 A7s Builder v1.8.0 Commerce 桥接），生成配置 JSON、--plan 预演、建站、跑完本地门禁并交付。用户说「帮我开一个新站」「用 xiaoyi-starter 建站」「做成海外目录站/Wiki站/工具站/SaaS站」时触发；纯市场验证或判断是否值得做时先独立调研，已有站点的单文件修 bug 不自动触发。
 ---
 
 # 一键建站（xiaoyi-site-launch）
@@ -35,7 +35,7 @@ description: 使用 xiaoyi-starter（v0.14.0）一句话开新站：从立项前
 
 | 模板 (`--template`) | 适用场景 | 核心架构 |
 | --- | --- | --- |
-| **`lite`** | 目录站、资源导航站 | 零后端静态预渲染 + RSS + 死链巡检（约 19 KB gzip） |
+| **`lite`** | 目录站、资源导航站 | 零后端静态预渲染 + RSS + 死链巡检（首页预算 35 KiB gzip） |
 | **`wiki`** | Wiki 百科、攻略、文档手册 | 零后端 Markdown 编译 + `[[slug]]` 双向/反向链接 + 三栏 TOC + 离线搜索（约 17 KB gzip） |
 | **`tool`** | 纯浏览器端工具（隐私优先） | 零后端 React 19 + Base UI 工作台，输入留本地不上传（约 99 KB gzip） |
 | **`saas`** | 全栈 SaaS（账号、订阅、积分、拒付/退款） | **桥接官方 A7s Builder v1.8.0 `modules/commerce`**（15 个不可变迁移 + 三渠道支付 + Admin）+ 无侵入 XiaoYi 叠加层 |
@@ -46,7 +46,8 @@ description: 使用 xiaoyi-starter（v0.14.0）一句话开新站：从立项前
 
 按需附加参数：
 - `--design <slug>`：11 套离线纯 MIT 预设（如 `designbookmark`、`vercel`、`apple`、`claude`、`ibm` 等）。
-- `--locales <csv>`：`lite`/`wiki`/`tool` 多语言物理目录路由（如 `en,zh-CN,ja`）。
+- `--locales <csv>`：`lite`/`wiki`/`tool` 按配置启用语言，默认不扩展路由。内置 `en,zh-CN,ja,ko,de,es,fr,pt-BR` 界面。八语参考 `examples/*-eight.json`。正文和品牌另备译文。
+- 如需目录专题，参照 `examples/curated-data.json`。按需在母工程启动 `pnpm directory:studio --target <目录站路径>`。仅审核后写入站点数据。详见 `docs/directory-studio.md`。
 - `--with-payments waffo|dodo`：`lite`/`wiki`/`tool` 按需注入可选支付套件（默认 **Waffo Pancake**，备选 **Dodo Payments**）。
 - `--data <path>` 或 `--sample-only`：默认使用内置示例。仅导入获准公开的目录数据。
 - `--a7s-modules <csv>` / `--a7s-source <path>`：`saas` 扩展模块（默认 `commerce`，可选追加 `marketing`、`sandbox`、`media` 等）或指定本地 A7s 检出（默认缓存 `~/.cache/xiaoyi-starter/a7s-builder-88de6702858e`）。

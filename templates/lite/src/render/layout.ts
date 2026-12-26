@@ -1,10 +1,12 @@
 /**
- * [INPUT]: 站点配置、页面内容与语言。
+ * [INPUT]: 站点配置、页面内容与八语菜单。
  * [OUTPUT]: 静态页面和体验方向属性。
  * [POS]: lite 的预渲染入口。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
-import { getLocaleLabel, localePath } from '../lib/i18n.ts'
+import { discoveryLabels } from './discovery.ts'
+import { languageMenu } from '../lib/language-menu.ts'
+import { localePath } from '../lib/i18n.ts'
 import { getLiteMessages } from '../lib/messages.ts'
 import { escapeHtml, renderHeadHtml } from '../lib/seo.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
@@ -48,7 +50,7 @@ export function renderLayout(options: LayoutOptions): string {
     `<a class="nav-link" href="${escapeHtml(localized(href))}"${activeNav === key ? ' aria-current="page"' : ''}>${escapeHtml(label)}</a>`
 
   const submitUrl = site.directory?.submitUrl
-  const submitLabel = site.directory?.submitLabel ?? 'Submit resource'
+  const submitLabel = site.directory?.submitLabel ?? discoveryLabels(locale).submit
   const submitExternal = submitUrl?.startsWith('https://') ?? false
   const submitNavLink = submitUrl
     ? `\n          <a class="nav-link" href="${escapeHtml(submitUrl)}"${submitExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>${escapeHtml(submitLabel)}${submitExternal ? ' ↗' : ''}</a>`
@@ -57,16 +59,7 @@ export function renderLayout(options: LayoutOptions): string {
     ? `\n          <a href="${escapeHtml(submitUrl)}"${submitExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>${escapeHtml(submitLabel)}${submitExternal ? ' ↗' : ''}</a>`
     : ''
 
-  const localeSwitcher =
-    site.site.supportedLocales.length > 1
-      ? `\n        <nav class="locale-switcher" aria-label="${escapeHtml(msg['nav.language'])}">\n          ${site.site.supportedLocales
-          .map((loc) => {
-            const href = localePath(basePath, loc, defaultLocale)
-            const active = loc === locale
-            return `<a class="locale-pill" href="${escapeHtml(href)}" hreflang="${escapeHtml(loc)}" lang="${escapeHtml(loc)}"${active ? ' aria-current="page"' : ''}>${escapeHtml(getLocaleLabel(loc))}</a>`
-          })
-          .join('\n          ')}\n        </nav>`
-      : ''
+  const localeSwitcher = languageMenu(site,locale,basePath,msg['nav.language'])
 
   const styleAttr = `--brand-accent:${escapeHtml(site.brand.accentColor)}`
   const scriptTag = scriptSrc ? `\n    <script type="module" src="${escapeHtml(scriptSrc)}"></script>` : ''

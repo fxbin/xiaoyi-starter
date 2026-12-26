@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 目录条目与多语言配置。
- * [OUTPUT]: 列表、分类、详情和方法页。
+ * [OUTPUT]: 列表、专题、分类、相关资源、详情和方法页。
  * [POS]: 渐进增强前保留全部静态条目。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -25,6 +25,7 @@ import {
   type SitemapEntry,
 } from '../lib/seo.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
+import { discoveryLabels, recommendations } from './discovery.ts'
 import { cover } from './cover.ts'
 import { renderLayout } from './layout.ts'
 import { type DirectoryDataset, type DirectoryItem, getCategories } from './types.ts'
@@ -38,8 +39,8 @@ function localizeItem(item: DirectoryItem, locale: string, defaultLocale: string
   return {
     title: translation?.title ?? item.title,
     summary: translation?.summary ?? item.summary,
-    check: translation?.check ?? item.check,
-    isTranslated: locale === defaultLocale || Boolean(translation),
+    check: translation?.check ?? (item.check===item.summary ? translation?.summary : undefined) ?? item.check,
+    isTranslated: locale === defaultLocale || Boolean(translation?.title && translation?.summary && (translation?.check || item.check===item.summary)),
   }
 }
 
@@ -71,6 +72,7 @@ function renderCard(
     item.summary,
     loc.check,
     item.check,
+    ...(item.tags ?? []),
     item.licenseSignal,
     item.ownerProject ? 'owner project' : '',
   ]
@@ -191,11 +193,36 @@ export function buildAllLitePages(
     })
 
     const reportIssueTemplate = site.directory?.reportIssueUrl
-    const reportIssueLabel = site.directory?.reportIssueLabel ?? 'Report broken link'
+    const reportIssueLabel = site.directory?.reportIssueLabel ?? discoveryLabels(locale).report
 
     // 1. Homepage (/ or /<locale>/)
     const homeBase = '/'
     const homeRoute = localized(homeBase)
+    const labels = discoveryLabels(locale)
+    const byId = new Map(dataset.items.map(item=>[item.id,item]))
+    const groups = (dataset.collections ?? []).map(group=>{
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(group.slug)) throw new Error('Invalid collection slug')
+      const translated = group.translations?.[locale]
+      const title = translated?.title ?? group.title
+      const description = translated?.description ?? group.description
+      const items = group.itemIds.map(id=>{
+        const item = byId.get(id)
+        if (!item) throw new Error('Unknown collection member: '+id)
+        return item
+      })
+      const basePath = `/collections/${group.slug}/`
+      const route = localized(basePath)
+      const bodyHtml = `<section class="directory-hero"><a class="eyebrow" href="${escapeHtml(homeRoute)}">← ${escapeHtml(msg['nav.directory'])}</a>
+        <h1 class="page-title">${escapeHtml(title)}</h1><p class="page-lead">${escapeHtml(description)}</p></section>
+        <div class="card-grid">${items.map(item=>renderCard(item,dirConfig.sourceLabel,locale,defaultLocale,msg)).join('\n')}</div>`
+      pages.push({route,outputFile:outFile(`collections/${group.slug}/index.html`),html:renderLayout({
+        site,mode,locale,basePath,title,description,canonicalPath:route,activeNav:'categories',bodyHtml,
+        cssHref:assets.cssHref,rssPath:rssRoute,jsonLd:[makeItemListJsonLd(title,items),
+          makeBreadcrumbJsonLd([{name:msg['nav.directory'],path:homeRoute},{name:title,path:route}])],
+      })})
+      sitemapEntries.push({path:route,title,description,lastmod,alternates:alternatesFor(basePath)})
+      return {route,title,items}
+    })
     const categoryPills = [
 
       `<a class="pill motion-press is-active" href="${escapeHtml(homeRoute)}" data-category-pill="" aria-current="true">${escapeHtml(msg['home.all'])} <span class="pill-count">${dataset.items.length}</span></a>`,
@@ -250,7 +277,10 @@ export function buildAllLitePages(
         </div>
       </section>
 
-      </div>\n      ${sampleBanner}
+      </div>
+      ${groups.length ? `<section class="related-section" data-collections><h2>${escapeHtml(labels.collections)}</h2>
+        <div class="category-index">${groups.map(g=>`<a class="category-tile" href="${escapeHtml(g.route)}"><span>${escapeHtml(g.title)}</span><span class="pill-count">${g.items.length}</span></a>`).join('')}</div></section>` : ''}
+      ${sampleBanner}
       <section class="related-section" aria-label="${escapeHtml(msg['home.browseCategoriesAria'])}">
         <h2>${escapeHtml(msg['home.browseCategoriesTitle'])}</h2>
         <div class="category-index">
@@ -383,9 +413,7 @@ export function buildAllLitePages(
       const basePath = `/skills/${item.slug}/`
       const route = localized(basePath)
       const categoryRoute = localized(`/categories/${item.categorySlug}/`)
-      const related = dataset.items
-        .filter((other) => other.categorySlug === item.categorySlug && other.id !== item.id)
-        .slice(0, 3)
+      const related = recommendations(item,dataset)
 
       const sourceAction = item.source
         ? `<a class="btn btn-primary motion-press" href="${escapeHtml(item.source)}" target="_blank" rel="noopener noreferrer" data-source-link="detail" data-item-id="${escapeHtml(item.id)}" data-repository="${escapeHtml(item.repository)}" data-tested="${item.tested}">${escapeHtml(dirConfig.sourceLabel)} ↗</a>`
@@ -415,7 +443,7 @@ export function buildAllLitePages(
         <span aria-hidden="true">/</span>
         <a href="${escapeHtml(categoryRoute)}">${escapeHtml(item.category)}</a>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">${escapeHtml(item.name)}</span>
+        <span aria-current="page">${escapeHtml(item.kind === 'resource' ? loc.title : item.name)}</span>
       </nav>
 
       ${translationBanner}
@@ -425,6 +453,8 @@ export function buildAllLitePages(
           <div class="detail-badges">
             <a class="badge" href="${escapeHtml(categoryRoute)}" style="text-decoration:none">${escapeHtml(item.category)}</a>
             ${renderStatusBadge(item, msg)}
+            ${groups.filter(g=>g.items.includes(item)).map(g=>`<a class="badge" href="${escapeHtml(g.route)}">${escapeHtml(g.title)}</a>`).join(' ')}
+            ${(item.tags ?? []).map(tag=>`<span class="badge">#${escapeHtml(tag)}</span>`).join(' ')}
             ${item.ownerProject ? `<span class="badge">${escapeHtml(msg['badge.ownerProject'])}</span>` : ''}
           </div>
           <h1 class="page-title">${escapeHtml(loc.title)}</h1>
@@ -496,7 +526,7 @@ export function buildAllLitePages(
       ${
         related.length > 0
           ? `<section class="related-section" aria-label="${escapeHtml(msg['detail.relatedAria'])}">
-        <h2>${escapeHtml(interpolate(msg['detail.moreIn'], { category: item.category }))}</h2>
+        <h2>${escapeHtml(labels.related)}</h2>
         <div class="card-grid">
       ${related.map((other) => renderCard(other, dirConfig.sourceLabel, locale, defaultLocale, msg)).join('\n      ')}
         </div>

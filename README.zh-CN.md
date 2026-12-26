@@ -4,6 +4,8 @@
 
 XiaoYi Starter 是一款开源建站工具。用一份 JSON 配置就能生成可搜索的目录站、Markdown 知识库、浏览器工具或 SaaS 应用。每个新站都有独立的源码和依赖。
 
+我们用 XiaoYi Starter 自己的 Lite 目录站模板搭建了官网。八语界面、模板画廊和六个交互演示的源码都在这个仓库里。
+
 [访问官网](https://xiaoyi-starter.vercel.app/zh-CN/) · [官网源码](website/) · [在本机运行官网](website/README.md#run-locally)
 
 ## 选一个起点
@@ -54,8 +56,9 @@ pnpm preview
 ## 改成自己的站
 
 - **品牌与内容**　在新站的 `site.config.json` 修改品牌、主题、网址和 SEO 信息，修改后重新构建。
-- **多语言**　三种静态模板内置英语、简体中文和日语界面词典。示例可在 `/`、`/zh-CN/` 和 `/ja/` 之间切换。用 `site.defaultLocale` 和 `site.supportedLocales` 设置默认语言和语言列表，在 `locales` 填写译文。新增路由不会自动翻译内容。参考[双语目录配置](examples/directory-i18n.json)和 [Wiki 翻译指南](templates/wiki/docs/content-guide.md)。
+- **多语言**　三种静态模板内置英语、简体中文、日语、韩语、德语、西班牙语、法语和巴西葡萄牙语。见[八语示例](examples/tool-eight.json)。示例可在 `/`、`/zh-CN/` 和 `/ja/` 之间切换。用 `site.defaultLocale` 和 `site.supportedLocales` 设置默认语言和语言列表，在 `locales` 填写译文。新增路由不会自动翻译内容。参考[双语目录配置](examples/directory-i18n.json)和 [Wiki 翻译指南](templates/wiki/docs/content-guide.md)。
 - **本地验收**　按 Ctrl+C 停止预览。安装 Chrome 后，在新静态站运行 `pnpm verify:local`。检查母工程使用 `pnpm lint && pnpm test`。
+- [目录运营台](docs/directory-studio.md)支持网址导入、本地 AI 草稿、人工审核和专题。
 - **SaaS**　开发和升级流程单独维护，见 [Commerce 操作指南](templates/saas-overlay/docs/xiaoyi-saas-guide.md)。
 
 ## 详细指南

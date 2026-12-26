@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 读取站点配置、模板文件与依赖锁。
- * [OUTPUT]: 写入三个助手的设计导航。提供 planOrCreateSite，生成独立站点和初始文件基线，或仅预演。
+ * [OUTPUT]: 写入助手设计导航和目录审核入口。提供 planOrCreateSite，生成独立站点和初始文件基线，或仅预演。
  * [POS]: 按站注入游戏图鉴、农场日历、内容广告、一次性工具交付或 SaaS 编排。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -93,6 +93,7 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
 
   if (isLite) {
     lines.push(
+      '- 本机审核：在母工程运行 `pnpm directory:studio --target <本站目录>`。草稿不进入静态站。',
       '- 目录数据与分类：`src/data/items.json`（字段规范见 `docs/data-schema.md`）',
       '- 死链巡检：`pnpm check:links -- --dry-run`（仅列清单，零外网）；去掉 `--dry-run` 执行真实外链探测',
       '- 可选投稿/纠错入口：在 `site.config.json` 的 `directory.submitUrl` / `directory.reportIssueUrl` 填入 `https://` 或 `mailto:` 地址',

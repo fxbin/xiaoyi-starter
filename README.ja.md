@@ -4,6 +4,8 @@
 
 XiaoYi Starter はオープンソースのサイト生成ツールです。1 つの JSON ファイルから、検索できるリンク集、Markdown の Wiki、ブラウザーツール、SaaS アプリを生成できます。各サイトは独自のソースコードと依存関係を持ちます。
 
+この公式サイトも XiaoYi Starter の Lite テンプレートで作りました。8 言語の画面、テンプレート一覧、6 種類のデモのソースコードをこのリポジトリで公開しています。
+
 [公式サイト](https://xiaoyi-starter.vercel.app/ja/) · [公式サイトのソース](website/) · [ローカルで起動](website/README.md#run-locally)
 
 ## テンプレートを選ぶ
@@ -54,8 +56,9 @@ pnpm preview
 ## サイトをカスタマイズする
 
 - **ブランドとコンテンツ**　生成先の `site.config.json` でブランド、テーマ、URL、SEO 設定を変更し、再ビルドします。
-- **多言語対応**　静的サイト用の 3 種類のテンプレートには英語、簡体字中国語、日本語の UI 辞書があります。サンプルでは `/`、`/zh-CN/`、`/ja/` を切り替えられます。`site.defaultLocale` と `site.supportedLocales` を設定し、`locales` に訳文を追加します。URL を増やしても本文は自動翻訳されません。[2 言語の設定例](examples/directory-i18n.json)と [Wiki の翻訳手順](templates/wiki/docs/content-guide.md)を参照してください。
+- **多言語対応**　静的サイト用の 3 種類のテンプレートには英語、簡体字中国語、日本語、韓国語、ドイツ語、スペイン語、フランス語、ブラジルポルトガル語の UI 辞書があります。[8 言語の設定例](examples/tool-eight.json)も参照してください。サンプルでは `/`、`/zh-CN/`、`/ja/` を切り替えられます。`site.defaultLocale` と `site.supportedLocales` を設定し、`locales` に訳文を追加します。URL を増やしても本文は自動翻訳されません。[2 言語の設定例](examples/directory-i18n.json)と [Wiki の翻訳手順](templates/wiki/docs/content-guide.md)を参照してください。
 - **動作確認**　Ctrl+C でプレビューを停止します。Chrome をインストールし、生成した静的サイトで `pnpm verify:local` を実行します。生成ツール自体はリポジトリのルートで `pnpm lint && pnpm test` を実行して確認します。
+- [ローカル管理画面](docs/directory-studio.md)では URL の取り込み、ローカル AI での下書き、手動審査、特集の作成ができます。
 - **SaaS**　開発とアップグレードには専用の手順があります。[Commerce ガイド](templates/saas-overlay/docs/xiaoyi-saas-guide.md)を参照してください。
 
 ## 関連資料

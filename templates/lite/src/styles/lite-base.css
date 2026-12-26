@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 静态页面结构。
- * [OUTPUT]: 主布局与组件样式。
+ * [OUTPUT]: 主布局、语言切换和窄屏导航。
  * [POS]: 在响应式覆盖前加载。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -774,3 +774,9 @@
 }
 
 /* Footer */
+
+@media (max-width: 600px) {
+  :root[data-direction] .header-inner:has(.language-menu) .header-right { display: contents }
+  .header-inner:has(.language-menu) .header-nav { order: 2; flex: 1 0 100%; flex-wrap: wrap }
+  .header-inner .language-menu { margin-inline-start: auto }
+}

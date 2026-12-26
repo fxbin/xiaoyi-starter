@@ -12,4 +12,6 @@
 - ui.test.mjs 校验双语任务检索、入口、失效指纹与专项任务扣分。
 - operations.test.mjs 核对许可撤回和同源统计边界。
 
+- directory.test.mjs 验证八语生成、专题、导入和审核边界。
+
 [PROTOCOL]: Update this header on change, then check AGENTS.md

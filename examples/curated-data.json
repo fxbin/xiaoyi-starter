@@ -1,0 +1,172 @@
+{
+  "asOf": "2026-12-26",
+  "items": [
+    {
+      "kind": "resource",
+      "id": "markdown-guide",
+      "title": "Markdown Guide",
+      "url": "https://www.markdownguide.org/",
+      "category": "Documentation",
+      "summary": "Look up Markdown syntax and compare examples of links, tables and lists.",
+      "tags": [
+        "markdown",
+        "writing"
+      ],
+      "translations": {
+        "zh-CN": {
+          "title": "Markdown 指南",
+          "summary": "查找 Markdown 的语法，比较表格、链接与列表的写法。"
+        },
+        "ja": {
+          "title": "Markdown Guide",
+          "summary": "リンクや表、リストの書き方を例で確認できます。"
+        },
+        "ko": {
+          "title": "Markdown Guide",
+          "summary": "링크, 표, 목록을 작성하는 방법을 예제로 살펴보세요."
+        },
+        "de": {
+          "title": "Markdown Guide",
+          "summary": "Vergleiche die Markdown-Syntax für Links, Tabellen und Listen anhand von Beispielen."
+        },
+        "es": {
+          "title": "Markdown Guide",
+          "summary": "Compara ejemplos de enlaces, tablas y listas en Markdown."
+        },
+        "fr": {
+          "title": "Markdown Guide",
+          "summary": "Comparez les exemples de liens, de tableaux et de listes en Markdown."
+        },
+        "pt-BR": {
+          "title": "Markdown Guide",
+          "summary": "Compare exemplos de links, tabelas e listas em Markdown."
+        }
+      }
+    },
+    {
+      "kind": "resource",
+      "id": "xiaoyi-starter",
+      "title": "XiaoYi Starter",
+      "url": "https://github.com/fxbin/xiaoyi-starter",
+      "category": "Source code",
+      "summary": "Generate a standalone project from a JSON configuration.",
+      "tags": [
+        "generator",
+        "markdown"
+      ],
+      "translations": {
+        "zh-CN": {
+          "title": "小乙建站模板",
+          "summary": "用一份配置生成独立站点，查看源码和建站示例。"
+        },
+        "ja": {
+          "title": "XiaoYi Starter",
+          "summary": "設定ファイルから独立したサイトを生成します。"
+        },
+        "ko": {
+          "title": "XiaoYi Starter",
+          "summary": "설정 파일 하나로 독립 사이트를 생성하세요."
+        },
+        "de": {
+          "title": "XiaoYi Starter",
+          "summary": "Erstelle eine eigenständige Website aus einer Konfigurationsdatei."
+        },
+        "es": {
+          "title": "XiaoYi Starter",
+          "summary": "Genera un sitio independiente a partir de un archivo de configuración."
+        },
+        "fr": {
+          "title": "XiaoYi Starter",
+          "summary": "Créez un site autonome à partir d’un fichier de configuration."
+        },
+        "pt-BR": {
+          "title": "XiaoYi Starter",
+          "summary": "Gere um site independente com um arquivo de configuração."
+        }
+      }
+    },
+    {
+      "kind": "resource",
+      "id": "mdn",
+      "title": "MDN",
+      "url": "https://developer.mozilla.org/",
+      "category": "Documentation",
+      "summary": "Check browser API compatibility, web standards and usage examples.",
+      "tags": [
+        "browser",
+        "html"
+      ],
+      "translations": {
+        "zh-CN": {
+          "title": "MDN 网络文档",
+          "summary": "查看 Web 标准、浏览器兼容性和 API 用法。"
+        },
+        "ja": {
+          "title": "MDN",
+          "summary": "ウェブ標準、ブラウザー対応状況、API の例を調べます。"
+        },
+        "ko": {
+          "title": "MDN",
+          "summary": "웹 표준, 브라우저 호환성 및 API 예제를 확인하세요."
+        },
+        "de": {
+          "title": "MDN",
+          "summary": "Prüfe Webstandards, Browserkompatibilität und Beispiele für APIs."
+        },
+        "es": {
+          "title": "MDN",
+          "summary": "Consulta estándares web, compatibilidad entre navegadores y ejemplos de API."
+        },
+        "fr": {
+          "title": "MDN",
+          "summary": "Consultez les standards du Web, la compatibilité des navigateurs et des exemples d’API."
+        },
+        "pt-BR": {
+          "title": "MDN",
+          "summary": "Confira os padrões da Web, a compatibilidade com navegadores e os exemplos de API."
+        }
+      }
+    }
+  ],
+  "collections": [
+    {
+      "slug": "first-site",
+      "title": "Build your first site",
+      "description": "Start with a project generator, then learn how to write your first page in Markdown.",
+      "itemIds": [
+        "xiaoyi-starter",
+        "markdown-guide"
+      ],
+      "translations": {
+        "zh-CN": {
+          "title": "从零搭建第一个网站",
+          "description": "先用生成器创建项目，再对照 Markdown 指南，尝试写出并预览第一篇文章。"
+        },
+        "ja": {
+          "title": "最初のサイトを作る",
+          "description": "生成ツールでプロジェクトを作り、Markdown のガイドを参考に最初のページを書きましょう。"
+        },
+        "ko": {
+          "title": "첫 웹사이트 만들기",
+          "description": "생성기로 프로젝트를 만든 뒤 Markdown 가이드를 따라 첫 페이지를 작성해 보세요."
+        },
+        "de": {
+          "title": "Die erste Website erstellen",
+          "description": "Erstelle ein Projekt mit dem Generator und schreibe die erste Seite mit dem Markdown-Leitfaden."
+        },
+        "es": {
+          "title": "Crea tu primer sitio",
+          "description": "Genera un proyecto y escribe tu primera página con la guía de Markdown."
+        },
+        "fr": {
+          "title": "Créez votre premier site",
+          "description": "Générez un projet, puis rédigez votre première page avec le guide Markdown."
+        },
+        "pt-BR": {
+          "title": "Crie seu primeiro site",
+          "description": "Gere um projeto e escreva sua primeira página com o guia de Markdown."
+        }
+      }
+    }
+  ]
+}

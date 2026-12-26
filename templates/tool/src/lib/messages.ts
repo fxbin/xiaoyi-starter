@@ -1,8 +1,11 @@
 /**
- * Complete UI dictionary for the Tool browser utility template.
- * Ships en, zh-CN, and ja with exact key parity and automatic fallback to en.
+ * [INPUT]: 语言代码、原有三语和 translations.ts。
+ * [OUTPUT]: 八语界面词典及按区域匹配的查询函数。
+ * [POS]: 按配置提供界面文案，业务数据单独翻译。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
-import { normalizeLocaleCode } from './i18n.ts'
+import { translations } from './translations.ts'
+import { dictionaryLocale } from './i18n.ts'
 
 const en = {
   'nav.skip': 'Skip to main content',
@@ -302,11 +305,11 @@ export const TOOL_MESSAGES: Record<string, ToolDictionary> = {
   en,
   'zh-CN': zhCN,
   ja,
+  ...translations,
 }
 
 export const TOOL_MESSAGE_KEYS = Object.keys(en) as ToolMessageKey[]
 
 export function getToolMessages(locale: string): ToolDictionary {
-  const canonical = normalizeLocaleCode(locale, Object.keys(TOOL_MESSAGES), 'en')
-  return TOOL_MESSAGES[canonical] ?? en
+  return TOOL_MESSAGES[dictionaryLocale(locale)]
 }

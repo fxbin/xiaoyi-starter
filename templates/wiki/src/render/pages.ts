@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 站点配置、行业组件、页面内容与语言。
+ * [INPUT]: 站点配置、行业组件、页面内容与八语菜单。
  * [OUTPUT]: 静态页面、行业导航与体验方向属性。
  * [POS]: wiki 的预渲染入口。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -9,10 +9,10 @@
  * Emits 3-column editorial layout (left sidebar, center prose, right TOC),
  * bidirectional backlinks, previous/next links, offline search-index.json, and RSS 2.0.
  */
+import { languageMenu } from '../lib/language-menu.ts'
 import { wikiProfile } from './profile.ts'
 import {
   buildLocaleAlternates,
-  getLocaleLabel,
   interpolate,
   localeOutputFile,
   localePath,
@@ -33,19 +33,6 @@ import {
 } from '../lib/seo.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
 import type { WikiArticle, WikiDataByLocale, WikiSection } from '../lib/wiki-loader.ts'
-
-function renderLocaleSwitcher(site: SiteConfig, activeLocale: string, basePath: string): string {
-  if (site.site.supportedLocales.length <= 1) return ''
-  const msg = getWikiMessages(activeLocale)
-  const links = site.site.supportedLocales
-    .map((loc) => {
-      const href = localePath(basePath, loc, site.site.defaultLocale)
-      const active = loc === activeLocale
-      return `<a class="locale-pill" href="${escapeHtml(href)}" hreflang="${escapeHtml(loc)}" lang="${escapeHtml(loc)}"${active ? ' aria-current="page"' : ''}>${escapeHtml(getLocaleLabel(loc))}</a>`
-    })
-    .join('\n          ')
-  return `\n        <nav class="locale-switcher" aria-label="${escapeHtml(msg['nav.language'])}">\n          ${links}\n        </nav>`
-}
 
 function renderSidebarNav(
   sections: ReadonlyArray<WikiSection>,
@@ -127,7 +114,7 @@ function renderDocument(options: {
   const scriptTag = searchScript
     ? `\n    <script type="module" src="${escapeHtml(searchScript)}"></script>`
     : ''
-  const switcher = renderLocaleSwitcher(site, locale, basePath)
+  const switcher = languageMenu(site,locale,basePath,msg['nav.language'])
 
   return `<!doctype html>
 <html${site.wiki?.profile === 'game' ? ' data-game=""' : site.wiki?.profile === 'farm' ? ' data-farm=""' : ''} lang="${escapeHtml(locale)}" data-locale="${escapeHtml(locale)}" data-preset="${escapeHtml(site.theme.preset)}" data-theme="${escapeHtml(site.theme.mode)}" data-direction="${escapeHtml(site.theme.direction ?? '')}" data-env="${mode}" style="${styleAttr}">

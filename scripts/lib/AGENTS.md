@@ -8,12 +8,15 @@
 - generator.mjs 写入生成文件基线和设计导航，校验新站目录、路由模板、生成文件。
 - install-source.mjs 根据现有配置给出镜像建议。
 - node-version-guard.mjs 复用 Node 版本检查。
-- skills-loader.mjs 只按指定路径导入目录数据。默认使用六条示例。
+- skills-loader.mjs 导入条目、标签、译文和专题。默认使用六条示例。
 - releases.mjs 从官方发布与标签核对提交，分类文件差异。
 - rehearsal.mjs 在隔离目录核对旧站升级和新站叠加路径集合。
 - sites.mjs 校验证据并统计四类改动、交付耗时与站点状态。
 - weekly.mjs 将发布、站点分层改动与演练结果写入内部周报。
 - sync.mjs 输出未变叠加路径，分别快进静态共享文件、商业模块或 SaaS 叠加文件。
 - template-files.mjs 统一生成和同步的文件筛选，标出商业模块与人工迁移。
+
+- directory-import.mjs 限制网页读取目标和本机模型输入。
+- directory-review.mjs 校验草稿和版本，批准才写站点数据。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md

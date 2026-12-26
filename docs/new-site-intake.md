@@ -1,4 +1,4 @@
-# 新站需求表（给后续 AI 的立项输入卡 · v0.14.0）
+# 新站需求表（给后续 AI 的立项输入卡 · v0.15.0）
 
 以后每次要从 `xiaoyi-starter` 开新站，先填写下表（未知信息**必须标为「待验证」**，不要编造数据或付费证据；纯免费工具明确写**「暂无收费计划」**）。AI 读取此表后，即可选定模板并生成独立的站点配置 JSON。
 
@@ -37,7 +37,7 @@
 | 强调色 | `brand.accentColor` | 6 位 hex（克制单色，零紫色） |
 | 一句话价值主张 | `brand.tagline` | 面向海外用户的英文短句 |
 | 联系邮箱 | `brand.contactEmail` | 预览可用 `*.example`，正式构建前必换真实邮箱 |
-| 前台语言 | `site.defaultLocale` / `site.supportedLocales` | 默认 `["en"]`；`lite`/`wiki`/`tool` 可传 `--locales en,zh-CN,ja` |
+| 前台语言 | `site.defaultLocale` / `site.supportedLocales` | 默认 `["en"]`；`lite`/`wiki`/`tool` 可传 `--locales en,zh-CN,ja,ko,de,es,fr,pt-BR` |
 | 域名与环境 | `site.url` / `environment` / `noindex` | 新站默认 `preview` + `noindex: true` |
 | 主题风格 | `theme.preset` / `theme.mode` | 支持 `--design <slug>`（11 套离线纯 MIT，含 `designbookmark`） |
 | 收录与 IndexNow | `allowIndexingInProduction` / `seo.indexNow.enabled` | 仅公开生产站启用，且每站单独生成 Key |

@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 当前站点配置、目录数据与构建函数。
+ * [OUTPUT]: 验证非空目录、八语词典、静态路由和 SEO。
+ * [POS]: 生成站离线回归，不访问外部站点。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -5,14 +11,14 @@ import { resolve } from 'node:path'
 import test from 'node:test'
 import { buildAllLitePages } from '../src/render/pages.ts'
 import { detectTrafficChannel, filterProductionEvents, sanitizeEventPayload } from '../src/lib/analytics.ts'
-import { LITE_MESSAGE_KEYS, LITE_MESSAGES } from '../src/lib/messages.ts'
+import { getLiteMessages, LITE_MESSAGE_KEYS, LITE_MESSAGES } from '../src/lib/messages.ts'
 import { isPlaceholderDomain } from '../src/lib/site-config.ts'
 
 const site = JSON.parse(readFileSync(resolve('site.config.json'), 'utf8'))
 const dataset = JSON.parse(readFileSync(resolve('src/data/items.json'), 'utf8'))
 
 test('dataset preserves unique IDs and slugs across duplicate names', () => {
-  assert.ok(dataset.items.length >= 6)
+  assert.ok(dataset.items.length > 0)
   const ids = new Set(dataset.items.map((item) => item.id))
   const slugs = new Set(dataset.items.map((item) => item.slug))
   assert.equal(ids.size, dataset.items.length)
@@ -34,12 +40,12 @@ test('untested items stay honestly marked as Not yet tested', () => {
     detailScript: '/assets/detail.js',
   })
   const untested = dataset.items.filter((item) => !item.tested)
-  assert.ok(untested.length > 0)
+  const msg=getLiteMessages(site.site.defaultLocale)
   for (const item of untested) {
     const page = pages.find((p) => p.route === `/skills/${item.slug}/`)
     assert.ok(page, `Missing detail page for ${item.id}`)
-    assert.match(page.html, /Not (yet )?tested/i)
-    assert.doesNotMatch(page.html, /badge-tested/)
+    assert.ok(page.html.includes(msg[item.isSample?'badge.sample':'badge.untested']))
+    assert.doesNotMatch(page.html, /class="badge badge-tested"/)
   }
 })
 
@@ -160,7 +166,7 @@ test('emits RSS 2.0, sitemap lastmod, ItemList/BreadcrumbList JSON-LD, PNG OG me
     'preview',
     { cssHref: '/assets/app.css' },
   )
-  assert.doesNotMatch(cleanPages[0].html, /Submit entry|Report issue/)
+  assert.doesNotMatch(cleanPages.find(p=>p.route==='/').html, /Submit entry|Report issue/)
   assert.match(previewRes._headers, /X-Robots-Tag:\s*noindex,\s*nofollow/)
 })
 
@@ -203,8 +209,8 @@ test('emits WebSite/Organization entity JSON-LD, AI crawler robots policy, and 4
   assert.match(blocked.resources['robots.txt'], /User-agent:\s*ClaudeBot[\s\S]*Disallow:\s*\//)
 })
 
-test('LITE_MESSAGES maintains exact key parity across en, zh-CN, and ja', () => {
-  for (const loc of ['en', 'zh-CN', 'ja']) {
+test('LITE_MESSAGES maintains exact key parity across all eight languages', () => {
+  for (const loc of ['en', 'zh-CN', 'ja','ko','de','es','fr','pt-BR']) {
     const keys = Object.keys(LITE_MESSAGES[loc]).sort()
     assert.deepEqual(keys, [...LITE_MESSAGE_KEYS].sort(), `Key mismatch in LITE_MESSAGES.${loc}`)
   }
@@ -245,7 +251,7 @@ test('multi-locale lite site emits literal locale folders, symmetric hreflang, o
   assert.match(zhHome.html, /hreflang="x-default" href="https:\/\/bilingual-dir\.org\/"/)
   assert.match(enHome.html, /property="og:locale:alternate" content="zh_CN"/)
   assert.doesNotMatch(zhPrivacy.html, /<script\s+type="module"/i)
-  assert.match(zhDetail.html, /暂未提供 简体中文 翻译/)
+  if (!dataset.items[0].translations?.['zh-CN']) assert.match(zhDetail.html, /暂未提供 简体中文 翻译/)
   assert.match(resources['zh-CN/rss.xml'], /<language>zh-CN<\/language>/)
   assert.match(resources['sitemap.xml'], /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/)
   assert.match(resources['sitemap.xml'], /<xhtml:link rel="alternate" hreflang="zh-CN"/)

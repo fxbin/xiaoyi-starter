@@ -1,9 +1,10 @@
 /**
- * [INPUT]: 站点配置、页面内容与语言。
+ * [INPUT]: 站点配置、页面内容与八语菜单。
  * [OUTPUT]: 静态页面和体验方向属性。
  * [POS]: tool 的预渲染入口。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
+import { languageMenu } from '../lib/language-menu.ts'
 import {
   buildLocaleAlternates,
   getLocaleLabel,
@@ -26,19 +27,6 @@ import {
 import type { SiteConfig } from '../lib/site-config.ts'
 import { cleanTextList, formatVisibleWhitespace, SAMPLE_TEXT } from '../lib/text-cleaner.ts'
 
-function renderLocaleSwitcher(site: SiteConfig, activeLocale: string, basePath: string): string {
-  if (site.site.supportedLocales.length <= 1) return ''
-  const msg = getToolMessages(activeLocale)
-  const links = site.site.supportedLocales
-    .map((loc) => {
-      const href = localePath(basePath, loc, site.site.defaultLocale)
-      const active = loc === activeLocale
-      return `<a class="locale-pill" href="${escapeHtml(href)}" hreflang="${escapeHtml(loc)}" lang="${escapeHtml(loc)}"${active ? ' aria-current="page"' : ''}>${escapeHtml(getLocaleLabel(loc))}</a>`
-    })
-    .join('\n          ')
-  return `\n        <nav class="locale-switcher" aria-label="${escapeHtml(msg['nav.language'])}">\n          ${links}\n        </nav>`
-}
-
 function renderChrome(
   site: SiteConfig,
   locale: string,
@@ -53,7 +41,7 @@ function renderChrome(
     `<a class="nav-link" href="${escapeHtml(localized(href))}"${active === key ? ' aria-current="page"' : ''}>${escapeHtml(label)}</a>`
 
   const content = wrapInRoot ? `      <div id="root">${mainInner}</div>` : mainInner
-  const switcher = renderLocaleSwitcher(site, locale, basePath)
+  const switcher = languageMenu(site,locale,basePath,msg['nav.language'])
 
   return `    <a class="skip-link" href="#main">${escapeHtml(msg['nav.skip'])}</a>
     <header class="site-header">
