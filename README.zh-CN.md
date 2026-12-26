@@ -2,16 +2,18 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-用一份 JSON 配置生成目录站、Wiki、浏览器工具或 SaaS 应用。每个新站都有独立的源码和依赖。
+XiaoYi Starter 是一款开源建站工具。用一份 JSON 配置就能生成可搜索的目录站、Markdown 知识库、浏览器工具或 SaaS 应用。每个新站都有独立的源码和依赖。
 
 ## 选一个起点
 
 | 模板 | 适用场景 | 示例配置 |
 |---|---|---|
-| `lite` | 资源目录，支持搜索、筛选和收藏 | [目录站](examples/directory.json) |
+| `lite` | 目录站模板，支持搜索、筛选和收藏 | [目录站](examples/directory.json) |
 | `wiki` | Markdown 知识库，支持搜索和双向链接 | [知识库](examples/wiki.json) |
 | `tool` | 在浏览器本地处理数据的小工具 | [列表去重](examples/tool-i18n.json) |
-| `saas` | 通过 A7s Builder v1.8.0 Commerce 提供账号、订阅和积分 | [SaaS 应用](examples/saas-app.json) |
+| `saas` | 通过 A7s Commerce 提供账号、订阅和积分 | [SaaS 应用](examples/saas-app.json) |
+
+三种静态模板复用了 [A7s Builder](https://github.com/A7s-AI/a7s-builder) 的设计变量、字体和构建脚本。SaaS 模板调用其 v1.8.0 生成器并启用 Commerce 模块。详见[复用与改编清单](UPSTREAM.md)。
 
 <details>
 <summary>桌面与手机示例</summary>

@@ -2,16 +2,18 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-1 つの JSON 設定からリンク集、Wiki、ブラウザーツール、SaaS アプリを生成できます。各サイトは独自のソースコードと依存関係を持ちます。
+XiaoYi Starter はオープンソースのサイト生成ツールです。1 つの JSON ファイルから、検索できるリンク集、Markdown の Wiki、ブラウザーツール、SaaS アプリを生成できます。各サイトは独自のソースコードと依存関係を持ちます。
 
 ## テンプレートを選ぶ
 
 | テンプレート | 用途 | 設定例 |
 |---|---|---|
-| `lite` | 検索、絞り込み、ブックマークに対応したリンク集 | [ディレクトリ](examples/directory.json) |
+| `lite` | 検索、絞り込み、ブックマークに対応したリンク集のテンプレート | [ディレクトリ](examples/directory.json) |
 | `wiki` | 検索と双方向リンクを備えた Markdown の資料集 | [ナレッジベース](examples/wiki.json) |
 | `tool` | ブラウザー内でデータを処理するツール | [リストの重複除去](examples/tool-i18n.json) |
-| `saas` | A7s Builder v1.8.0 Commerce を使ったアカウント、サブスクリプション、クレジットの管理 | [SaaS アプリ](examples/saas-app.json) |
+| `saas` | A7s Commerce によるアカウント、サブスクリプション、クレジットの管理 | [SaaS アプリ](examples/saas-app.json) |
+
+3 種類の静的テンプレートは、[A7s Builder](https://github.com/A7s-AI/a7s-builder) のデザイントークン、フォント、ビルドスクリプトを再利用しています。SaaS テンプレートでは、A7s Builder v1.8.0 の生成ツールを実行し、Commerce モジュールを有効にします。[再利用したファイルと変更点（中国語）](UPSTREAM.md)
 
 <details>
 <summary>デスクトップとモバイルの表示例</summary>

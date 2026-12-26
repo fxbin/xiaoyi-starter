@@ -2,16 +2,18 @@
 
 **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-Build a directory, wiki, browser tool or SaaS app from one JSON file. Each project has its own source code and dependencies.
+XiaoYi Starter is an open-source website generator. Use one JSON file to build a searchable directory, a Markdown wiki, a browser tool or a SaaS app. Each project has its own source code and dependencies.
 
 ## Choose a starting point
 
 | Template | Use it for | Example |
 |---|---|---|
-| `lite` | A searchable directory with filters and bookmarks | [Directory](examples/directory.json) |
+| `lite` | A directory website template with search, filters and bookmarks | [Directory](examples/directory.json) |
 | `wiki` | Markdown guides with search and backlinks | [Knowledge base](examples/wiki.json) |
 | `tool` | A browser tool that processes input locally | [List cleaner](examples/tool-i18n.json) |
-| `saas` | Accounts, subscriptions and credits with A7s Builder v1.8.0 Commerce | [SaaS app](examples/saas-app.json) |
+| `saas` | Accounts, subscriptions and credits with A7s Commerce | [SaaS app](examples/saas-app.json) |
+
+The static templates reuse design tokens, fonts and build scripts from [A7s Builder](https://github.com/A7s-AI/a7s-builder). The SaaS template runs its v1.8.0 generator with the Commerce module. [Reuse and changes (in Chinese)](UPSTREAM.md)
 
 <details>
 <summary>Desktop and mobile examples</summary>
