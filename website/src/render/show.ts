@@ -1,25 +1,27 @@
 /**
- * [INPUT]: 选定模板、八语教程和版本锁。
+ * [INPUT]: 选定模板、八语教程和官网 package.json 的展示版本。
  * [OUTPUT]: 演示控件、下载、命令、专题与快速开始。
  * [POS]: 只生成静态标记，交互由 detail.ts 增强。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { lang } from './copy.ts'
 export { lang } from './copy.ts'
+import website from '../../package.json' with { type: 'json' }
 import examples from '../../public/resources.json' with { type: 'json' }
 import { escapeHtml as e } from '../lib/seo.ts'
 import type { DirectoryItem } from './types.ts'
 
 export const repo = 'https://github.com/fxbin/xiaoyi-starter'
-export const release = repo+'/releases/tag/v0.14.0'
+export const tag = 'v'+website.version
+export const release = repo+'/releases/tag/'+tag
 const langSuffix=(locale:string)=>locale==='zh-CN'?'.zh-CN':locale==='ja'?'.ja':''
-const clone = `git clone --branch v0.14.0 --depth 1 ${repo}.git
+const clone = `git clone --branch ${tag} --depth 1 ${repo}.git
 cd xiaoyi-starter
 pnpm install --frozen-lockfile`
 export function guide(locale:string,home:string) {
  const t=lang(locale)
  return `<article class="guide">
- <small>V0.14.0 &nbsp; / &nbsp; MIT</small>
+ <small>${tag.toUpperCase()} &nbsp; / &nbsp; MIT</small>
  <h1>${t.quick}</h1>
  <p>${t.intro}</p>
  <h2>01　${t.get}</h2><pre>${clone}</pre>
@@ -39,7 +41,7 @@ pnpm preview</pre>
  <h2>${t.assistant}</h2>
  <blockquote>${t.prompt}</blockquote>
  <div class="choices"><a class="primary" href="${home}templates/directory-website-template/">${t.tryDirectory} →</a>
- <a href="${repo}/blob/v0.14.0/README${langSuffix(locale)}.md">README${langSuffix(locale) ? "" : " (EN)"} ↗</a></div></article>`
+ <a href="${repo}/blob/${tag}/README${langSuffix(locale)}.md">README${langSuffix(locale) ? "" : " (EN)"} ↗</a></div></article>`
 }
 export function topics(locale:string,home:string) {
  const t=lang(locale)
@@ -99,7 +101,7 @@ ${category==='SaaS'?'pnpm dev':'pnpm build\npnpm preview'}`
  <pre tabindex="0">${e(setup)}</pre>
  <div class="choices"><button type="button" class="primary" data-copy-id="${e(setup)}" data-copied-msg="${t.copied}" data-copy-failed-msg="${t.manual}">${t.copy}</button><a class="secondary" href="/${name}.json" download="${name}.json" data-download-link data-file-name="${name}.json">${t.download} ↓</a></div>
  <span role="status" data-copy-id-status></span>
- ${category==='SaaS'?`<p>${t.billing} <a href="${repo}/blob/v0.14.0/templates/saas-overlay/docs/xiaoyi-saas-guide.md">Commerce ↗</a></p>`:''}
+ ${category==='SaaS'?`<p>${t.billing} <a href="${repo}/blob/${tag}/templates/saas-overlay/docs/xiaoyi-saas-guide.md">Commerce ↗</a></p>`:''}
  ${name==='directory'?`<a class="secondary" href="/resources.json" download>resources.json ↓</a><p>${t.resources}</p>`:''}
  <a href="${home}about/">${t.quick} →</a></section>`
 }

@@ -1,11 +1,11 @@
 /**
  * [INPUT]: 本地路由、八语菜单、静态资源与页面正文。
- * [OUTPUT]: 导航、同语言首页链接、版本和头部元数据。
+ * [OUTPUT]: 导航、同语言首页链接、展示版本和头部元数据。
  * [POS]: 全站共用 HTML 外框与语言切换。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { languageMenu } from '../lib/language-menu.ts'
-import { repo, lang } from './show.ts'
+import { repo, lang, tag } from './show.ts'
 import { localePath } from '../lib/i18n.ts'
 import { getLiteMessages } from '../lib/messages.ts'
 import { escapeHtml, renderHeadHtml } from '../lib/seo.ts'
@@ -97,7 +97,7 @@ ${options.bodyHtml}
     <footer class="site-footer">
       <div class="shell footer-inner">
         <div>
-          <a href="${escapeHtml(localized('/'))}"><strong>${escapeHtml(site.brand.name)}</strong></a> · v0.14.0 · MIT
+          <a href="${escapeHtml(localized('/'))}"><strong>${escapeHtml(site.brand.name)}</strong></a> · ${tag} · MIT
         </div>
         <div class="footer-links">
           <a href="${escapeHtml(localized('/'))}">${escapeHtml(msg['nav.directory'])}</a>

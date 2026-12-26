@@ -4,7 +4,8 @@
 - asset-headers.ts 缓存规则。
 - brand-assets.mjs 品牌图渲染。
 - build-site.mjs 生成八语页面并写入资源。
-- stage-vercel.mjs 仅复制正式产物和许可，转换 Vercel 响应头。
+- stage-vercel.mjs 隔离构建产物和许可，核对生产响应头并写入提交标识。
+- vercel-build.mjs 按 Vercel 环境选择发布或预览，检查后暂存静态文件。
 - bundle-budget.mjs 静态首页压缩预算。
 - check-demos.mjs 八语回环试用和下载检查。
 - check-links.mjs 外链核对。

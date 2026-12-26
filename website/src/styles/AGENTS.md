@@ -1,7 +1,7 @@
 # src/styles/
 > L2 | Parent: ../AGENTS.md
 
-- collection.css 官网排版和交互，语言勾选标记使用品牌橙。
+- collection.css 官网来源、排版和交互，语言勾选标记使用品牌橙。
 - compat.css 上游变量适配。
 - design-tokens.css 设计编译结果。
 - direction.css 语言菜单复用页面和操作配色，键盘焦点跟随字色。

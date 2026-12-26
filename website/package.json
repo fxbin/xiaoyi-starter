@@ -1,13 +1,14 @@
 {
   "name": "xiaoyi-starter-site",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.15.0",
   "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24.0.0"
   },
   "scripts": {
+    "vercel:build": "node scripts/vercel-build.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build && node scripts/build-site.mjs && node scripts/operations.mjs build",
     "build:live": "tsc --noEmit && vite build --mode live --outDir dist-live && node scripts/build-site.mjs --live && node scripts/operations.mjs build --live",

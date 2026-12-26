@@ -17,11 +17,11 @@
 ## 官网结构
 
 官网使用 Lite v0.14.0。生产域名为 xiaoyi-starter.vercel.app。
-Vercel 只接收 scripts/stage-vercel.mjs 暂存的产物。不得直接发布工作目录。
+Vercel 从 website/ 构建，只公开 release/public/。vercel.json 声明路径和响应头。生产使用 main，其他环境只生成 noindex 预览。
 
 - .agents/skills/design-theme/ 保留原模板的设计参考。Tailwind 会从该文档提取工具类。
 - starter.json 记录生成来源和初始文件摘要，保留真实生成版本。
-- package.json 和 pnpm-lock.yaml 独立锁定官网依赖。安全检查复用上级 templates/shared 中的扫描器。
+- package.json 的 version 指定展示版本。pnpm-lock.yaml 独立锁定官网依赖。安全检查复用上级 templates/shared 中的扫描器。
 - vite.config.ts 和 tsconfig.json 配置构建及类型检查。
 - README.md 说明本机运行和官网定制边界。LICENSE 保留 MIT 声明。
 - biome.json 限定静态检查范围。.gitignore 排除本地文件。
@@ -37,5 +37,5 @@ Vercel 只接收 scripts/stage-vercel.mjs 暂存的产物。不得直接发布�
 - directory.json 目录站示例。wiki.json Markdown 示例。
 - wiki-game.json 配方示例。wiki-farm.json 日历示例。
 - tool-i18n.json 多语言工具示例。saas-app.json 本地报价示例。
-- 以上六份配置须与 v0.14.0 对应文件逐字节相同。
+- 以上六份配置须与 v0.15.0 对应文件逐字节相同。
 - favicon.svg、og-card.svg、og-card.png、apple-touch-icon.png 和 manifest.webmanifest 由品牌脚本生成。

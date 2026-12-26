@@ -1,23 +1,17 @@
-# 官网静态发布与验收
+# 官网的 Vercel 自动部署
 
-## 当前生产站
+[生产站](https://xiaoyi-starter.vercel.app/) 对应 Vercel 团队 fxbin 的 xiaoyi-starter 项目。源码为 GitHub 仓库 fxbin/xiaoyi-starter 下的 website/。生产分支为 main。项目根目录、安装、构建和输出设置应与 [vercel.json](../vercel.json) 一致。
 
-[官网](https://xiaoyi-starter.vercel.app/) 使用静态托管。团队 fxbin，项目 xiaoyi-starter。本站与开源母工程分开发布。本站未绑定 Git 自动部署。在 website/ 内运行本站命令。仓库 CI 仅检查构建和暂存目录。仅在获得生产发布授权后运行下列步骤。
+## 构建与隔离
 
-1. 在官网根目录运行 `pnpm verify:local`、`pnpm build:live` 和 `pnpm deploy:check:live`。首次启用 IndexNow 时先执行 `pnpm indexnow:init`。保留既有验证文件。
-2. 生成独立上传目录。仅包含 dist-live 的公开文件、许可和 Vercel 配置。排除 .vite 和 Cloudflare 的 _headers。Vercel 配置保留尾斜杠、全站安全头和指纹资源缓存策略。
+- 官网从 Lite v0.14.0 生成。保留 starter.json 和 package.json 的生成来源。package.json 的 version 指向官网当前推荐的版本。
+- GitHub CI 在仓库内检查站点，Vercel 使用官网自己的依赖和锁文件构建。两者独立运行。不要向公开仓库写入部署凭证。
+- 正式站运行 `npm run vercel:build`。脚本要求生产环境、main 分支及完整提交号。构建和检查通过后仅发布 release/public/。revision.txt 记录这次构建的提交号。
+- 预览构建强制 noindex，移除 IndexNow 验证文件和生产提交号。生产站保留根目录唯一的验证文件，更新站点时复用原值。
+- 发布新版本时，同步更新六份样例、下载来源、教程与版本号。用 `pnpm verify:local` 和 `pnpm build:live && pnpm deploy:check:live` 检查页面和链接。
 
-```sh
-stage="$(mktemp -d)/release"
-node scripts/stage-vercel.mjs "$stage"
-(
-  set -e
-  cd "$stage"
-  vercel link --scope fxbin --project xiaoyi-starter --yes
-  node -e "const fs=require('node:fs');if(require('./.vercel/project.json').projectName!=='xiaoyi-starter')process.exit(1);fs.rmSync('.env.local',{force:true})"
-  vercel deploy --prod --scope fxbin --yes
-)
-```
+## 上线核验与回滚
 
-3. 在官网根目录运行 `pnpm verify:live`，并核对匿名访问中文主页、八语菜单、示例下载及规范链接。执行 `pnpm seo:indexnow --dry-run` 核对域名和网址。首次发布提交 `pnpm seo:indexnow`，日常更新指定 `--urls`。通知失败单独重试，不回滚健康版本。
-4. 若需回滚，在 Vercel 项目的 Deployments 中确认上一版生产部署和目标域名，按授权切回并重跑验收。不要给预览地址提交收录。
+核对 Vercel 的正式域名，确认 revision.txt 与拟发布的提交一致。在官网目录执行 `pnpm verify:live`。检查中文和英文入口、语言切换、版本与配置下载。首次上线或全站改版先运行 `pnpm seo:indexnow --dry-run` 核对站点地图，再运行 `pnpm seo:indexnow`。局部更新使用 `--urls` 指定路径。通知失败单独重试。
+
+如需回滚，先在项目 Deployments 中核对上一份已验收的生产部署和正式域名。按授权回滚并重新验证线上页面。恢复自动分配域名前，核对后续要发布的提交。

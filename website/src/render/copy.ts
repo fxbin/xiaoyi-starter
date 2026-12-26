@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 八种语言的教程、专题与交互说明。
+ * [INPUT]: 八种语言的官网来源、教程、专题与交互说明。
  * [OUTPUT]: 按页面语言读取的静态文案。
  * [POS]: 只在构建时引用，不进入浏览器脚本。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -7,6 +7,8 @@
 import { dictionaryLocale } from '../lib/i18n.ts'
 const copy = {
   "en": {
+    "builtWith": "We built this site with XiaoYi Starter’s Lite template.",
+    "sourceCode": "View source",
     "quick": "Quick start",
     "intro": "This gallery runs on the Lite template. Build your own searchable directory with Git, Node.js 24+ and pnpm 10+.",
     "get": "Get the generator",
@@ -67,6 +69,8 @@ const copy = {
     "guideMeta": "Build a searchable directory website from JSON with Node.js and pnpm. Preview the file list, generate a project, then replace the example links."
   },
   "zh-CN": {
+    "builtWith": "本站由 XiaoYi Starter 的 Lite 模板构建。",
+    "sourceCode": "查看源码",
     "quick": "快速开始",
     "intro": "这个模板库本身就是 Lite 目录站。准备 Git、Node.js 24+ 和 pnpm 10+，照着下面的步骤就能搭建自己的目录。",
     "get": "安装生成器",
@@ -127,6 +131,8 @@ const copy = {
     "guideMeta": "使用 Node.js 和 pnpm 从 JSON 清单生成可搜索的资源目录。先预演文件，再生成站点、替换数据并在本地验证。"
   },
   "ja": {
+    "builtWith": "このサイトも XiaoYi Starter の Lite テンプレートで作りました。",
+    "sourceCode": "ソースを見る",
     "quick": "使い方",
     "intro": "このサイト自体が Lite で作ったリンク集です。Git、Node.js 24 以上、pnpm 10 以上を用意してください。",
     "get": "生成ツールを準備",
@@ -187,6 +193,8 @@ const copy = {
     "guideMeta": "Node.js と pnpm で JSON から検索できるリンク集を生成します。出力先の確認、設定の編集、ローカルテストまでの手順を紹介します。"
   },
   "ko": {
+    "builtWith": "이 사이트도 XiaoYi Starter의 Lite 템플릿으로 만들었습니다.",
+    "sourceCode": "소스 보기",
     "quick": "빠른 시작",
     "intro": "이 사이트도 Lite로 만들었습니다. Git, Node.js 24 이상, pnpm 10 이상으로 검색 가능한 디렉터리를 만들어 보세요.",
     "get": "생성기 설치",
@@ -247,6 +255,8 @@ const copy = {
     "guideMeta": "Node.js와 pnpm으로 검색 가능한 JSON 디렉터리를 만드세요. 파일 목록을 확인한 뒤 사이트를 만들고 링크를 바꿔 보세요."
   },
   "de": {
+    "builtWith": "Erstellt mit der Lite-Vorlage von XiaoYi Starter.",
+    "sourceCode": "Quellcode",
     "quick": "Schnellstart",
     "intro": "Auch diese Galerie nutzt Lite. Mit Git, Node.js ab 24 und pnpm ab 10 erstellen Sie ein durchsuchbares Verzeichnis.",
     "get": "Generator installieren",
@@ -307,6 +317,8 @@ const copy = {
     "guideMeta": "Mit Node.js und pnpm ein durchsuchbares Verzeichnis aus JSON erstellen. Ausgabe prüfen, Projekt erzeugen und Links ersetzen."
   },
   "es": {
+    "builtWith": "Creamos este sitio con la plantilla Lite de XiaoYi Starter.",
+    "sourceCode": "Ver código",
     "quick": "Inicio rápido",
     "intro": "Esta galería usa Lite. Crea tu propio directorio con buscador usando Git, Node.js 24 o superior y pnpm 10 o superior.",
     "get": "Instala el generador",
@@ -367,6 +379,8 @@ const copy = {
     "guideMeta": "Crea un directorio con búsqueda desde JSON con Node.js y pnpm. Revisa los archivos, genera el sitio y cambia los enlaces."
   },
   "fr": {
+    "builtWith": "Ce site utilise le modèle Lite de XiaoYi Starter.",
+    "sourceCode": "Voir le code",
     "quick": "Démarrage",
     "intro": "Cette galerie utilise Lite. Créez votre répertoire avec recherche grâce à Git, Node.js 24+ et pnpm 10+.",
     "get": "Installer le générateur",
@@ -427,6 +441,8 @@ const copy = {
     "guideMeta": "Créez un répertoire avec recherche à partir de JSON avec Node.js et pnpm. Vérifiez les fichiers, générez le site et remplacez les liens."
   },
   "pt-BR": {
+    "builtWith": "Criamos este site com o modelo Lite do XiaoYi Starter.",
+    "sourceCode": "Ver código",
     "quick": "Início rápido",
     "intro": "Esta galeria usa o Lite. Crie seu diretório com busca usando Git, Node.js 24+ e pnpm 10+.",
     "get": "Instale o gerador",

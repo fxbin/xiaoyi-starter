@@ -28,13 +28,13 @@ To check the site, install Chrome and run `pnpm verify:local` from `website/`. W
 | [Static pages](src/render/pages.ts) and [layout](src/render/layout.ts) | Gallery, collections, navigation, metadata and feeds |
 | [Demo markup](src/render/show.ts) and [interactions](src/client/detail.ts) | In-browser examples and copyable commands |
 | [Interface copy](src/render/copy.ts) and [styles](src/styles/collection.css) | Translated guidance and website styling |
-| [Downloads](public/) | Six preview configurations pinned to [v0.14.0](https://github.com/fxbin/xiaoyi-starter/tree/v0.14.0/examples) and a sample dataset |
+| [Downloads](public/) | Six preview configurations pinned to [v0.15.0](https://github.com/fxbin/xiaoyi-starter/tree/v0.15.0/examples) and a sample dataset |
 
 The demos run in the browser. The SaaS example is a quote calculator with no checkout. The website and the generator have separate release cycles. When changing the featured release, update its links, commands, downloads and tests together. Keep the original generator record intact.
 
 ## Build and publication
 
-`pnpm build` produces a noindex preview in `dist/`. `pnpm build:live` and `pnpm deploy:check:live` create and validate the production build in `dist-live/`. [Repository CI](../.github/workflows/ci.yml) checks these builds without deploying. See [deployment notes](docs/deployment.md) and [third-party notices](../THIRD_PARTY_NOTICES.md).
+`pnpm build` produces a noindex preview in `dist/`. `pnpm build:live` and `pnpm deploy:check:live` create and validate the production build in `dist-live/`. [Repository CI](../.github/workflows/ci.yml) checks both builds. Vercel builds the website from `website/` on `main` and serves only `release/public/`. Preview builds use `noindex`. See [deployment notes](docs/deployment.md) and [third-party notices](../THIRD_PARTY_NOTICES.md).
 
 For your own project, [generate a new Lite site](../README.md) so that the official domain and IndexNow verification file stay with this website.
 

@@ -41,7 +41,7 @@
         "heroDescription": "从目录站、Markdown 知识库、浏览器工具或 SaaS 应用开始。用一份 JSON 配置生成独立项目，源码由你掌握。",
         "searchPlaceholder": "搜索模板",
         "sourceLabel": "查看配置",
-        "sampleNotice": "XiaoYi Starter v0.14.0"
+        "sampleNotice": "XiaoYi Starter v0.15.0"
       },
       "privacy": {
         "summary": "搜索、收藏与最近访问记录保存在浏览器中。本站不使用账号、Cookie 或第三方统计。",
@@ -63,7 +63,7 @@
         "heroDescription": "リンク集、Markdown の Wiki、ブラウザーツール、SaaS アプリから選べます。1 つの JSON ファイルで独立したプロジェクトを生成できます。",
         "searchPlaceholder": "テンプレートを検索",
         "sourceLabel": "設定を見る",
-        "sampleNotice": "XiaoYi Starter v0.14.0"
+        "sampleNotice": "XiaoYi Starter v0.15.0"
       },
       "privacy": {
         "summary": "検索、保存、最近の閲覧履歴はブラウザー内に残ります。アカウント、Cookie、外部のアクセス解析は使用しません。",
@@ -90,7 +90,7 @@
         "heroDescription": "디렉터리, Markdown 위키, 브라우저 도구, SaaS 앱 중 하나를 선택하세요. JSON 파일 하나로 소스 코드가 포함된 독립 프로젝트를 만듭니다.",
         "searchPlaceholder": "템플릿 검색",
         "sourceLabel": "설정 보기",
-        "sampleNotice": "XiaoYi Starter v0.14.0"
+        "sampleNotice": "XiaoYi Starter v0.15.0"
       }
     },
     "de": {
@@ -112,7 +112,7 @@
         "heroDescription": "Verzeichnis, Markdown-Wiki, Browsertool oder SaaS-App – erstellen Sie aus einer JSON-Datei ein eigenständiges Projekt mit eigenem Quellcode.",
         "searchPlaceholder": "Vorlagen suchen",
         "sourceLabel": "Konfiguration öffnen",
-        "sampleNotice": "XiaoYi Starter v0.14.0"
+        "sampleNotice": "XiaoYi Starter v0.15.0"
       }
     },
     "es": {
@@ -134,7 +134,7 @@
         "heroDescription": "Crea un directorio, una wiki en Markdown, una herramienta web o una aplicación SaaS a partir de un JSON. El código fuente es tuyo.",
         "searchPlaceholder": "Buscar plantillas",
         "sourceLabel": "Ver configuración",
-        "sampleNotice": "XiaoYi Starter v0.14.0"
+        "sampleNotice": "XiaoYi Starter v0.15.0"
       }
     },
     "fr": {
@@ -156,7 +156,7 @@
         "heroDescription": "Créez un répertoire, un wiki Markdown, un outil web ou une application SaaS à partir d’un fichier JSON. Gardez tout le code source.",
         "searchPlaceholder": "Chercher un modèle",
         "sourceLabel": "Voir la configuration",
-        "sampleNotice": "XiaoYi Starter v0.14.0"
+        "sampleNotice": "XiaoYi Starter v0.15.0"
       }
     },
     "pt-BR": {
@@ -178,7 +178,7 @@
         "heroDescription": "Crie um diretório, uma wiki em Markdown, uma ferramenta web ou um aplicativo SaaS a partir de um JSON. O código-fonte é seu.",
         "searchPlaceholder": "Buscar modelos",
         "sourceLabel": "Ver configuração",
-        "sampleNotice": "XiaoYi Starter v0.14.0"
+        "sampleNotice": "XiaoYi Starter v0.15.0"
       }
     }
   },
@@ -215,6 +215,6 @@
     "heroDescription": "Start with a directory, a Markdown wiki, a browser tool or a SaaS app. Generate a standalone project from one JSON file and keep the source code.",
     "searchPlaceholder": "Search templates",
     "sourceLabel": "View config",
-    "sampleNotice": "XiaoYi Starter v0.14.0"
+    "sampleNotice": "XiaoYi Starter v0.15.0"
   }
 }

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 六份配置索引、八语说明和静态资源。
- * [OUTPUT]: 模板库、专题、教程、隐私和订阅源。
+ * [OUTPUT]: 含官网来源的模板库、专题、教程、隐私和订阅源。
  * [POS]: Lite 生成器按语言预渲染，演示脚本只在详情加载。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -25,7 +25,7 @@ import {
   type SitemapEntry,
 } from '../lib/seo.ts'
 import type { SiteConfig } from '../lib/site-config.ts'
-import { guide, example, collections, topics, lang, release, repo, decision } from './show.ts'
+import { guide, example, collections, topics, lang, release, tag, repo, decision } from './show.ts'
 import { cover } from './cover.ts'
 import { renderLayout } from './layout.ts'
 import { type DirectoryDataset, type DirectoryItem, getCategories } from './types.ts'
@@ -175,10 +175,11 @@ export function buildAllLitePages(
     const homeBody = `<div class="collection">
       <section class="directory-hero">
         <div class="intro">
-          <a class="stamp" href="${release}"><i></i> V0.14.0 &nbsp; / &nbsp; ${escapeHtml(dirConfig.heroEyebrow)} ↗</a>
+          <a class="stamp" href="${release}"><i></i> ${tag.toUpperCase()} &nbsp; / &nbsp; ${escapeHtml(dirConfig.heroEyebrow)} ↗</a>
           <h1>${headline}</h1>
           <p class="page-lead">${escapeHtml(dirConfig.heroDescription)}</p>
           <div class="choices"><a class="primary" href="#templates">${t.explore} ↓</a><a class="secondary" href="${localized('/about/')}">${t.quick} →</a></div>
+          <p class="built-with">${escapeHtml(t.builtWith)} <a href="${repo}/tree/main/website">${escapeHtml(t.sourceCode)} ↗</a></p>
         </div>
         <div class="blueprint"><img width="540" height="390" src="/layers.svg" alt=""/></div>
       </section>
@@ -378,7 +379,7 @@ export function buildAllLitePages(
         <span>/</span><a href="${categoryRoute}">${escapeHtml(item.category)}</a>
       </nav>
       <div data-detail-page data-item-id="${escapeHtml(item.id)}" data-category="${escapeHtml(item.categorySlug)}" data-repository="${escapeHtml(item.repository)}" data-tested="${item.tested}">
-       <div class="details-head"><small>${escapeHtml(item.name)}.json &nbsp; / &nbsp; v0.14.0</small>
+       <div class="details-head"><small>${escapeHtml(item.name)}.json &nbsp; / &nbsp; ${tag}</small>
        <h1 class="page-title">${escapeHtml(loc.title)}</h1><p class="page-lead">${escapeHtml(loc.summary)}</p>
        <div class="choices">${sourceAction}${licenseAction}${reportAction}</div>
        </div>
@@ -483,7 +484,7 @@ export function buildAllLitePages(
         </section>
         <section>
           <h2>${escapeHtml(msg['privacy.s3Title'])}</h2>
-          <p><a href="${repo}/blob/v0.14.0/SECURITY.md">SECURITY.md ↗</a></p>
+          <p><a href="${repo}/blob/${tag}/SECURITY.md">SECURITY.md ↗</a></p>
         </section>
         <div class="detail-actions">
           <a class="btn btn-secondary" href="${escapeHtml(homeRoute)}">${escapeHtml(msg['privacy.back'])}</a>

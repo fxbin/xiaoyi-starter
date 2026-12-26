@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 站点路由、目录数据和配置文件。
- * [OUTPUT]: 渲染、翻译、页脚导航、许可与索引回归结果。
+ * [OUTPUT]: 渲染、展示版本、官网来源、翻译、导航、许可与索引回归结果。
  * [POS]: 本机测试不访问第三方。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -308,5 +308,27 @@ test('八种语言的模板、专题、下载配置与 canonical 相互对应', 
       assert.ok(html.includes(locale==='en'?item.title:item.translations[locale].title))
       assert.doesNotMatch(html,/undefined|\/skills\//)
     }
+  }
+})
+
+test('官网明确标注 Lite 来源，展示版本与教程、下载地址一致', () => {
+  const version = 'v' + JSON.parse(readFileSync('package.json','utf8')).version
+  const original = JSON.parse(readFileSync('starter.json','utf8'))
+  assert.equal(original.template, 'lite')
+  assert.equal(original.xiaoyiStarterVersion, '0.14.0')
+  const { pages } = buildAllLitePages(site,dataset,'preview',{cssHref:'/site.css'})
+  for (const lang of site.site.supportedLocales) {
+    const prefix = lang===site.site.defaultLocale?'/':'/'+lang+'/'
+    const html = pages.find(page=>page.route===prefix).html
+    const credit=html.match(/<p class="built-with">(.*?)<\/p>/)?.[1]
+    assert.ok(credit?.includes('XiaoYi Starter') && credit.includes('Lite'),lang)
+    assert.match(credit, /<a href="https:\/\/github.com\/fxbin\/xiaoyi-starter\/tree\/main\/website"/)
+    assert.ok(html.includes('/releases/tag/'+version+'"'))
+    assert.ok(html.includes(' · '+version+' · MIT'))
+    assert.ok(pages.find(page=>page.route===prefix+'about/').html.includes('git clone --branch '+version+' '))
+  }
+  for(const item of dataset.items){
+    assert.ok(item.source.endsWith('/blob/'+version+'/examples/'+item.name+'.json'))
+    assert.ok(item.licenseSource.endsWith('/blob/'+version+'/LICENSE'))
   }
 })
