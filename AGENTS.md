@@ -9,6 +9,7 @@
 - CONTRIBUTING.md 说明本地检查与合并请求范围。
 - SECURITY.md 定义私下报告与生成站更新步骤。
 - .github/workflows/ci.yml 只读检查变更和静态构建。
+- Vercel 按 main 构建 website/。website-indexnow.yml 核对线上提交后推送收录。
 - .gitleaks.toml 仅豁免已核实的固定样例和校验值。
 - LICENSE 与静态模板中的同名文件须一致。
 - THIRD_PARTY_NOTICES.md 与 UPSTREAM.md 记录许可和来源。

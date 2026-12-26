@@ -34,7 +34,7 @@ The demos run in the browser. The SaaS example is a quote calculator with no che
 
 ## Build and publication
 
-`pnpm build` produces a noindex preview in `dist/`. `pnpm build:live` and `pnpm deploy:check:live` create and validate the production build in `dist-live/`. [Repository CI](../.github/workflows/ci.yml) checks both builds. Vercel builds the website from `website/` on `main` and serves only `release/public/`. Preview builds use `noindex`. See [deployment notes](docs/deployment.md) and [third-party notices](../THIRD_PARTY_NOTICES.md).
+`pnpm build` produces a noindex preview in `dist/`. `pnpm build:live` and `pnpm deploy:check:live` create and validate the production build in `dist-live/`. [Repository CI](../.github/workflows/ci.yml) checks both builds. Vercel builds the website from `website/` on `main` and serves only `release/public/`. Preview builds use `noindex`. [Production checks](../.github/workflows/website-indexnow.yml) verify the deployed commit before notifying IndexNow. See [deployment notes](docs/deployment.md) and [third-party notices](../THIRD_PARTY_NOTICES.md).
 
 For your own project, [generate a new Lite site](../README.md) so that the official domain and IndexNow verification file stay with this website.
 

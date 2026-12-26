@@ -1,0 +1,61 @@
+# [INPUT]: 官网在 main 的提交号、正式域名和已发布的站点地图。
+# [OUTPUT]: 线上版本与检查均匹配后预演并通知 IndexNow。
+# [POS]: Vercel 独立构建。此任务无部署权限，通知失败只告警。
+# [PROTOCOL]: Update this header on change, then check AGENTS.md
+name: Website production check
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+permissions:
+  contents: read
+concurrency:
+  group: website-indexnow-main
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.repository == 'fxbin/xiaoyi-starter'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Wait for this exact production revision
+        run: |
+          for i in {1..36}; do
+            live=$(curl -fsS --max-time 6 "https://xiaoyi-starter.vercel.app/revision.txt?sha=$GITHUB_SHA" || true)
+            if [[ "$live" == "$GITHUB_SHA" ]]; then
+              echo "Verified production revision $live"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::Production did not serve the expected revision"
+          exit 1
+      - name: Check anonymous access, sitemap, robots and IndexNow key
+        run: node scripts/verify-live.mjs
+      - name: Check the directory importer against our own public website
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import {metadata} from '../scripts/lib/directory-import.mjs'
+          const {title,summary}=await metadata('https://xiaoyi-starter.vercel.app/')
+          assert.match(title,/XiaoYi Starter/)
+          assert.ok(summary.length>0)
+          console.log('Verified live metadata', title, summary.length)
+          JS
+      - name: Validate canonical URLs and notify IndexNow
+        continue-on-error: true
+        run: |
+          node scripts/submit-indexnow.mjs --dry-run
+          test "$(curl -fsS --max-time 10 https://xiaoyi-starter.vercel.app/revision.txt)" = "$GITHUB_SHA"
+          node scripts/submit-indexnow.mjs
