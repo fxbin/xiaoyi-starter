@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 站点路由、目录数据和配置文件。
- * [OUTPUT]: 渲染、展示版本、官网来源、翻译、导航、许可与索引回归结果。
+ * [OUTPUT]: 渲染、展示版本、创作示例链接、官网来源、翻译、导航、许可与索引回归结果。
  * [POS]: 本机测试不访问第三方。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -325,6 +325,9 @@ test('官网明确标注 Lite 来源，展示版本与教程、下载地址一�
     assert.match(credit, /<a href="https:\/\/github.com\/fxbin\/xiaoyi-starter\/tree\/main\/website"/)
     assert.ok(html.includes('/releases/tag/'+version+'"'))
     assert.ok(html.includes(' · '+version+' · MIT'))
+    for(const example of ['app-invitation','tool-image']){
+      assert.ok(html.includes('/blob/'+version+'/examples/'+example+'.json"'),lang)
+    }
     assert.ok(pages.find(page=>page.route===prefix+'about/').html.includes('git clone --branch '+version+' '))
   }
   for(const item of dataset.items){

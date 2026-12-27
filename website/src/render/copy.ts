@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 八种语言的官网来源、教程、专题与交互说明。
+ * [INPUT]: 八种语言的创作示例、官网来源、教程、专题与交互说明。
  * [OUTPUT]: 按页面语言读取的静态文案。
  * [POS]: 只在构建时引用，不进入浏览器脚本。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -7,6 +7,8 @@
 import { dictionaryLocale } from '../lib/i18n.ts'
 const copy = {
   "en": {
+    "invitation": "Invitation app",
+    "imageStudio": "Image studio",
     "builtWith": "We built this site with XiaoYi Starter’s Lite template.",
     "sourceCode": "View source",
     "quick": "Quick start",
@@ -69,6 +71,8 @@ const copy = {
     "guideMeta": "Build a searchable directory website from JSON with Node.js and pnpm. Preview the file list, generate a project, then replace the example links."
   },
   "zh-CN": {
+    "invitation": "邀请函应用",
+    "imageStudio": "图片工作台",
     "builtWith": "本站由 XiaoYi Starter 的 Lite 模板构建。",
     "sourceCode": "查看源码",
     "quick": "快速开始",
@@ -131,6 +135,8 @@ const copy = {
     "guideMeta": "使用 Node.js 和 pnpm 从 JSON 清单生成可搜索的资源目录。先预演文件，再生成站点、替换数据并在本地验证。"
   },
   "ja": {
+    "invitation": "招待状アプリ",
+    "imageStudio": "画像ツール",
     "builtWith": "このサイトも XiaoYi Starter の Lite テンプレートで作りました。",
     "sourceCode": "ソースを見る",
     "quick": "使い方",
@@ -193,6 +199,8 @@ const copy = {
     "guideMeta": "Node.js と pnpm で JSON から検索できるリンク集を生成します。出力先の確認、設定の編集、ローカルテストまでの手順を紹介します。"
   },
   "ko": {
+    "invitation": "초대장 앱",
+    "imageStudio": "이미지 도구",
     "builtWith": "이 사이트도 XiaoYi Starter의 Lite 템플릿으로 만들었습니다.",
     "sourceCode": "소스 보기",
     "quick": "빠른 시작",
@@ -255,6 +263,8 @@ const copy = {
     "guideMeta": "Node.js와 pnpm으로 검색 가능한 JSON 디렉터리를 만드세요. 파일 목록을 확인한 뒤 사이트를 만들고 링크를 바꿔 보세요."
   },
   "de": {
+    "invitation": "Einladungs-App",
+    "imageStudio": "Bildeditor",
     "builtWith": "Erstellt mit der Lite-Vorlage von XiaoYi Starter.",
     "sourceCode": "Quellcode",
     "quick": "Schnellstart",
@@ -317,6 +327,8 @@ const copy = {
     "guideMeta": "Mit Node.js und pnpm ein durchsuchbares Verzeichnis aus JSON erstellen. Ausgabe prüfen, Projekt erzeugen und Links ersetzen."
   },
   "es": {
+    "invitation": "App de invitaciones",
+    "imageStudio": "Editor de imágenes",
     "builtWith": "Creamos este sitio con la plantilla Lite de XiaoYi Starter.",
     "sourceCode": "Ver código",
     "quick": "Inicio rápido",
@@ -379,6 +391,8 @@ const copy = {
     "guideMeta": "Crea un directorio con búsqueda desde JSON con Node.js y pnpm. Revisa los archivos, genera el sitio y cambia los enlaces."
   },
   "fr": {
+    "invitation": "Appli d’invitations",
+    "imageStudio": "Éditeur d’images",
     "builtWith": "Ce site utilise le modèle Lite de XiaoYi Starter.",
     "sourceCode": "Voir le code",
     "quick": "Démarrage",
@@ -441,6 +455,8 @@ const copy = {
     "guideMeta": "Créez un répertoire avec recherche à partir de JSON avec Node.js et pnpm. Vérifiez les fichiers, générez le site et remplacez les liens."
   },
   "pt-BR": {
+    "invitation": "App de convites",
+    "imageStudio": "Editor de imagens",
     "builtWith": "Criamos este site com o modelo Lite do XiaoYi Starter.",
     "sourceCode": "Ver código",
     "quick": "Início rápido",

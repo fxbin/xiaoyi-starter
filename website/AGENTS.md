@@ -32,6 +32,7 @@ Vercel 从 website/ 构建，只公开 release/public/。vercel.json 声明路�
 - docs/ 部署、数据格式和界面说明。内部证据不进产物。
 - src/styles/ 语言面板跟随页头，选中项跟随主按钮，勾选标记跟随品牌色。
 - public/ 包含下载样例、品牌资源和独立的 IndexNow 验证文件。禁止保存内部文档。
+- 首页另链接本版邀请函与图片工具的配置。两者不在六份站内演示中。
 - layers.svg 首页展示 JSON、生成器和站点的分层关系。
 - resources.json 同时驱动目录演示与 --data 示例。
 - directory.json 目录站示例。wiki.json Markdown 示例。

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 六份配置索引、八语说明和静态资源。
- * [OUTPUT]: 含官网来源的模板库、专题、教程、隐私和订阅源。
+ * [OUTPUT]: 含创作示例链接和官网来源的模板库、专题、教程、隐私和订阅源。
  * [POS]: Lite 生成器按语言预渲染，演示脚本只在详情加载。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -179,6 +179,7 @@ export function buildAllLitePages(
           <h1>${headline}</h1>
           <p class="page-lead">${escapeHtml(dirConfig.heroDescription)}</p>
           <div class="choices"><a class="primary" href="#templates">${t.explore} ↓</a><a class="secondary" href="${localized('/about/')}">${t.quick} →</a></div>
+          <p class="built-with studio-examples"><a href="${repo}/blob/${tag}/examples/app-invitation.json">${escapeHtml(t.invitation)} ↗</a> · <a href="${repo}/blob/${tag}/examples/tool-image.json">${escapeHtml(t.imageStudio)} ↗</a></p>
           <p class="built-with">${escapeHtml(t.builtWith)} <a href="${repo}/tree/main/website">${escapeHtml(t.sourceCode)} ↗</a></p>
         </div>
         <div class="blueprint"><img width="540" height="390" src="/layers.svg" alt=""/></div>

@@ -33,12 +33,12 @@
       },
       "seo": {
         "titleTemplate": "%s | XiaoYi Starter",
-        "defaultDescription": "从目录站、Markdown 知识库、浏览器工具或 SaaS 应用开始。用一份 JSON 配置生成独立项目，源码由你掌握。"
+        "defaultDescription": "用一份 JSON 配置生成目录站、Markdown 知识库、浏览器工具、匿名分享应用或 SaaS 应用。源码由你掌握。"
       },
       "directory": {
         "heroEyebrow": "开源建站工具",
-        "heroTitle": "一份配置，四种网站。",
-        "heroDescription": "从目录站、Markdown 知识库、浏览器工具或 SaaS 应用开始。用一份 JSON 配置生成独立项目，源码由你掌握。",
+        "heroTitle": "一份配置，五种网站。",
+        "heroDescription": "用一份 JSON 配置生成目录站、Markdown 知识库、浏览器工具、匿名分享应用或 SaaS 应用。源码由你掌握。",
         "searchPlaceholder": "搜索模板",
         "sourceLabel": "查看配置",
         "sampleNotice": "XiaoYi Starter v0.16.0"
@@ -55,12 +55,12 @@
       },
       "seo": {
         "titleTemplate": "%s | XiaoYi Starter",
-        "defaultDescription": "リンク集、Markdown の Wiki、ブラウザーツール、SaaS アプリから選べます。1 つの JSON ファイルで独立したプロジェクトを生成できます。"
+        "defaultDescription": "リンク集、Markdown の Wiki、ブラウザーツール、匿名共有アプリ、SaaS アプリから選べます。JSON ファイルひとつでソースコード付きのプロジェクトを生成できます。"
       },
       "directory": {
         "heroEyebrow": "オープンソースのサイト生成ツール",
-        "heroTitle": "設定はひとつ。サイトは4種類。",
-        "heroDescription": "リンク集、Markdown の Wiki、ブラウザーツール、SaaS アプリから選べます。1 つの JSON ファイルで独立したプロジェクトを生成できます。",
+        "heroTitle": "設定はひとつ。サイトは5種類。",
+        "heroDescription": "リンク集、Markdown の Wiki、ブラウザーツール、匿名共有アプリ、SaaS アプリから選べます。JSON ファイルひとつでソースコード付きのプロジェクトを生成できます。",
         "searchPlaceholder": "テンプレートを検索",
         "sourceLabel": "設定を見る",
         "sampleNotice": "XiaoYi Starter v0.16.0"
@@ -77,7 +77,7 @@
       },
       "seo": {
         "titleTemplate": "%s | XiaoYi Starter",
-        "defaultDescription": "디렉터리, Markdown 위키, 브라우저 도구, SaaS 앱 중 하나를 선택하세요. JSON 파일 하나로 소스 코드가 포함된 독립 프로젝트를 만듭니다."
+        "defaultDescription": "JSON 파일 하나로 디렉터리, Markdown 위키, 브라우저 도구, 익명 공유 앱 또는 SaaS 앱을 만드세요. 소스 코드도 함께 제공됩니다."
       },
       "privacy": {
         "summary": "검색, 저장한 항목과 방문 기록은 이 브라우저에만 남습니다. 계정, 쿠키나 외부 통계를 사용하지 않습니다.",
@@ -85,9 +85,9 @@
         "dataStaysLocal": true
       },
       "directory": {
-        "heroTitle": "설정 하나. 네 가지 사이트.",
+        "heroTitle": "설정 하나. 다섯 가지 사이트.",
         "heroEyebrow": "오픈소스 사이트 생성기",
-        "heroDescription": "디렉터리, Markdown 위키, 브라우저 도구, SaaS 앱 중 하나를 선택하세요. JSON 파일 하나로 소스 코드가 포함된 독립 프로젝트를 만듭니다.",
+        "heroDescription": "JSON 파일 하나로 디렉터리, Markdown 위키, 브라우저 도구, 익명 공유 앱 또는 SaaS 앱을 만드세요. 소스 코드도 함께 제공됩니다.",
         "searchPlaceholder": "템플릿 검색",
         "sourceLabel": "설정 보기",
         "sampleNotice": "XiaoYi Starter v0.16.0"
@@ -99,7 +99,7 @@
       },
       "seo": {
         "titleTemplate": "%s | XiaoYi Starter",
-        "defaultDescription": "Verzeichnis, Markdown-Wiki, Browsertool oder SaaS-App – erstellen Sie aus einer JSON-Datei ein eigenständiges Projekt mit eigenem Quellcode."
+        "defaultDescription": "Erstellen Sie aus einer JSON-Datei ein Verzeichnis, ein Markdown-Wiki, ein Browsertool, eine App zum Teilen per Link oder eine SaaS-App samt Quellcode."
       },
       "privacy": {
         "summary": "Suche, Lesezeichen und Verlauf bleiben im Browser. Wir nutzen keine Konten, Cookies oder externe Analysedienste.",
@@ -107,9 +107,9 @@
         "dataStaysLocal": true
       },
       "directory": {
-        "heroTitle": "Eine Datei. Vier Website-Typen.",
+        "heroTitle": "Eine Datei. Fünf Website-Typen.",
         "heroEyebrow": "Open-Source-Website-Generator",
-        "heroDescription": "Verzeichnis, Markdown-Wiki, Browsertool oder SaaS-App – erstellen Sie aus einer JSON-Datei ein eigenständiges Projekt mit eigenem Quellcode.",
+        "heroDescription": "Erstellen Sie aus einer JSON-Datei ein Verzeichnis, ein Markdown-Wiki, ein Browsertool, eine App zum Teilen per Link oder eine SaaS-App samt Quellcode.",
         "searchPlaceholder": "Vorlagen suchen",
         "sourceLabel": "Konfiguration öffnen",
         "sampleNotice": "XiaoYi Starter v0.16.0"
@@ -121,7 +121,7 @@
       },
       "seo": {
         "titleTemplate": "%s | XiaoYi Starter",
-        "defaultDescription": "Crea un directorio, una wiki en Markdown, una herramienta web o una aplicación SaaS a partir de un JSON. El código fuente es tuyo."
+        "defaultDescription": "Crea un directorio, una wiki en Markdown, una herramienta web, una app para compartir por enlace o una app SaaS con un archivo JSON. El código es tuyo."
       },
       "privacy": {
         "summary": "Las búsquedas, los favoritos y el historial se quedan en el navegador. Sin cuentas, cookies ni analítica externa.",
@@ -129,9 +129,9 @@
         "dataStaysLocal": true
       },
       "directory": {
-        "heroTitle": "Un archivo. Cuatro tipos de sitio.",
+        "heroTitle": "Un archivo. Cinco tipos de sitio.",
         "heroEyebrow": "Generador web de código abierto",
-        "heroDescription": "Crea un directorio, una wiki en Markdown, una herramienta web o una aplicación SaaS a partir de un JSON. El código fuente es tuyo.",
+        "heroDescription": "Crea un directorio, una wiki en Markdown, una herramienta web, una app para compartir por enlace o una app SaaS con un archivo JSON. El código es tuyo.",
         "searchPlaceholder": "Buscar plantillas",
         "sourceLabel": "Ver configuración",
         "sampleNotice": "XiaoYi Starter v0.16.0"
@@ -143,7 +143,7 @@
       },
       "seo": {
         "titleTemplate": "%s | XiaoYi Starter",
-        "defaultDescription": "Créez un répertoire, un wiki Markdown, un outil web ou une application SaaS à partir d’un fichier JSON. Gardez tout le code source."
+        "defaultDescription": "Créez un annuaire, un wiki Markdown, un outil web, une appli de partage par lien ou une appli SaaS à partir d’un fichier JSON. Gardez le code source."
       },
       "privacy": {
         "summary": "Les recherches, les favoris et l’historique restent dans le navigateur. Aucun compte, cookie ou service d’analyse tiers.",
@@ -151,9 +151,9 @@
         "dataStaysLocal": true
       },
       "directory": {
-        "heroTitle": "Un fichier. Quatre types de sites.",
+        "heroTitle": "Un fichier. Cinq types de sites.",
         "heroEyebrow": "Générateur de sites open source",
-        "heroDescription": "Créez un répertoire, un wiki Markdown, un outil web ou une application SaaS à partir d’un fichier JSON. Gardez tout le code source.",
+        "heroDescription": "Créez un annuaire, un wiki Markdown, un outil web, une appli de partage par lien ou une appli SaaS à partir d’un fichier JSON. Gardez le code source.",
         "searchPlaceholder": "Chercher un modèle",
         "sourceLabel": "Voir la configuration",
         "sampleNotice": "XiaoYi Starter v0.16.0"
@@ -165,7 +165,7 @@
       },
       "seo": {
         "titleTemplate": "%s | XiaoYi Starter",
-        "defaultDescription": "Crie um diretório, uma wiki em Markdown, uma ferramenta web ou um aplicativo SaaS a partir de um JSON. O código-fonte é seu."
+        "defaultDescription": "Crie um diretório, uma wiki em Markdown, uma ferramenta web, um app de compartilhamento por link ou um app SaaS com um arquivo JSON. O código é seu."
       },
       "privacy": {
         "summary": "Buscas, favoritos e histórico ficam no navegador. O site não usa contas, cookies nem análises de terceiros.",
@@ -173,9 +173,9 @@
         "dataStaysLocal": true
       },
       "directory": {
-        "heroTitle": "Um arquivo. Quatro tipos de site.",
+        "heroTitle": "Um arquivo. Cinco tipos de site.",
         "heroEyebrow": "Gerador de sites de código aberto",
-        "heroDescription": "Crie um diretório, uma wiki em Markdown, uma ferramenta web ou um aplicativo SaaS a partir de um JSON. O código-fonte é seu.",
+        "heroDescription": "Crie um diretório, uma wiki em Markdown, uma ferramenta web, um app de compartilhamento por link ou um app SaaS com um arquivo JSON. O código é seu.",
         "searchPlaceholder": "Buscar modelos",
         "sourceLabel": "Ver configuração",
         "sampleNotice": "XiaoYi Starter v0.16.0"
@@ -189,7 +189,7 @@
   },
   "seo": {
     "titleTemplate": "%s | XiaoYi Starter",
-    "defaultDescription": "Start with a directory, a Markdown wiki, a browser tool or a SaaS app. Generate a standalone project from one JSON file and keep the source code.",
+    "defaultDescription": "Generate a directory, Markdown wiki, browser tool, link-sharing app or SaaS app from one JSON file. Keep the source code.",
     "ogImage": "/og-card.png",
     "twitterCard": "summary_large_image",
     "aiCrawlers": "allow",
@@ -211,8 +211,8 @@
   },
   "directory": {
     "heroEyebrow": "Open-source website generator",
-    "heroTitle": "One config. Four ways to build.",
-    "heroDescription": "Start with a directory, a Markdown wiki, a browser tool or a SaaS app. Generate a standalone project from one JSON file and keep the source code.",
+    "heroTitle": "One config. Five ways to build.",
+    "heroDescription": "Generate a directory, Markdown wiki, browser tool, link-sharing app or SaaS app from one JSON file. Keep the source code.",
     "searchPlaceholder": "Search templates",
     "sourceLabel": "View config",
     "sampleNotice": "XiaoYi Starter v0.16.0"
