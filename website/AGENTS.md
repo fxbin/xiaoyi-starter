@@ -37,5 +37,5 @@ Vercel 从 website/ 构建，只公开 release/public/。vercel.json 声明路�
 - directory.json 目录站示例。wiki.json Markdown 示例。
 - wiki-game.json 配方示例。wiki-farm.json 日历示例。
 - tool-i18n.json 多语言工具示例。saas-app.json 本地报价示例。
-- 以上六份配置须与 v0.15.0 对应文件逐字节相同。
+- 以上六份配置须与 v0.16.0 对应文件逐字节相同。
 - favicon.svg、og-card.svg、og-card.png、apple-touch-icon.png 和 manifest.webmanifest 由品牌脚本生成。

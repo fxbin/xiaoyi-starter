@@ -28,7 +28,7 @@ To check the site, install Chrome and run `pnpm verify:local` from `website/`. W
 | [Static pages](src/render/pages.ts) and [layout](src/render/layout.ts) | Gallery, collections, navigation, metadata and feeds |
 | [Demo markup](src/render/show.ts) and [interactions](src/client/detail.ts) | In-browser examples and copyable commands |
 | [Interface copy](src/render/copy.ts) and [styles](src/styles/collection.css) | Translated guidance and website styling |
-| [Downloads](public/) | Six preview configurations pinned to [v0.15.0](https://github.com/fxbin/xiaoyi-starter/tree/v0.15.0/examples) and a sample dataset |
+| [Downloads](public/) | Six preview configurations pinned to [v0.16.0](https://github.com/fxbin/xiaoyi-starter/tree/v0.16.0/examples) and a sample dataset |
 
 The demos run in the browser. The SaaS example is a quote calculator with no checkout. The website and the generator have separate release cycles. When changing the featured release, update its links, commands, downloads and tests together. Keep the original generator record intact.
 
