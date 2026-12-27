@@ -1,6 +1,6 @@
 /**
  * [INPUT]: GitHub 发布、差异清单、可选隔离演练、站点登记。
- * [OUTPUT]: 站点分层改动周报和本机 JSON 证据。
+ * [OUTPUT]: 外部站点差异、生成站分层改动周报和本机 JSON 证据。
  * [POS]: 周期检查与发布解耦，联网失败也保留站点结果。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -49,6 +49,10 @@ export function renderReport({ at, release, diff, drill, sites, error }) {
   lines.push('', '### 文件复核', '')
   for (const site of sites) {
     const label = cell(site.name ?? site.target)
+    if(site.external){
+      lines.push('- '+label+' · 外部版本 '+cell(site.revision)+' · '+site.files+' 项基线，'+site.custom.length+' 项变化')
+      continue
+    }
     if (!site.changes) {
       lines.push('- ' + label + ' · ' + cell(site.error))
       continue

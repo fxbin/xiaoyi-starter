@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 许可状态和动作名称。
+ * [INPUT]: 许可状态、白名单动作与站主产品事件。
  * [OUTPUT]: 每页每项最多一次的同源事件。
  * [POS]: 禁止携带 URL、正文、查询词和凭据。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -10,6 +10,10 @@
     navigator.webdriver || /[?&]test_traffic=1(?:&|$)/.test(location.search) || /\.(workers|pages)\.dev$/.test(location.hostname)) return
   const events = new Set(['page_view','tool_started','tool_completed','copy_succeeded','download_initiated','source_click',
     'upgrade_clicked','checkout_started','article_yes','article_no','client_error','search_failed'])
+  const listTool=document.currentScript?.dataset.profile==='list'
+  for(const event of (document.currentScript?.dataset.events ?? '').split(',')){
+    if(/^product_[a-z0-9_]{1,32}$/.test(event)) events.add(event)
+  }
   const once = new Set()
   function send(name) {
     if (window.xiaoyiMetricsConsent !== true || !events.has(name) || once.has(name)) return
@@ -23,7 +27,7 @@
   window.addEventListener('xiaoyi:analytics',e=>{
     const name = e.detail?.name
     if (name==='tool_processed') send('tool_started')
-    if (document.querySelector('#list-output') && (name==='download_initiated' || name==='copy_succeeded')) send('tool_completed')
+    if (listTool && (name==='download_initiated' || name==='copy_succeeded')) send('tool_completed')
     send(name)
   })
   window.addEventListener('error',()=>send('client_error'))

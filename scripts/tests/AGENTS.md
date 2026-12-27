@@ -14,4 +14,7 @@
 
 - directory.test.mjs 验证八语生成、专题、导入和审核边界。
 
+- products.test.mjs 检查图片任务、App 生成、冻结安装和接管。
+- release-gates.test.mjs 使用本机 HTTP 与 Git 验证版本和索引边界。
+
 [PROTOCOL]: Update this header on change, then check AGENTS.md

@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 读取规范化站点配置。
  * [OUTPUT]: 提供静态站类型和 URL 判断。
- * [POS]: 静态模板共用契约，声明 Wiki 行业选项、收款与内容广告。
+ * [POS]: 静态模板共用契约，声明创作页、Wiki 行业选项、收款与内容广告。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  * Centralized brand, locale, domain, theme, SEO, privacy, and feature switches.
  */
@@ -48,7 +48,7 @@ export interface LocalizedSiteOverrides {
 }
 
 export interface SiteConfig {
-  template: 'lite' | 'wiki' | 'tool' | 'saas'
+  template: 'lite' | 'wiki' | 'tool' | 'app' | 'saas'
   environment: SiteEnvironment
   noindex: boolean
   allowIndexingInProduction: boolean
@@ -132,6 +132,16 @@ export interface SiteConfig {
     heroDescription: string
     privacyBadge: string
     downloadFilename: string
+  }
+  studio?: {
+    profile: 'image' | 'custom' | 'invitation'
+    pages: Array<{ slug:string; title:string; description:string; sample:string; detail:string; format:'portrait'|'landscape'|'square' }>
+    downloadFilename:string
+    task:{selector:string;contrast:string[];checks:string[]}
+    events:Record<string,string>
+    history:boolean
+    collaboration:boolean
+    scheduledUnlock:boolean
   }
   saas?: {
     a7sModules: string[]

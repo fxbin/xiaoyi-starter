@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * [INPUT]: 静态构建目录和显式的本地付款预览开关。
+ * [INPUT]: 静态目录、本地作品库或模拟付款选项。
  * [OUTPUT]: 端口 0 自动分配，提供静态 HTTP 预览、404 和可选本地模拟接口。
  * [POS]: 模拟接口仅绑定回环地址，默认不加载支付代码。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -102,6 +102,12 @@ async function start() {
   }
 
   let handleApi = null
+  const app=process.argv.includes('--app')
+  if(app){
+    if(hostArg!=='127.0.0.1'||process.argv.includes('--local-payments')) throw Error('App preview must be local')
+    const {localHandler}=await import('../server/local.mjs')
+    handleApi=localHandler(process.argv.includes('--ephemeral'))
+  }
   if (process.argv.includes('--local-payments')) {
     if (hostArg !== '127.0.0.1' || mode !== 'preview' || dirArg !== 'dist') {
       throw new Error('Local payments require a loopback preview.')
@@ -110,7 +116,7 @@ async function start() {
     handleApi = local.createLocalHandler(port)
   }
   const server = createServer((req, res) => {
-    if (req.url === '/api/pass/health' && req.method === 'GET') {
+    if (!app && req.url === '/api/pass/health' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
       res.end(JSON.stringify({ available: Boolean(handleApi), channel: handleApi ? 'simulation' : 'static' }))
       return
@@ -129,6 +135,9 @@ async function start() {
       return
     }
     const urlPath = req.url ?? '/'
+    if(app && /^\/open(?:\/|\?|$)/.test(urlPath)){
+      res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive')
+    }
     const resolved = resolveCandidate(urlPath)
     const isPreview = mode !== 'live'
 

@@ -54,3 +54,7 @@ SELECT day,revision,event,total FROM outcomes ORDER BY day DESC,revision,event;
 ```
 
 公开站在获准发布后执行 pnpm verify:live。它核对首页、索引文件、已启用的服务和脚本，失败返回非零。另行验收真实支付、回调、领取、退款及广告填充。
+
+## 创作页面验收
+
+创作站配置 `studio.task` 的主控件、四个对比度选择器和必过断言。在 `tests/primary.mjs` 维护站点任务。仅运行可信项目。六档布局及任务结果由母工程和生成站共用同一份验收规则。产品统计须在客户端和服务端分别列出允许的事件名。禁止上报文件、姓名、作品链接、密钥或其他用户输入。

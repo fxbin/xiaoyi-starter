@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 读取静态站共享层、选配商业模块或 SaaS 叠加层基线。
+ * [INPUT]: 读取轻量站共享层、选配商业模块或 SaaS 叠加层基线。
  * [OUTPUT]: 提供 syncOrPlanSite，报告叠加层一致路径与差异并按需快进。
  * [POS]: 保留业务修改，禁止通过叠加同步改写 A7s 核心。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -66,7 +66,7 @@ export async function syncOrPlanSite({ targetPath, apply = false, overlay = fals
   const legacy = overlay && starter.managedFiles === undefined
   const baselineHashes = legacy ? {} : starter.managedFiles
   if (
-    (!overlay && (core.generator !== STARTER_NAME || !['lite', 'wiki', 'tool'].includes(core.template))) ||
+    (!overlay && (core.generator !== STARTER_NAME || !['lite', 'wiki', 'tool', 'app'].includes(core.template))) ||
     !baselineHashes || typeof baselineHashes !== 'object' || Array.isArray(baselineHashes) ||
     (!legacy && !Object.keys(baselineHashes).length) ||
     !Object.values(baselineHashes).every((hash) => typeof hash === 'string' && /^[a-f0-9]{64}$/.test(hash))

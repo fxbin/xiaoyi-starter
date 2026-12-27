@@ -1,7 +1,7 @@
 ---
 name: xiaoyi-site-launch
 archetype: general
-description: 使用 xiaoyi-starter（v0.15.0）一句话开新站：从立项前七问收敛需求、选定模板（lite 目录站 / wiki 知识库 / tool 纯浏览器工具 / saas 官方 A7s Builder v1.8.0 Commerce 桥接），生成配置 JSON、--plan 预演、建站、跑完本地门禁并交付。用户说「帮我开一个新站」「用 xiaoyi-starter 建站」「做成海外目录站/Wiki站/工具站/SaaS站」时触发；纯市场验证或判断是否值得做时先独立调研，已有站点的单文件修 bug 不自动触发。
+description: 使用 xiaoyi-starter（v0.16.0）一句话开新站：从立项前七问收敛需求、选定模板（lite 目录站 / wiki 知识库 / tool 纯浏览器工具 / app 匿名分享 / saas 官方 A7s Builder v1.8.0 Commerce 桥接），生成配置 JSON、--plan 预演、建站、跑完本地门禁并交付。用户说「帮我开一个新站」「用 xiaoyi-starter 建站」「做成海外目录站/Wiki站/工具站/轻量应用/SaaS站」时触发；纯市场验证或判断是否值得做时先独立调研，已有站点的单文件修 bug 不自动触发。
 ---
 
 # 一键建站（xiaoyi-site-launch）
@@ -10,7 +10,7 @@ description: 使用 xiaoyi-starter（v0.15.0）一句话开新站：从立项前
 
 ## When To Use & Scope
 
-- **适用**：立项已基本明确，需要新建海外目录站、Wiki 知识库、纯浏览器工具站或全栈 SaaS 站，或基于模板生成可本地验收的 MVP。
+- **适用**：立项已基本明确，需要新建海外目录站、Wiki 知识库、纯浏览器工具站、匿名创作应用或全栈 SaaS 站，或基于模板生成可本地验收的 MVP。
 - **不适用**：
   - 仅评估想法值不值得做、查词和竞品替代比较 → 先做市场调研。
   - 修改既有站点的局部样式或单文件缺陷 → 直接进原仓库按其 `AGENTS.md` 处理。
@@ -38,7 +38,10 @@ description: 使用 xiaoyi-starter（v0.15.0）一句话开新站：从立项前
 | **`lite`** | 目录站、资源导航站 | 零后端静态预渲染 + RSS + 死链巡检（首页预算 35 KiB gzip） |
 | **`wiki`** | Wiki 百科、攻略、文档手册 | 零后端 Markdown 编译 + `[[slug]]` 双向/反向链接 + 三栏 TOC + 离线搜索（约 17 KB gzip） |
 | **`tool`** | 纯浏览器端工具（隐私优先） | 零后端 React 19 + Base UI 工作台，输入留本地不上传（约 99 KB gzip） |
+| **`app`** | 无账号创作和跨设备收件 | examples/app-invitation.json，按需留言、定时和撤销。SQLite 本机，Worker + D1 另验。 |
 | **`saas`** | 全栈 SaaS（账号、订阅、积分、拒付/退款） | **桥接官方 A7s Builder v1.8.0 `modules/commerce`**（15 个不可变迁移 + 三渠道支付 + Admin）+ 无侵入 XiaoYi 叠加层 |
+
+图片工具使用 examples/tool-image.json。创作示例只含英文。换任务时修改 studio.task 与 tests/primary.mjs。创作站不接收默认买断套件。参见 docs/studio.md。
 
 模拟经营、种植日历、作物收益或礼物攻略选 wiki.profile=farm。以 examples/wiki-farm.json 预演，读 templates/wiki-farm/docs/farm-wiki.md。核对成熟计时、再生和补种。无商业功能的 Wiki 本地预览构建后可运行 pnpm wiki:offline。
 
@@ -70,9 +73,9 @@ description: 使用 xiaoyi-starter（v0.15.0）一句话开新站：从立项前
 ```sh
 # 在仓库根目录执行
 # 预演（零写入，确认文件清单、设计预设与模块）
-pnpm create:site --template <lite|wiki|tool|saas> --config <config.json> --target ../<site-slug> --plan
+pnpm create:site --template <lite|wiki|tool|app|saas> --config <config.json> --target ../<site-slug> --plan
 # 确认无误后正式生成
-pnpm create:site --template <lite|wiki|tool|saas> --config <config.json> --target ../<site-slug>
+pnpm create:site --template <lite|wiki|tool|app|saas> --config <config.json> --target ../<site-slug>
 ```
 
 目标目录非空时生成器会拒绝覆盖，必须先核实原文件用途再处理。
@@ -81,7 +84,7 @@ pnpm create:site --template <lite|wiki|tool|saas> --config <config.json> --targe
 
 Chrome 查看 docs/internal/ux 的六档截图。需要比较方向时给 ux:check 加 --themes。母工程运行 `pnpm ui:score --target <站路径>`。人工 40 分单独按 docs/ui-review.md 复核。先按业务更改任务断言。SaaS 运行本地预览，再从母工程运行 pnpm ux:check --target <站路径> --origin http://127.0.0.1:<实际端口>。核对 ProductHome 与价格。若选广告或 metrics，按站接好许可管理。统计默认关闭，预览不能证明收入或真实流量。
 
-- **`lite` / `wiki` / `tool`**：
+- **`lite` / `wiki` / `tool` / `app`**：
   ```sh
   cd ../<site-slug>
   pnpm install --frozen-lockfile && pnpm verify:local
@@ -97,13 +100,15 @@ Chrome 查看 docs/internal/ux 的六档截图。需要比较方向时给 ux:che
 
 ### 6. 交付与上线边界
 
+已有外部项目用 sites:adopt。原型改由正式工程接续时用 sites:promote。仅退役用 sites:archive。三者默认预演，仅改母工程本机登记。不得代替文件清理或项目迁移。
+
 在双视口实测用户任务并留存证据后，从母工程执行 `pnpm sites:ready --target <站目录> --evidence <验收记录路径>`。用 `pnpm sites:status` 核对耗时及公共、站型、行业、站内四列。优先传 docs/internal/ux/report.json。源码或产物变动后需要重建和重测。不得仅凭构建通过标记可用。
 
 生产发布后按实际部署版本核对搜索、完成任务人数、实付和退款。数据有来源并排除 QA 后，用 `pnpm sites:feedback --target <站目录> --input <本机汇总文件>` 登记。缺少证据标待验证。静态站、SaaS 自有文件分别用 sync:plan、overlay:plan。A7s 核心使用官方升级预演。
 
 1. 产物留在独立项目目录 `../<site-slug>`。
 2. 记录验证范围与尚未确认的事项。
-3. 如用户后续明确授权上线到生产域名，先完成健康检查确认 `/`、`robots.txt`、`sitemap.xml` 与 `/<32-hex>.txt` 均返回 200，再按 `pnpm verify:live -- --dry-run` → `pnpm seo:indexnow -- --from-dist --dry-run` 预演后提交。
+3. 源码推送与上线分别确认授权。轻量站用 pnpm release:prepare 和 pnpm release:check 核对远端和产物。App 核对数据库绑定与恢复点。上线后运行 pnpm verify:live 校验版本和索引指令。SaaS 显式传 --revision=<完整提交SHA> 并配置版本端点。仅健康探测不得算作版本验证。实际试走核心流程并检查公开 URL 后，才预演和提交 IndexNow。
 
 ## Output Checklist
 

@@ -1,6 +1,6 @@
 # SaaS 扩展说明（已切换为方案 A：编排官方 A7s Builder v1.8.0 `modules/commerce`）
 
-**XiaoYi Starter v0.15.0** 采用双轨策略：纯静态轻量站（**Lite** / **Wiki** / **Tool**）留在自研精简内核；一旦项目需要真正的全栈商业化能力，**`--template saas`** 直接调用锁定提交的官方 **A7s Builder v1.8.0**（`modules/commerce`，15 个不可变迁移 + 三渠道支付 + 争议/退款/Admin），再叠加XiaoYi Overlay（`xiaoyi.overlay.json`、PNG 品牌图、IndexNow、`motion.css`、`docs/internal/` 隔离），确保后续可直接使用官方 `A7s scripts/upgrade.mjs` 升级。
+**XiaoYi Starter v0.16.0** 支持 [App 匿名分享](studio.md)。需要跨设备访问但不需账号时，先评估 App 的权限和保留期限。纯静态轻量站（**Lite** / **Wiki** / **Tool**）留在自研精简内核；一旦项目需要真正的全栈商业化能力，**`--template saas`** 直接调用锁定提交的官方 **A7s Builder v1.8.0**（`modules/commerce`，15 个不可变迁移 + 三渠道支付 + 争议/退款/Admin），再叠加XiaoYi Overlay（`xiaoyi.overlay.json`、PNG 品牌图、IndexNow、`motion.css`、`docs/internal/` 隔离），确保后续可直接使用官方 `A7s scripts/upgrade.mjs` 升级。
 
 ## 1. 为什么静态模板（Lite/Wiki/Tool）默认不装账号、后台和支付？
 
@@ -12,6 +12,7 @@
 
 | 真实需求信号 | 值得启用的模块（来自标准 A7s Builder） | 首版替代办法 |
 | --- | --- | --- |
+| 匿名创作、凭链接读取和撤销 | App 的 Worker 与 D1 | SQLite 回环预览 |
 | 需要跨设备保存用户数据、协作空间、私有内容访问控制 | 账号认证（`modules/commerce` Auth / Google OAuth / 密码）+ D1 | 浏览器 `localStorage` + JSON 导入/导出备份 |
 | 需要一次性购买、订阅制、按量积分账本、退款/拒付保护 | `modules/commerce`（不可变迁移 `0001..0015` + 原子积分账本） | 免费工具先标「暂无收费计划」，或先用独立落地页/问卷验证付费意愿 |
 | 需要托管用户上传的大文件或导出私有生成物 | Cloudflare R2 私有桶 + 签名访问 | 浏览器内存处理与 Blob 下载 |

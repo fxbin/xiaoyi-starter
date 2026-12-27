@@ -1,0 +1,77 @@
+/**
+ * [INPUT]: 公共主题、字形、方向和动效偏好。
+ * [OUTPUT]: 工作台、独立卡面、分享区域和单页打印。
+ * [POS]: 仅负责创作站布局，打印时移除编辑与密钥区域。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
+@import "./tokens.css";
+@import "./presets.css";
+@import "./fonts.css";
+@import "./design-tokens.css";
+@import "./globals.css";
+@import "./compat.css";
+@import "./motion.css";
+@import "./direction.css";
+body{margin:0;line-height:1.48;overflow-wrap:anywhere}
+body>header,body>footer,main{width:min(1130px,91%);margin:auto}
+body>header,body>footer,figcaption,.tools,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+body>header,body>footer{padding:18px 0;justify-content:space-between;border-bottom:1px solid var(--border)}
+body>footer{border:0;border-top:1px solid var(--border);font-size:14px}
+a{color:inherit;text-underline-offset:4px}
+.word{font:600 26px Georgia,serif;letter-spacing:-1px;text-decoration:none}
+.word span{color:var(--xy-action);font:26px sans-serif}
+.workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:clamp(30px,6vw,84px);padding:46px 0}
+.kicker{margin:0;color:var(--xy-action);font-size:12px;font-weight:650;letter-spacing:.17em;text-transform:uppercase}
+.editor,article{min-width:0}
+h1{font:500 clamp(40px,4.65vw,67px)/1.03 var(--xy-title);letter-spacing:-.045em;text-wrap:balance;margin:12px 0}
+.studio-lead{max-width:50ch;font-size:17px}
+.studio-privacy{font-size:14px;margin:14px 0}
+nav{padding:8px 0 12px;gap:4px 20px}
+nav a{font-size:14px;display:inline-block;padding:11px 0;text-decoration:none}
+nav a[aria-current]{box-shadow:inset 0 -2px var(--xy-action);color:var(--xy-action);font-weight:640}
+label{display:grid;grid-template-columns:minmax(0,1fr);font-size:14px;font-weight:560;gap:6px;margin-block:14px}
+input,textarea,button{border:1px solid var(--xy-rule);border-radius:max(7px,var(--xy-radius));background:var(--card);color:var(--foreground);font:400 16px/1.35 var(--font-sans-stack);min-height:44px;padding:11px 14px}
+input,textarea{width:100%;min-width:0}
+input::file-selector-button{color:var(--foreground);background:var(--xy-wash);border:0;margin-right:8px}
+button{font-weight:560;font-size:14px}
+button:hover{border-color:var(--xy-action)}
+button:disabled{opacity:.58;cursor:wait}
+.studio-primary{color:var(--xy-on);background:var(--xy-action);border-color:transparent}
+.delivery .studio-primary{width:100%;min-height:52px;margin-top:8px}
+.delivery small{display:block;font-size:13px;margin:6px 0 10px}
+.delivery details button{margin-right:5px}
+.tools button[aria-pressed]{border-radius:50%;padding:5px;min-width:44px}
+.tools i{height:31px;width:31px;display:block;border-radius:50%}
+.tools button[aria-pressed=true]{outline:2px solid var(--foreground);outline-offset:1px}
+.tools button:last-child{margin-left:auto}
+figure{margin:0;align-self:start;position:sticky;top:12px;min-width:0}
+.mat{display:grid;place-items:center;background:light-dark(#eae9e1,#282c28);padding:10% 12%;border-radius:max(12px,var(--xy-radius));min-height:395px}
+canvas{display:block;width:100%;max-height:calc(100svh - 225px);object-fit:contain;transform:rotate(-2deg);filter:drop-shadow(1px 12px 12px #37241435)}
+figcaption{margin-top:16px;justify-content:center}
+figcaption span{font-size:12px}
+article{max-width:620px;margin:45px auto}
+article figure{position:static}
+details{margin-top:16px;border-top:1px solid var(--border);padding:13px 0}
+summary{font-weight:600}
+details button{margin:4px 7px 0 0}
+[role=alert]{color:var(--destructive)}
+@media(max-width:740px){
+  .workbench{display:flex;flex-direction:column;gap:20px;padding:22px 0}
+  .editor{display:contents}
+  .kicker,h1,.studio-lead,nav{order:-2;margin:0}
+  figure{order:-1;position:static;width:100%}
+  .mat{padding:19px;min-height:0}
+  canvas{width:auto;max-width:95%;max-height:clamp(164px,29svh,275px)}
+  label,p,figcaption,nav,.studio-privacy{margin:0}
+  figcaption{margin-top:10px}
+  nav{padding:0;gap:0 12px}
+  body>header{padding:11px 0}
+  .studio-lead{font-size:15px}
+  .tools{gap:8px}
+  .tools button:last-child{padding-inline:8px}
+}
+@media print{
+  body>header,body>footer,.editor,figcaption,article>*:not(figure),:root[data-direction] [data-privacy-choices]{display:none}
+  .workbench,main,figure,article,.mat{position:static;display:block;margin:0;padding:0;width:100%;background:white}
+  canvas{width:auto;max-width:96%;max-height:92vh;margin:auto;filter:none;transform:none}
+}

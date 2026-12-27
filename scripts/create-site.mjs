@@ -2,7 +2,7 @@
 /**
  * [INPUT]: 读取建站参数、显式目录数据路径与生成器结果。
  * [OUTPUT]: 输出 JSON 清单及下一步命令。
- * [POS]: 建站 CLI 将广告和支付选项独立传给生成器。
+ * [POS]: App 与其他站型共用 CLI。入口 将广告和支付选项独立传给生成器。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 /**
@@ -21,13 +21,13 @@ import { planOrCreateSite } from './lib/generator.mjs'
 function printHelp() {
   console.log(
     [
-      'XiaoYi Starter — generate a standalone Lite directory, Wiki knowledge base, Tool utility, or SaaS web app.',
+      'XiaoYi Starter — generate a standalone Lite directory, Wiki knowledge base, Tool utility, shareable App, or SaaS web app.',
       '',
       'Usage:',
-      '  pnpm create:site --template <lite|wiki|tool|saas> --config <path> --target <path> [--design <slug>] [--locales <csv>] [--with-ads <adsense|adsterra>] [--with-payments <waffo|dodo|stripe>] [--a7s-modules <csv>] [--a7s-source <path>] [--plan] [--data <path>] [--sample-only]',
+      '  pnpm create:site --template <lite|wiki|tool|app|saas> --config <path> --target <path> [--design <slug>] [--locales <csv>] [--with-ads <adsense|adsterra>] [--with-payments <waffo|dodo|stripe>] [--a7s-modules <csv>] [--a7s-source <path>] [--plan] [--data <path>] [--sample-only]',
       '',
       'Options:',
-      '  --template <lite|wiki|tool|saas>  Template to scaffold (saas delegates to pinned A7s Builder v1.8.0 Commerce)',
+      '  --template <lite|wiki|tool|app|saas>  Template to scaffold (saas delegates to pinned A7s Builder v1.8.0 Commerce)',
       '  --config <path>                   Path to site configuration JSON',
       '  --target <path>                   Empty or non-existent directory outside this repo',
       '  --design <slug>                   Optional MIT DESIGN.md slug (11 offline curated incl. designbookmark, vercel, apple, claude, ibm...)',

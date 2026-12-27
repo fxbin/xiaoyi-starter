@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 模拟许可、临时数据库和目录数据。
- * [OUTPUT]: 验证统计边界、资源协议与设计选项。
+ * [OUTPUT]: 验证统计边界、资源协议、产品事件与设计选项。
  * [POS]: 本地单元测试，不访问外部服务。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -69,4 +69,30 @@ test('设计方向、静态统计与部署版本必须匹配',()=>{
   const raw=JSON.parse(read('examples/text-tool.json'))
   assert.throws(()=>validateAndNormalizeConfig({...raw,theme:{direction:'unknown'}},'tool'),/direction/)
   assert.throws(()=>validateAndNormalizeConfig({...raw,metrics:{enabled:true}},'tool'),/revision/)
+})
+
+test('创作事件须经同意并在客户端、服务端双重登记，正文不得成为事件',async()=>{
+  const window=new EventTarget()
+  const location=new URL('https://site.invalid/')
+  const sent=[]
+  const document={currentScript:{dataset:{origin:location.origin,events:'product_opened'}},documentElement:{dataset:{env:'live'}}}
+  runInNewContext(read('templates/shared/scripts/outcomes.js'),{window,document,location,navigator:{},fetch:async(_,opts)=>sent.push(opts.body)})
+  const signal=detail=>window.dispatchEvent(new CustomEvent('xiaoyi:outcome',{detail}))
+  signal('product_opened')
+  window.xiaoyiMetricsConsent=true
+  signal('product_opened')
+  signal('product_opened')
+  signal('product_other')
+  signal({name:'product_opened',body:'text'})
+  assert.deepEqual(sent,['product_opened'])
+  const seen=[]
+  const env={CHANNEL:'production',SITE_ORIGIN:location.origin,REVISION:'rc',METRICS:{
+    prepare(){return {bind:(...args)=>({run:()=>seen.push(args)})}}
+  }}
+  const send=()=>metrics.fetch(new Request(location.origin+'/api/outcomes',{method:'POST',
+    body:sent[0],headers:{origin:location.origin,'content-length':String(sent[0].length)}}),env)
+  assert.equal((await send()).status,400)
+  env.PRODUCT_EVENTS='product_opened'
+  assert.equal((await send()).status,204)
+  assert.deepEqual(seen[0].slice(1),['rc','product_opened'])
 })

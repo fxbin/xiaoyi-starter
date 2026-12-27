@@ -62,3 +62,5 @@ pnpm seo:indexnow -- --dry-run  # IndexNow 提交预演（preview/noindex 自动
 ## 首页归属
 
 生成时只替换 src/routes/index.tsx 的占位组件引用，保留 SEO 和保护逻辑。src/ProductHome.tsx、src/product-home.css 与 src/product-home.json 归站主维护。公开文案不能包含密钥。上游升级时保留业务首页。演示配置 saas.demo=quote 提供本地报价与打印。其他站点替换产品展示、定价、文案与业务工作台。账户、工单和计费沿用 A7s。
+
+正式验收时传入 `pnpm verify:live --revision=<完整提交SHA>`，由站主的部署流程提供对应的 `/revision.txt`。SaaS 只核对版本端点和页面健康，不替换上游 HTML。若只需健康检查可用 `--health-only`。未提供版本端点时不可认定线上版本一致。

@@ -1,18 +1,18 @@
 /**
- * [INPUT]: Playwright 页面和站型。
+ * [INPUT]: Playwright、站型和可选的站主选择器。
  * [OUTPUT]: 首屏文字的纯色对比度、主题变量与遮挡问题。
  * [POS]: ux-check 调用。渐变、图中文字与审美留给人工复核。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
-export function inspectUI(page, template) {
-  return page.evaluate(kind => {
+export function inspectUI(page, template, contrast) {
+  return page.evaluate(([kind,custom]) => {
     const issues = []
     const root = document.querySelector(kind === 'saas' ? '.xy-product' : 'html')
     const tokens = kind === 'saas' ? ['ink','leaf','sheet','deep'] : ['xy-action','xy-on','xy-title','xy-gap','xy-radius']
     for (const key of tokens) {
       if (!getComputedStyle(root).getPropertyValue('--'+key).trim()) issues.push('Missing --'+key)
     }
-    const selectors = {
+    const selectors = custom ?? {
       lite: ['h1','.page-lead','.pill.is-active','.card-title a','.card-summary'],
       wiki: ['h1','.wiki-lead','.eyebrow','.block-head h2'],
       tool: ['h1','.tool-lead','.privacy-pill','[data-action=load-sample]'],
@@ -56,5 +56,5 @@ export function inspectUI(page, template) {
       if(lead.right>search.left && search.right>lead.left && lead.bottom>search.top && search.bottom>lead.top) issues.push('Search overlaps introduction')
     }
     return {direction:root.dataset.direction,ratios,issues}
-  },template)
+  },[template,contrast])
 }

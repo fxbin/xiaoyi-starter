@@ -1,6 +1,6 @@
 # XiaoYi Starter 维护手册
 
-v0.15.0 · 从母工程根目录执行以下命令。需要 Node 24、pnpm 10 或更新版、Git 和 curl。维护结果存入本机 `docs/internal/maintenance/`，不要提交或随站分发。
+v0.16.0 · 从母工程根目录执行以下命令。需要 Node 24、pnpm 10 或更新版、Git 和 curl。维护结果存入本机 `docs/internal/maintenance/`，不要提交或随站分发。
 
 ## 每周先读报告
 
@@ -45,7 +45,7 @@ PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/xiaoyi-starter/ms-playwright" pnpm exec p
 ## 决定采用新版时
 
 - 先阅读 [A7s 升级指南](https://github.com/A7s-AI/a7s-builder/blob/main/UPGRADING.md)。账号、计费、数据修复优先评估，新增功能按需求选择。演练通过后仍需决定是否采用。
-- 在独立分支更新 scripts/lib/constants.mjs 的 PREVIOUS_A7S、UPSTREAM_A7S.tag 与完整 commit。保留历史来源。同步更新母工程版本、SaaS 模块列表、迁移检查、使用说明、技能和样本。运行 pnpm lint、pnpm test、四模板独立构建和跨版本模拟测试。
+- 在独立分支更新 scripts/lib/constants.mjs 的 PREVIOUS_A7S、UPSTREAM_A7S.tag 与完整 commit。保留历史来源。同步更新母工程版本、SaaS 模块列表、迁移检查、使用说明、技能和样本。运行 pnpm lint、pnpm test、五模板独立构建和跨版本模拟测试。
 - 每个已有 SaaS 站从干净副本开始，使用目标版本的 `node <新版目录>/scripts/upgrade.mjs --target <站目录> --plan`。复核 owner 文件、人工合并项与迁移。测试适配文件 `tests/e2e-commerce/vite.e2e.config.ts` 需要人工合并。只在 Commerce 模拟测试中让 Vite 优先提供资源。若新版已解决，移除适配并复测。
 - 对现有站的文件升级、远程数据库迁移和部署分别确认范围。先留存文件、数据库恢复点和必要的订单记录。核对目标账号、数据库与环境，遵循目标版本给出的迁移及写入暂停要求。迁移前可回退文件。迁移后按兼容性和新增交易重新评估恢复方案。不要用旧备份覆盖新订单。
 - 先验证一个站，再扩大范围。检查登录、授权、订单回调、退款、交付、搜索入口与自有功能。不要把临时库演练等同于生产验收。
@@ -114,3 +114,18 @@ pnpm sites:status
 在 sites:feedback 输入中增加 `"ads":{"provider":"adsense","source":"已核对的平台汇总","impressions":123,"revenueMicros":450000,"currency":"USD"}`。示意数值为 0.45 美元。支持 adsense、adsterra。没有平台证据就省略本组。
 
 对已存在的静态站先查看 sync:plan 的 modules 和 manualReview。payments、one-time、ads 随模板版本登记。已有站手工核对 package.json、锁和 scripts/operations.mjs 构建步骤。与新生成的临时站对照业务页和样式。备份后逐站应用，重新冻结安装并验收。不要把业务文件整体覆盖到旧站。
+
+## 原型接续与只读登记
+
+生成器不覆盖已有站点。外部工程要求 package.json。以下命令默认只预演。核对后逐条加 `--apply` 才写入母工程的 `docs/internal/maintenance/sites/`。不写目标站，亦不删除原型目录。
+
+```sh
+pnpm sites:adopt --target ../existing-app --host demo.tools --environment production --revision 1234567 --manifest ../release.sha256
+pnpm sites:promote --target ../old-prototype --to ../existing-app
+pnpm sites:archive --target ../retired-site
+pnpm sites:status
+```
+
+- `adopt` 登记外部工程的域名、环境、版本、源码路径与摘要。未指定环境时为 preview。清单可选，格式为每行 SHA-256、两个空格及站内相对路径。缺文件、重复、多出文件或摘要不一致都拒绝登记。未提供清单时不声称版本已核对。识别 Next、OpenNext、Wrangler 和 SQL 迁移。排除 AGENTS.md、隐藏目录、凭证、数据库文件、依赖与构建目录。范围见 `ux-evidence.mjs`。手写项目需另核自定义目录。外部项目不参与模板覆盖式更新。
+- `promote` 给已登记的原型关联目标，再归档原型。目标须为已识别的新站或已接管站。只写原型记录，原型源码已移走也可接续。`archive` 只归档，不关联。都不转移商业数据或停止进程。保留原始计时和观测记录，不将旧证据当作新站验收。归档路径不能重复登记。
+- `sites:status` 默认隐藏归档，目标的 previous 显示来源。外部项目的 custom 列出相对登记基线的变化。外部项目使用自身的构建与发布证据。已具备生产证据的站点可继续使用 `sites:feedback`。

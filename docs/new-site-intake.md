@@ -1,4 +1,4 @@
-# 新站需求表（给后续 AI 的立项输入卡 · v0.15.0）
+# 新站需求表（给后续 AI 的立项输入卡 · v0.16.0）
 
 以后每次要从 `xiaoyi-starter` 开新站，先填写下表（未知信息**必须标为「待验证」**，不要编造数据或付费证据；纯免费工具明确写**「暂无收费计划」**）。AI 读取此表后，即可选定模板并生成独立的站点配置 JSON。
 
@@ -22,10 +22,11 @@
 | 6 | **有什么真实证据表明他们需要它，且愿意付费？** | 例：待验证 / 免费工具暂无收费计划（若有搜索词量、竞品评分或社区提问，附真实来源） |
 | 7 | **能否以可持续的成本长期提供这种价值？** | 例：纯前端静态站托管于 Cloudflare Static Assets，无数据库/AI API 边际成本 |
 
-## 2. 四模板选型判断
+## 2. 五种项目选型判断
 
 - 选 **`lite`（内容和导航站）**：核心任务是「按需求查找、筛选、比较资源，核对来源与状态后决定是否继续」（0 后端）。
 - 选 **`wiki`（Markdown 知识库 / Wiki 站）**：核心任务是「系统化查阅手册/攻略、通过 `[[slug]]` 双向链接与离线搜索找答案」（0 后端）。
+- 选 **`app`**：创作后需要独立链接、他人访问或撤销。选择 examples/app-invitation.json。先核对权限与持久化范围。
 - 选 **`tool`（纯浏览器工具站）**：核心任务是「粘贴/输入本地内容 → 即时计算/转换 → 核对差异并复制或下载结果」（0 后端，隐私优先）。
 - 选 **`saas`（全栈 SaaS 站，桥接官方 A7s Builder v1.8.0 `modules/commerce`）**：必须登录跨设备同步、订阅/积分账本、拒付/退款管理或后台运维（详见 [saas-expansion.md](saas-expansion.md)）。
 
@@ -44,13 +45,13 @@
 | 功能开关（静态三站） | `features.{login,payments,ai,ads,thirdPartyAnalytics}` | 全部默认 `false`；按需支付传 `--with-payments waffo\|dodo` |
 | SaaS 模块（`saas`） | `a7s.modules` / `--a7s-modules` | 默认 `["commerce"]`；可按需扩展 `marketing` / `sandbox` / `media` 等 |
 | 数据来源（`lite`） | `--data <path>` 或 `--sample-only` | 默认只读六条内置示例。用 `--data` 或 `dataSource.localPath` 明确指定可公开的数据。用 `--sample-only` 忽略外部数据 |
-| 工具默认文件名（`tool`） | `tool.downloadFilename` | 小写英文短横线 `.txt`，与隐私承诺一致 |
+| 工具默认文件名（`tool`） | `tool.downloadFilename` | 文本工具用 .txt。图片工具用 .png、.jpg、.jpeg 或 .webp。见 [创作站说明](studio.md) |
 
 ## 4. 给 AI 的开新站最短指令模板
 
 ```text
 请使用 xiaoyi-site-launch 技能（读取 xiaoyi-starter/AGENTS.md 与 xiaoyi-starter/docs/new-site-intake.md）。
 根据我下面的「新站需求表」，先生成一份独立的 JSON 配置文件，
-执行 pnpm create:site --template <lite|wiki|tool|saas> --config <配置文件> --target ../<新站目录> [--design <slug>] [--locales <csv>] [--with-payments <waffo|dodo>] [--a7s-modules <csv>] --plan 让我确认；
+执行 pnpm create:site --template <lite|wiki|tool|app|saas> --config <配置文件> --target ../<新站目录> [--design <slug>] [--locales <csv>] [--with-payments <waffo|dodo>] [--a7s-modules <csv>] --plan 让我确认；
 确认后再实际生成、安装并跑完对应模板的本地门禁检查。
 ```

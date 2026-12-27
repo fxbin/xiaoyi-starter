@@ -56,12 +56,12 @@ jobs:
 #       - uses: actions/setup-node@v4
 #         with: { node-version: 24, cache: pnpm }
 #       - run: pnpm install --frozen-lockfile
-#       - run: pnpm build:live && pnpm deploy:check:live
+#       - run: pnpm release:prepare && pnpm release:check
 #       # 1) Deploy dist-live/ via Cloudflare Workers Static Assets using repo secrets.
 #       # 2) Run post-deploy health & IndexNow verification file check:
 #       - name: Verify live production endpoints & IndexNow key
 #         if: success()
-#         run: pnpm verify:live
+#         run: pnpm verify:live --revision=$GITHUB_SHA
 #       # 3) Dry-run & submit IndexNow (non-blocking warning only on transient API errors):
 #       - name: Preview IndexNow submission
 #         if: success()

@@ -1,6 +1,6 @@
 # Third-Party Notices & Attributions
 
-**XiaoYi Starter** (`0.15.0`) is derived from **A7s Builder v1.8.0** (`88de6702858e4d7497622851ee4fbb059d715b75`), licensed under the [MIT License](LICENSE).
+**XiaoYi Starter** (`0.16.0`) is derived from **A7s Builder v1.8.0** (`88de6702858e4d7497622851ee4fbb059d715b75`), licensed under the [MIT License](LICENSE).
 
 ## Upstream Project (MIT License)
 

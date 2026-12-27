@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 本机预览指纹、独立站产物、Chrome 与 Playwright。
- * [OUTPUT]: 六档视口截图、纯色对比度、游戏合成、农场收成、送礼与基线比对。
+ * [OUTPUT]: 创作任务、跨会话交付、六档视口截图、纯色对比度、游戏合成、农场收成、送礼与基线比对。
  * [POS]: 隔离浏览器禁止外部请求，付费仅使用本地模拟。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import assert from 'node:assert/strict'
+import { pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
 import { parseArgs } from 'node:util'
 
@@ -18,7 +19,7 @@ const { values } = parseArgs({ options: { target:{type:'string'}, origin:{type:'
 const root = resolve(values.target || '.')
 const starter = JSON.parse(readFileSync(join(root,'starter.json')))
 const template = starter.generator==='a7s-builder' ? 'saas' : starter.template
-assert.ok(['wiki','tool','lite','saas'].includes(template))
+assert.ok(['wiki','tool','app','lite','saas'].includes(template))
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
 const out=join(root,'docs/internal/ux')
@@ -32,7 +33,7 @@ async function start() {
     return new URL(values.origin).origin+'/'
   }
   assert.ok(existsSync(join(root,'dist/index.html')),'Run pnpm build first')
-  server=spawn(process.execPath,['scripts/preview.mjs','--port',paid?'4295':'0',...(paid?['--local-payments']:[])],{cwd:root})
+  server=spawn(process.execPath,['scripts/preview.mjs','--port',paid?'4295':'0',...(paid?['--local-payments']:[]),...(template==='app'?['--app','--ephemeral']:[])],{cwd:root})
   return new Promise((ok,fail)=>{
     const timer=setTimeout(()=>fail(new Error('Preview timed out')),10000)
     server.on('exit',()=>{clearTimeout(timer);fail(new Error('Preview closed'))})
@@ -269,7 +270,7 @@ try {
     page.on('pageerror',e=>report.errors.push(e.name))
     await page.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.abort())
     await page.goto(url,{waitUntil:'domcontentloaded'})
-    const task={tool:'#list-input',wiki:'#wiki-search-input',lite:'[data-skill-card]',saas:'.xy-product h1'}[template]
+    const task=evidence.task?.selector ?? {tool:'#list-input',wiki:'#wiki-search-input',lite:'[data-skill-card]',saas:'.xy-product h1'}[template]
     await page.locator(task).first().waitFor()
     await page.waitForLoadState(template==='saas' ? 'networkidle' : 'load')
     await page.evaluate(()=>document.fonts.ready)
@@ -278,7 +279,7 @@ try {
       assert.equal(await page.locator('.xy-product h1').textContent(),copy.title,'Unexpected local SaaS preview')
     }
     if(paid) await page.locator('[data-action=checkout]:enabled').waitFor()
-    if (template==='tool') await page.locator('[data-export-slot][data-ready]').waitFor({state:'attached'})
+    if (template==='tool' && !evidence.task) await page.locator('[data-export-slot][data-ready]').waitFor({state:'attached'})
     const data=await page.evaluate(sel=>({
       width:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,
       first:Math.round(document.querySelector(sel).getBoundingClientRect().top),
@@ -286,7 +287,7 @@ try {
       unnamed:[...document.querySelectorAll('button')].filter(el=>el.offsetWidth>0 && !el.textContent.trim() && !el.ariaLabel && !el.title).length,
       loadMs:Math.round(performance.now()),
     }),task)
-    data.ui=await inspectUI(page,template)
+    data.ui=await inspectUI(page,template,evidence.task?.contrast)
     report.viewports.push(data)
     await capture(page,'home-'+width)
     assert.deepEqual(data.ui.issues,[],JSON.stringify(data))
@@ -303,7 +304,7 @@ try {
             if(m!=='product') el.dataset.theme=m
           },[direction,variant])
           await page.evaluate(()=>document.fonts.ready)
-          const ui=await inspectUI(page,template)
+          const ui=await inspectUI(page,template,evidence.task?.contrast)
           const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
           report.themes.push({width,variant,overflow,...ui})
           await capture(page,[direction,variant,width].join('-'))
@@ -315,7 +316,12 @@ try {
       },[original,mode])
     }
     if([390,1440].includes(width)){
-      if(template==='tool') await tool(page,width)
+      if(evidence.task){
+        const { exercise }=await import(pathToFileURL(join(root,'tests/primary.mjs')).href)
+        const checks=await exercise({page,width,url,root,browser})
+        const results=Object.fromEntries(evidence.task.checks.map(k=>[k,checks?.[k]===true]))
+        report.tasks.push({...results,width,profile:evidence.profile})
+      }else if(template==='tool') await tool(page,width)
       if(template==='wiki') await wiki(page,width)
       if(template==='lite') await lite(page,width)
       if(template==='saas' && evidence.mode==='account'){

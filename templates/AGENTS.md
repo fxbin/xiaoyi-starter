@@ -15,4 +15,8 @@
 - ads/ 编译许可控制的正文广告位。
 - one-time/ 提供 Tool 单次购买、恢复及退款。
 
+- app/ 生成匿名邀请、独立收件与撤销。
+- studio/ 图片工具与 App 共用渲染层。
+- tool-image/ 图片工具入口和站主任务。
+
 [PROTOCOL]: Update this header on change, then check AGENTS.md

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 读取静态模板与 SaaS 叠加目录、路径与文件内容。
- * [OUTPUT]: 提供商业文件与迁移清单、叠加文件、目录判断和基线摘要。
+ * [OUTPUT]: 提供版本核对脚本、商业文件与迁移清单、叠加文件、目录判断和基线摘要。
  * [POS]: 建站与站点同步共用一份排除规则，避免误发内部文件。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -55,6 +55,7 @@ export const overlayPaths = [
   'scripts/submit-indexnow-core.mjs',
   'scripts/xiaoyi-indexnow.mjs',
   'scripts/xiaoyi-verify-live.mjs',
+  'scripts/live-policy.mjs',
   'scripts/xiaoyi-geo-check.mjs',
   'docs/xiaoyi-saas-guide.md',
   'docs/ui-system.md',

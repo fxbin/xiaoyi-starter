@@ -1,5 +1,5 @@
 # [INPUT]: 主分支、合并请求和手动检查的完整 Git 历史。
-# [OUTPUT]: 密钥与隐私检查、母工程测试、三类静态站和官网构建。
+# [OUTPUT]: 密钥与隐私检查、母工程测试、轻量站、App 和官网构建。
 # [POS]: 只读验证。禁止部署和上传站点产物。
 # [PROTOCOL]: Update this header on change, then check AGENTS.md
 name: CI
@@ -49,7 +49,7 @@ jobs:
           pnpm test
       - name: Generate and build static examples
         run: |
-          for sample in directory wiki tool-i18n; do
+          for sample in directory wiki tool-i18n tool-image app-invitation; do
             target="$RUNNER_TEMP/site-$sample"
             pnpm create:site --config "examples/$sample.json" --target "$target" --plan
             test ! -e "$target"
@@ -57,6 +57,7 @@ jobs:
             (
               cd "$target"
               pnpm install --frozen-lockfile
+              pnpm test
               pnpm build
               pnpm launch:check
               pnpm security:scan

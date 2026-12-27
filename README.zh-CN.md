@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-XiaoYi Starter 是一款开源建站工具。用一份 JSON 配置就能生成可搜索的目录站、Markdown 知识库、浏览器工具或 SaaS 应用。每个新站都有独立的源码和依赖。
+XiaoYi Starter 是一款开源建站工具。用一份 JSON 配置就能生成可搜索的目录站、Markdown 知识库、浏览器工具、匿名分享应用或 SaaS 应用。每个新站都有独立的源码和依赖。
 
 我们用 XiaoYi Starter 自己的 Lite 目录站模板搭建了官网。八语界面、模板画廊和六个交互演示的源码都在这个仓库里。
 
@@ -14,8 +14,11 @@ XiaoYi Starter 是一款开源建站工具。用一份 JSON 配置就能生成�
 |---|---|---|
 | `lite` | 目录站模板，支持搜索、筛选和收藏 | [目录站](examples/directory.json) |
 | `wiki` | Markdown 知识库，支持搜索和双向链接 | [知识库](examples/wiki.json) |
-| `tool` | 在浏览器本地处理数据的小工具 | [列表去重](examples/tool-i18n.json) |
+| `tool` | 在浏览器本地处理数据的小工具 | [列表去重](examples/tool-i18n.json) · [图片工作台](examples/tool-image.json) |
+| `app` | 匿名创建、跨设备收件与撤销 | [Fieldnote](examples/app-invitation.json) · [SQLite / D1](templates/app/docs/app.md) |
 | `saas` | 通过 A7s Commerce 提供账号、订阅和积分 | [SaaS 应用](examples/saas-app.json) |
+
+[创作样站（英文界面）](docs/studio.md) · [发布检查](templates/shared/docs/deployment.md)
 
 三种静态模板复用了 [A7s Builder](https://github.com/A7s-AI/a7s-builder) 的设计变量、字体和构建脚本。SaaS 模板调用其 v1.8.0 生成器并启用 Commerce 模块。详见[复用与改编清单](UPSTREAM.md)。
 

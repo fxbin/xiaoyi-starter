@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 读取站点配置、模板文件与依赖锁。
  * [OUTPUT]: 写入助手设计导航和目录审核入口。提供 planOrCreateSite，生成独立站点和初始文件基线，或仅预演。
- * [POS]: 按站注入游戏图鉴、农场日历、内容广告、一次性工具交付或 SaaS 编排。
+ * [POS]: 按站注入创作工具、轻量应用、游戏图鉴、农场日历、内容广告、一次性工具交付或 SaaS 编排。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { isSiteInput } from '../../templates/shared/scripts/ux-evidence.mjs'
@@ -72,10 +72,10 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
     'pnpm security:scan    # A7s 确定性安全与密钥扫描',
     'pnpm budget:check     # 客户端首页闭包 gzip 预算校验',
     'pnpm launch:check     # 本机构建、付款交付、广告位置与统计检查',
-    'pnpm ux:check         # Chrome 六档视口和示例任务，改业务后同步更新脚本',
+    'pnpm ux:check         # Chrome 六档视口和任务检查。创作站使用 tests/primary.mjs',
     '# 也可用 pnpm verify:local 串行执行静态检查、测试、构建、体积、安全及浏览器验收',
     '# 设计方向和上线边界见 docs/experience.md',
-    'pnpm preview          # 本地静态预览（端口占用自动顺延）',
+    'pnpm preview          # 本地预览（端口占用自动顺延）',
     ...(siteConfig.template === 'tool' && siteConfig.payments?.provider === 'waffo'
       ? ['pnpm payment:preview  # 构建后本机模拟一次性购买，见 docs/one-time.md'] : []),
     ...(siteConfig.ads ? ['# 广告接入和同意信号见 docs/ads.md'] : []),
@@ -107,6 +107,9 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
       '- Markdown 编译与双向链接：`src/lib/markdown.ts`、`src/lib/wiki-loader.ts`',
       '- 三栏页面渲染与离线搜索：`src/render/pages.ts`、`src/client/wiki-search.ts`',
     )
+  } else if (siteConfig.studio) {
+    lines.push('- 作品配置在 `site.config.json` 的 `studio`。入口在 `src/main.tsx`。任务验收在 `tests/primary.mjs`。')
+    if(siteConfig.template==='app') lines.push('- 使用 `pnpm dev` 启动本机 SQLite。部署前阅读 `docs/app.md`。静态资源不能单独完成分享。')
   } else {
     lines.push(
       '- 文本整理核心逻辑：`src/lib/text-cleaner.ts`',
@@ -119,6 +122,7 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
     '',
     '## CI、正式构建、部署与 IndexNow',
     '',
+    '正式交付时先运行 `pnpm release:prepare` 和 `pnpm release:check`。只读核对远端，不推送。部署后运行 `pnpm verify:live` 核对版本。',
     '已内置 [.github/workflows/ci.yml](.github/workflows/ci.yml)（推送/PR 自动执行静态检查、测试、安全扫描、构建与预算校验）。正式构建、安全头、IndexNow 与回滚见 [docs/deployment.md](docs/deployment.md)。',
     '',
     '## 版本来源与升级',
@@ -138,8 +142,9 @@ function renderSiteAgentsMd({ siteConfig }) {
     lite: 'Lite 内容/目录站',
     wiki: 'Wiki Markdown 知识库站',
     tool: 'Tool 纯浏览器工具站',
+    app: 'App 匿名创作与分享站',
   }
-  const privacyLine = siteConfig.features.payments || siteConfig.features.ads
+  const privacyLine = siteConfig.template==='app' ? '- 点击建链才保存。禁止记录正文、收件凭证或管理密钥。见 docs/app.md。' : siteConfig.features.payments || siteConfig.features.ads
     ? '- 仅开启本站配置的变现能力。广告须取得许可，支付密钥只放受限配置。'
     : '- 登录、支付、AI、广告和第三方统计默认关闭。用户文本不上传、不写日志、不进统计事件。'
   return `# AGENTS.md — ${siteConfig.brand.name}
@@ -170,6 +175,12 @@ function renderSitePackageJson({ packageSlug, template, templatePkg, payments, a
     : {}
   const oneTime = template === 'tool' && payments?.provider === 'waffo'
   const scripts = { ...templatePkg.scripts, ...REQUIRED_SITE_SCRIPTS, ...paymentScripts }
+  if (template==='app'){
+    scripts.dev='pnpm build && pnpm preview'
+    scripts.lint+=' server'
+    scripts.preview='node scripts/preview.mjs --dir dist --app'
+    scripts['preview:live']='node scripts/preview.mjs --dir dist-live --mode live --app'
+  }
   if (oneTime || ads) {
     const hook = oneTime ? 'one-time' : 'ads'
     scripts.build += ' && node scripts/' + hook + '.mjs'
@@ -268,7 +279,7 @@ export async function planOrCreateSite({
     })
   }
 
-  const templateDir = join(ROOT_DIR, 'templates', resolvedTemplate)
+  const templateDir = join(ROOT_DIR, 'templates', siteConfig.studio ? 'tool' : resolvedTemplate)
   const templatePkgPath = join(templateDir, 'template.package.json')
   const templatePkg = JSON.parse(await readFile(templatePkgPath, 'utf8'))
 
@@ -288,9 +299,16 @@ export async function planOrCreateSite({
   // 2. Overlay template-specific files (skip template.package.json; map template.biome.json -> biome.json)
   for (const file of await listTemplateFiles(templateDir)) {
     if (file.rel === 'template.package.json') continue
+    if (siteConfig.studio && !['template.biome.json','tsconfig.json','vite.config.ts','scripts/build-site.mjs'].includes(file.rel)) continue
     if (wikiProfile && file.rel.startsWith('content/articles/')) continue
     const targetRel = file.rel === 'template.biome.json' ? 'biome.json' : file.rel
     outputs.set(targetRel, await readFile(file.full))
+  }
+
+  if(siteConfig.studio){
+    for(const layer of ['studio',resolvedTemplate==='app'?'app':'tool-image']){
+      for(const file of await listTemplateFiles(join(ROOT_DIR,'templates',layer))) outputs.set(file.rel,await readFile(file.full))
+    }
   }
 
   // ---- 只有游戏站使用行业样稿与行业组件。内容归站主维护 ----
@@ -308,6 +326,14 @@ export async function planOrCreateSite({
   }
   if (extras.includes('payments')) {
     outputs.set('.dev.vars.example', await readFile(join(PAYMENTS_DIR, '.dev.vars.example')))
+  }
+
+  if(resolvedTemplate==='app'){
+    const worker={name:packageSlug,main:'server/worker.mjs',compatibility_date:'2026-01-01',workers_dev:false,
+      assets:{directory:'./dist-live',binding:'ASSETS',run_worker_first:['/api/works','/api/works/*']},
+      d1_databases:[{binding:'DB',database_name:packageSlug+'-test',database_id:'REPLACE_WITH_TEST_DATABASE_ID',migrations_dir:'migrations'}],
+      vars:{APP_ORIGIN:''}}
+    outputs.set('wrangler.example.jsonc',Buffer.from(JSON.stringify(worker,null,2)+'\n'))
   }
 
   if (extras.includes('one-time')) {
@@ -384,7 +410,7 @@ export async function planOrCreateSite({
   outputs.set('site.config.json', Buffer.from(JSON.stringify(siteConfig, null, 2) + '\n', 'utf8'))
   outputs.set('package.json', Buffer.from(renderSitePackageJson({ packageSlug, template: resolvedTemplate, templatePkg, payments: siteConfig.payments, ads: siteConfig.ads }), 'utf8'))
   // Lite 与 Wiki 共享依赖。只有 Waffo 启用额外 SDK。
-  const family = resolvedTemplate === 'tool' ? 'tool' : 'lite'
+  const family = ['tool','app'].includes(resolvedTemplate) ? 'tool' : 'lite'
   const variant = siteConfig.payments?.provider === 'waffo' ? 'waffo' : 'plain'
   outputs.set('pnpm-lock.yaml', await readFile(join(ROOT_DIR, 'scripts', 'locks', `${family}-${variant}.yaml`)))
   const brandAssets = generateBrandAssets(siteConfig)
@@ -420,7 +446,7 @@ export async function planOrCreateSite({
   outputs.set(
     '.gitignore',
     Buffer.from(
-      'node_modules/\ndist/\ndist-live/\n.cloudflare/\n.dev.vars\n.dev.vars.*\n.env\n.env.*\n*.secrets.json\n.DS_Store\ndocs/internal/\n',
+      'node_modules/\ndist/\ndist-live/\n.cloudflare/\n.dev.vars\n.dev.vars.*\n.env\n.env.*\n*.secrets.json\n.DS_Store\n.local-data/\n.wrangler/\ndocs/internal/\n',
       'utf8',
     ),
   )

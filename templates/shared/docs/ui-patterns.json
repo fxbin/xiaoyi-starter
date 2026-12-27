@@ -97,6 +97,45 @@
       "avoid":"不能把隐藏菜单当成权限校验。不得将演示数据标为真实订单。",
       "example":"await page.locator('.xy-product header nav a[href=\"/account\"]').focus()",
       "verify":"键盘可聚焦账户链接。授权数据与真实账单另行验收。"
+    },
+    {
+      "id": "image",
+      "template": "tool",
+      "requires": "image",
+      "query": "图片 导出 照片 海报 明信片 本地画布 photo image postcard export canvas",
+      "source": "src/main.tsx",
+      "selector": "[data-export]",
+      "direction": "premium",
+      "use": "选择 tool.profile=image。上传本机图片，裁切、填字并导出。",
+      "states": [
+        "插画",
+        "本机图片",
+        "无效格式",
+        "导出",
+        "恢复样例"
+      ],
+      "avoid": "不要上传原图或把下载请求计作保存成功。",
+      "example": "await page.locator('[data-export]').click()",
+      "verify": "检查真实文件类型与名称，再恢复样例。"
+    },
+    {
+      "id": "invitation",
+      "template": "app",
+      "requires": "invitation",
+      "query": "邀请函 匿名创作 邀请 留言 协作 定时 撤销 收件 invite share revoke",
+      "source": "src/main.tsx",
+      "selector": "[data-create]",
+      "direction": "editorial",
+      "use": "新建邀请函。在不同浏览器验证收件和留言。",
+      "states": [
+        "草稿",
+        "未到期",
+        "已打开",
+        "已撤销"
+      ],
+      "avoid": "管理密钥只留给创建人。截图不得包含真实链接。",
+      "example": "await page.locator('[data-create]').click()",
+      "verify": "独立收件、留言，撤销后再次打开必须失败。"
     }
   ]
 }

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 同源事件、部署版本与独立 D1。
+ * [INPUT]: 同源事件、PRODUCT_EVENTS 白名单、部署版本与独立 D1。
  * [OUTPUT]: 按 UTC 日和版本累计固定事件。
  * [POS]: 计数用于趋势，不代表独立用户或实付。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -20,7 +20,8 @@ export default {
       url.search || Number(request.headers.get('content-length'))>50) return reply(400)
     if (!request.headers.has('content-length')) return reply(411)
     const event = await request.text()
-    if (!names.has(event)) return reply(400)
+    const extra=String(env.PRODUCT_EVENTS ?? '').split(',').filter(v=>/^product_[a-z0-9_]{1,32}$/.test(v))
+    if (!names.has(event) && !extra.includes(event)) return reply(400)
     await env.METRICS.prepare('INSERT INTO outcomes(day,revision,event,total) VALUES(?,?,?,1) ON CONFLICT(day,revision,event) DO UPDATE SET total=total+1')
       .bind(new Date().toISOString().slice(0,10),env.REVISION,event).run()
     return reply(204)

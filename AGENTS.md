@@ -1,7 +1,8 @@
-# AGENTS.md — XiaoYi Starter（自持建站模板母工程 · v0.15.0）
+# AGENTS.md — XiaoYi Starter（自持建站模板母工程 · v0.16.0）
 
-本工程是面向海外独立开发产品的双轨统一建站生成器：
+本工程是面向海外独立开发产品的统一建站生成器：
 - **轻量静态三站（`lite` / `wiki` / `tool`）**：留在自研精简内核（基础站无后端，首页静态依赖预算为 35 或 140 KiB gzip）。
+- **匿名轻量应用（`app`）**：分享时写库。独立角色和撤销。与图片工具共用创作页。
 - **全栈 SaaS 站（`saas`）**：直接编排锁定版本的官方 **A7s Builder v1.8.0**（`88de6702858e4d7497622851ee4fbb059d715b75`，`modules/commerce`）+ XiaoYi 叠加层（`templates/saas-overlay/`），逐版核对上游 `scripts/upgrade.mjs --plan`。
 
 ## 贡献与安全
@@ -18,6 +19,13 @@
 
 - README.md 为英文入口。README.zh-CN.md 与 README.ja.md 分别提供简中和日文。
 - 更新三版时保持命令一致。示例截图见 docs/readme/。
+
+## v0.16.0 创作与交付
+
+- `templates/studio/` 共用站主页面，`templates/tool-image/` 与 `templates/app/` 提供不同任务。详见 [操作指南](docs/studio.md)。
+- 原文本工具保留万行验收。创作页用站内 tests/primary.mjs 定义主任务。只运行可信工程。
+- `sites:adopt`、`sites:promote`、`sites:archive` 只维护本机登记。默认预演。外部工程不调用同步写入。
+- `release:prepare` 和 `release:check` 只核对远端、生成和验证正式产物。推送、发布和数据库操作需独立授权。
 
 ## v0.15.0 建站基础
 
@@ -65,7 +73,7 @@
 - [website/](website/AGENTS.md) 是基于 Lite v0.14.0 定制的官网。只在此目录维护官网，独立安装和构建。生成器不复制官网，测试站仍须建在仓库外。
 
 - `.agents/skills/xiaoyi-site-launch/SKILL.md`：一句话开新站工作流技能。
-- `scripts/create-site.mjs`：命令行建站入口（支持 `--template <lite|wiki|tool|saas>`、`--design`、`--locales`、`--with-payments`、`--a7s-modules`、`--a7s-source`、`--plan`）。
+- `scripts/create-site.mjs`：命令行建站入口（支持 `--template <lite|wiki|tool|app|saas>`、`--design`、`--locales`、`--with-payments`、`--a7s-modules`、`--a7s-source`、`--plan`）。
 - `scripts/sync-site.mjs`：轻量静态站（`lite`/`wiki`/`tool`）共享层增量同步（自动拦截 `generator: "a7s-builder"` 的 SaaS 站）。
 - `scripts/lib/`：配置校验、`a7s-saas.mjs`（A7s v1.8.0 Commerce 编排与缓存）、SVG/PNG 品牌资产生成、技能目录读取、净室生成器与镜像加速提示。
 - `scripts/tests/`：母工程自动化测试（含 `--plan` 零写入、非空目录保护、`--design` 编译、`wiki` / `saas` 桥接与本地 HTTP 实测）。
@@ -100,6 +108,7 @@ pnpm lint
 pnpm create:site --template lite --config examples/directory.json --target ../xiaoyi-starter-verify/demo-directory --plan
 pnpm create:site --template wiki --config examples/wiki.json --target ../xiaoyi-starter-verify/demo-wiki --plan
 pnpm create:site --template tool --config examples/text-tool.json --target ../xiaoyi-starter-verify/demo-tool --plan
+pnpm create:site --template app --config examples/app-invitation.json --target ../xiaoyi-starter-verify/demo-app --plan
 pnpm create:site --template saas --config examples/saas-app.json --target ../xiaoyi-starter-verify/demo-saas --plan
 ```
 

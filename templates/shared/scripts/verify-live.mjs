@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 发布域名及已启用的商业模块。
- * [OUTPUT]: 检查首页、索引、收款健康、广告及汇总服务。
+ * [OUTPUT]: 检查版本、首页、索引、收款健康、广告及汇总服务。
  * [POS]: 发布后只读检查，预演模式不发请求。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  * Post-deploy production smoke & IndexNow verification helper.
  * Verifies /, /robots.txt, /sitemap.xml, and /<32-hex>.txt (when IndexNow is enabled).
  * Supports --dry-run (zero network requests) and --json.
  */
+import { checkHome, livePolicy, disallowsSite } from './live-policy.mjs'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -48,6 +49,9 @@ if (!existsSync(sitePath)) {
 }
 
 const site = JSON.parse(readFileSync(sitePath, 'utf8'))
+if(!allowLocalTest && !dryRun && (site.environment!=='production'||site.noindex!==false||site.allowIndexingInProduction!==true)){
+  throw Error('Live checks require a public production site')
+}
 if (!allowLocalTest && isNonPublicUrl(site.site?.url)) {
   console.error(
     `[verify:live] Refused placeholder or non-HTTPS domain "${site.site?.url ?? ''}". Configure site.url first.`,
@@ -78,11 +82,18 @@ if (indexNowEnabled) {
   keyInfo = { key, file: keys[0], url: `${origin}/${keys[0]}` }
 }
 
+if(allowLocalTest && !/^http:\/\/127\.0\.0\.1:\d+$/.test(overrideOrigin ?? '')) throw Error('Local checks require loopback --origin')
+const policy = livePolicy(process.argv,allowLocalTest,dryRun,false)
 const checks = [
+  ...(policy.expected ? [{id:'revision',url:origin+'/revision.txt',expect:policy.expected}] : []),
   { id: 'home', url: `${origin}/`, expect: 'HTTP 200 and no X-Robots-Tag: noindex' },
   { id: 'robots', url: `${origin}/robots.txt`, expect: 'HTTP 200 and no site-wide Disallow: /' },
   { id: 'sitemap', url: `${origin}/sitemap.xml`, expect: 'HTTP 200 and valid <urlset>' },
 ]
+if(site.template==='app'){
+  checks.push({id:'works',url:origin+'/api/works/health',expect:'Database ready'})
+  checks.push({id:'private',url:origin+'/open/',expect:'Noindex handoff page'})
+}
 if (site.features?.payments && site.template === 'tool' && site.payments?.provider === 'waffo')
   checks.push({id:'payment',url:origin+'/api/pass/health',expect:'Configured live_customer checkout and database'})
 if (site.features?.ads)
@@ -99,7 +110,7 @@ if (keyInfo) {
 }
 
 if (dryRun) {
-  const report = { mode: 'dry-run', origin, indexNowEnabled, checks }
+  const report = { ...policy, mode: 'dry-run', origin, indexNowEnabled, checks }
   if (asJson) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`)
   } else {
@@ -111,6 +122,7 @@ if (dryRun) {
   process.exit(0)
 }
 
+if(!asJson) console.log('[verify:live] '+policy.scope)
 const results = []
 let cfDetected = false
 for (const check of checks) {
@@ -125,21 +137,18 @@ for (const check of checks) {
     const issues = []
     const expected = check.id === 'metrics' ? 204 : 200
     if (res.status !== expected) issues.push('Expected HTTP ' + expected + ', got ' + res.status)
+    if(check.id==='works' && JSON.parse(text).ok!==true) issues.push('Works API unavailable')
+    if(check.id==='private' && !checkHome(text,res.headers,{expected:null}).length) issues.push('Private page indexable')
+    if(check.id==='sitemap' && site.template==='app' && /\/open\/|\/api\/works/.test(text)) issues.push('Private page in sitemap')
     if (check.id === 'payment') {
       const info = JSON.parse(text)
       if (!info.available || info.channel !== 'live_customer') issues.push('Customer checkout is not ready')
     }
     if (check.id === 'publisher' && !text.includes('xiaoyiAdsConsent')) issues.push('Missing publisher loader')
     if (check.id === 'consent' && !text.includes('xiaoyiConsent')) issues.push('Missing consent controls')
-    if (check.id === 'home') {
-      const xRobots = res.headers.get('x-robots-tag') ?? ''
-      if (/noindex/i.test(xRobots)) issues.push(`Unexpected X-Robots-Tag: ${xRobots}`)
-    }
-    if (check.id === 'robots' && /^Disallow:\s*\/\s*$/im.test(text)) {
-      if (site.seo?.aiCrawlers !== 'block') {
-        issues.push('robots.txt contains Disallow: /')
-      }
-    }
+    if (check.id === 'home') issues.push(...checkHome(text,res.headers,policy))
+    if (check.id === 'revision' && text.trim() !== policy.expected) issues.push('Deployment revision mismatch')
+    if (check.id === 'robots' && disallowsSite(text)) issues.push('robots.txt contains Disallow: /')
     if (check.id === 'sitemap' && !/<urlset\b/i.test(text)) {
       issues.push('sitemap.xml missing <urlset> element')
     }
@@ -160,7 +169,7 @@ for (const check of checks) {
 
 const failed = results.filter((r) => !r.ok)
 if (asJson) {
-  process.stdout.write(`${JSON.stringify({ mode: 'live', origin, cfDetected, results }, null, 2)}\n`)
+  process.stdout.write(`${JSON.stringify({ ...policy, mode: 'live', origin, cfDetected, results }, null, 2)}\n`)
 } else {
   for (const r of results) {
     console.log(`[verify:live] ${r.ok ? 'PASS' : 'FAIL'} [${r.id}] ${r.url} (${r.status ?? 'ERR'})${r.issues.length ? ` — ${r.issues.join('; ')}` : ''}`)

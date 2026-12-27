@@ -1,9 +1,10 @@
 /**
  * [INPUT]: 读取站点 JSON 和命令行覆盖项。
  * [OUTPUT]: 产出已校验的模板、站点配置和数据位置。
- * [POS]: 校验 Wiki 行业选项、设计方向、统计版本、一次性计费和内容广告，SaaS 保留 Commerce。
+ * [POS]: 校验创作页、App、Wiki 行业选项、设计方向、统计版本、一次性计费和内容广告，SaaS 保留 Commerce。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
+import { products } from './products.mjs'
 import { normalizeAds } from '../../templates/ads/scripts/ads.mjs'
 import {
   A7S_ALLOWED_MODULES,
@@ -319,7 +320,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     }
   } else if (features.login || features.ai) {
     errors.push(
-      'XiaoYi Starter Lite/Wiki/Tool templates do not install login or AI modules. Keep them false or use --template saas.',
+      'XiaoYi Starter Lite/Wiki/Tool/App templates do not install login or AI modules. Keep them false or use --template saas.',
     )
   }
 
@@ -524,7 +525,8 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     }
   }
 
-  if (template === 'tool') {
+  const { studio }=products(rawConfig,template,features,supportedLocales,errors)
+  if (template === 'tool' && !studio) {
     const rawTool = isRecord(rawConfig.tool) ? rawConfig.tool : {}
     const slug = slugifyPackageName(brandName)
     tool = {
@@ -587,9 +589,13 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     }
   }
 
+  if(template==='app'){
+    normalizedPrivacy.dataStaysLocal=false
+    normalizedPrivacy.summary='Creating a link stores your invitation on this service. Anyone with its private link can read it after it opens. Keep your management key to revoke access.'
+  }
   const metrics = rawConfig.metrics?.enabled === true
   if (metrics && (template === 'saas' || typeof rawConfig.metrics.revision !== 'string' || !/^[\w.-]{1,64}$/.test(rawConfig.metrics.revision ?? ''))) errors.push('Metrics require a static site and revision')
-  const direction = rawConfig.theme?.direction ?? ({ tool:'utility', lite:'gallery', wiki:'editorial', saas:'professional' })[template]
+  const direction = rawConfig.theme?.direction ?? ({ app:'editorial', tool:'utility', lite:'gallery', wiki:'editorial', saas:'professional' })[template]
   if (!['utility','gallery','editorial','professional','playful','premium'].includes(direction)) errors.push('Invalid theme.direction')
   if (errors.length > 0) {
     throw new Error(`Invalid site configuration:\n${errors.map((e) => `  - ${e}`).join('\n')}`)
@@ -641,6 +647,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     ...(directory ? { directory } : {}),
     ...(wiki ? { wiki } : {}),
     ...(tool ? { tool } : {}),
+    ...(studio ? { studio } : {}),
     ...(saas ? { saas } : {}),
   }
 

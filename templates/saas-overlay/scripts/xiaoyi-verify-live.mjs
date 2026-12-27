@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 /**
+ * [INPUT]: Commerce 公开配置、正式域名与可选的部署标识。
+ * [OUTPUT]: 校验 HTML、响应头、索引文件和版本端点。
+ * [POS]: 仅执行发布后只读请求。版本端点由站主提供。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  * Post-deploy production smoke & IndexNow verification helper for A7s Builder Commerce sites.
  * Reads A7s site.config.json (seo.siteUrl) + xiaoyi.overlay.json + public/<32-hex>.txt.
  * Supports --dry-run (zero network requests), --json, and --allow-local-test --origin=<url>.
  */
+import { checkHome, livePolicy, disallowsSite } from './live-policy.mjs'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -83,7 +88,10 @@ if (indexNowEnabled) {
   keyInfo = { key, file: keys[0], url: `${origin}/${keys[0]}` }
 }
 
+if(allowLocalTest && !/^http:\/\/127\.0\.0\.1:\d+$/.test(overrideOrigin ?? '')) throw Error('Local checks require loopback --origin')
+const policy = livePolicy(process.argv,allowLocalTest,dryRun,true)
 const checks = [
+  ...(policy.expected ? [{id:'revision',url:origin+'/revision.txt',expect:policy.expected}] : []),
   { id: 'home', url: `${origin}/`, expect: 'HTTP 200 and no X-Robots-Tag: noindex' },
   { id: 'robots', url: `${origin}/robots.txt`, expect: 'HTTP 200 and no site-wide Disallow: /' },
   { id: 'sitemap', url: `${origin}/sitemap.xml`, expect: 'HTTP 200 and valid <urlset>' },
@@ -97,7 +105,7 @@ if (keyInfo) {
 }
 
 if (dryRun) {
-  const report = { mode: 'dry-run', origin, indexNowEnabled, checks }
+  const report = { ...policy, mode: 'dry-run', origin, indexNowEnabled, checks }
   if (asJson) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`)
   } else {
@@ -109,12 +117,13 @@ if (dryRun) {
   process.exit(0)
 }
 
+if(!asJson) console.log('[verify:live] '+policy.scope)
 const results = []
 let cfDetected = false
 for (const check of checks) {
   try {
     const res = await fetch(check.url, {
-      redirect: 'follow',
+      redirect: 'error',
       signal: AbortSignal.timeout(15_000),
       headers: { 'user-agent': 'xiaoyi-starter-saas-verify/0.9' },
     })
@@ -122,13 +131,9 @@ for (const check of checks) {
     const text = await res.text()
     const issues = []
     if (res.status !== 200) issues.push(`Expected HTTP 200, got ${res.status}`)
-    if (check.id === 'home') {
-      const xRobots = res.headers.get('x-robots-tag') ?? ''
-      if (/noindex/i.test(xRobots)) issues.push(`Unexpected X-Robots-Tag: ${xRobots}`)
-    }
-    if (check.id === 'robots' && /^Disallow:\s*\/\s*$/im.test(text)) {
-      issues.push('robots.txt contains site-wide Disallow: /')
-    }
+    if (check.id === 'home') issues.push(...checkHome(text,res.headers,policy))
+    if (check.id === 'revision' && text.trim() !== policy.expected) issues.push('Deployment revision mismatch')
+    if (check.id === 'robots' && disallowsSite(text)) issues.push('robots.txt contains Disallow: /')
     if (check.id === 'sitemap' && !/<urlset\b/i.test(text)) {
       issues.push('sitemap.xml missing <urlset> element')
     }
@@ -149,7 +154,7 @@ for (const check of checks) {
 
 const failed = results.filter((r) => !r.ok)
 if (asJson) {
-  process.stdout.write(`${JSON.stringify({ mode: 'live', origin, cfDetected, results }, null, 2)}\n`)
+  process.stdout.write(`${JSON.stringify({ ...policy, mode: 'live', origin, cfDetected, results }, null, 2)}\n`)
 } else {
   for (const r of results) {
     console.log(

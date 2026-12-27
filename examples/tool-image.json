@@ -1,0 +1,67 @@
+{
+  "template": "tool",
+  "slug": "stillframe",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "Stillframe",
+    "shortName": "SF",
+    "tagline": "Make a photo print.",
+    "accentColor": "#234f42",
+    "contactEmail": "hello@stillframe.example"
+  },
+  "site": {
+    "url": "https://stillframe.example",
+    "defaultLocale": "en",
+    "supportedLocales": [
+      "en"
+    ]
+  },
+  "theme": {
+    "direction": "premium",
+    "mode": "light",
+    "preset": "apple"
+  },
+  "seo": {
+    "titleTemplate": "%s | Stillframe",
+    "defaultDescription": "Make a print from a photo or a landscape illustration. Crop and download your design in your browser.",
+    "twitterCard": "summary_large_image",
+    "indexNow": {
+      "enabled": false
+    }
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "tool": {
+    "profile": "image",
+    "downloadFilename": "stillframe.png",
+    "events": {
+      "edited": "product_edited",
+      "exported": "product_download_started"
+    },
+    "pages": [
+      {
+        "slug": "postcard",
+        "title": "Photo postcard",
+        "description": "Choose a picture or keep the illustration. Add a line of your own, then save a print-ready postcard.",
+        "sample": "Along the coast",
+        "detail": "A weekend in late August",
+        "format": "landscape"
+      },
+      {
+        "slug": "square",
+        "title": "Square cover",
+        "description": "Crop your photo into a square cover with a title and a short caption. Download the result without uploading a file.",
+        "sample": "The quiet hours",
+        "detail": "A collection of field recordings",
+        "format": "square"
+      }
+    ]
+  }
+}

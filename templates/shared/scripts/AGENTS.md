@@ -13,10 +13,10 @@
 - generate-brand-assets.mjs generate-brand-assets 配套资源
 - init-indexnow.mjs init-indexnow 配套资源
 - og-fonts/ og-fonts 模块
-- preview.mjs preview 配套资源
+- preview.mjs 回环预览按开关挂载本机作品或付款接口。
 - submit-indexnow-core.mjs submit-indexnow-core 配套资源
 - submit-indexnow.mjs submit-indexnow 配套资源
-- verify-live.mjs verify-live 配套资源
+- verify-live.mjs 检查生产版本、索引、私有入口与服务健康。
 
 - operations.mjs 保存预览指纹，生成许可入口并检查商业构建。
 - consent-bridge.js 将站主偏好映射到广告和统计。
@@ -26,5 +26,8 @@
 - ui-audit.mjs 核验标题与主操作的对比度、变量和遮挡。
 - ux-evidence.mjs 提供站点输入摘要、预览指纹和任务评分。
 - ux-check.mjs 执行隔离浏览器测试、游戏清单、季末收益、礼物反查、搜索遮挡、主题抽检和视觉基线比对。
+
+- live-policy.mjs 解析 HTML 索引指令与部署版本要求。
+- release.mjs 只读核对远端分支、构建标识和产物摘要。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md

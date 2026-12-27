@@ -1,8 +1,8 @@
 {
   "name": "xiaoyi-starter",
   "private": true,
-  "version": "0.15.0",
-  "description": "Generate a standalone directory, wiki, browser tool or SaaS app from one JSON file.",
+  "version": "0.16.0",
+  "description": "Generate a standalone directory, wiki, browser tool, link-sharing app or SaaS app from one JSON file.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -18,7 +18,7 @@
     "sync:plan": "node scripts/sync-site.mjs --plan",
     "sync:site": "node scripts/sync-site.mjs",
     "test": "node --test scripts/tests/*.test.mjs",
-    "lint": "biome check scripts templates/shared/scripts templates/lite/src templates/lite/scripts templates/wiki/src templates/wiki/scripts templates/wiki-game/src templates/wiki-game/tests templates/wiki-farm/src templates/wiki-farm/tests templates/tool/src templates/tool/scripts templates/saas-overlay/scripts templates/payments/src templates/payments/scripts templates/ads/scripts templates/one-time/scripts templates/one-time/src templates/one-time/tests",
+    "lint": "biome check scripts templates/shared/scripts templates/lite/src templates/lite/scripts templates/wiki/src templates/wiki/scripts templates/wiki-game/src templates/wiki-game/tests templates/wiki-farm/src templates/wiki-farm/tests templates/tool/src templates/tool/scripts templates/saas-overlay/scripts templates/payments/src templates/payments/scripts templates/ads/scripts templates/one-time/scripts templates/one-time/src templates/one-time/tests templates/studio templates/tool-image templates/app",
     "upstream:check": "node scripts/maintain.mjs upstream:check",
     "upstream:diff": "node scripts/maintain.mjs upstream:diff",
     "upstream:verify": "node scripts/maintain.mjs upstream:verify",
@@ -28,7 +28,10 @@
     "sites:feedback": "node scripts/maintain.mjs sites:feedback",
     "sites:status": "node scripts/maintain.mjs sites:status",
     "overlay:plan": "node scripts/maintain.mjs overlay:plan",
-    "overlay:sync": "node scripts/maintain.mjs overlay:sync"
+    "overlay:sync": "node scripts/maintain.mjs overlay:sync",
+    "sites:adopt": "node scripts/maintain.mjs sites:adopt",
+    "sites:promote": "node scripts/maintain.mjs sites:promote",
+    "sites:archive": "node scripts/maintain.mjs sites:archive"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

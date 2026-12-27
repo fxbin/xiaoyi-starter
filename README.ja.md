@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-XiaoYi Starter はオープンソースのサイト生成ツールです。1 つの JSON ファイルから、検索できるリンク集、Markdown の Wiki、ブラウザーツール、SaaS アプリを生成できます。各サイトは独自のソースコードと依存関係を持ちます。
+XiaoYi Starter はオープンソースのサイト生成ツールです。1 つの JSON ファイルから、検索できるリンク集、Markdown の Wiki、ブラウザーツール、招待状アプリ、SaaS アプリを生成できます。各サイトは独自のソースコードと依存関係を持ちます。
 
 この公式サイトも XiaoYi Starter の Lite テンプレートで作りました。8 言語の画面、テンプレート一覧、6 種類のデモのソースコードをこのリポジトリで公開しています。
 
@@ -14,8 +14,11 @@ XiaoYi Starter はオープンソースのサイト生成ツールです。1 つ
 |---|---|---|
 | `lite` | 検索、絞り込み、ブックマークに対応したリンク集のテンプレート | [ディレクトリ](examples/directory.json) |
 | `wiki` | 検索と双方向リンクを備えた Markdown の資料集 | [ナレッジベース](examples/wiki.json) |
-| `tool` | ブラウザー内でデータを処理するツール | [リストの重複除去](examples/tool-i18n.json) |
+| `tool` | ブラウザー内でデータを処理するツール | [リストの重複除去](examples/tool-i18n.json) · [画像ツール](examples/tool-image.json) |
+| `app` | アカウント不要の招待状と共有の取り消し | [Fieldnote](examples/app-invitation.json) · [SQLite / D1](templates/app/docs/app.md) |
 | `saas` | A7s Commerce によるアカウント、サブスクリプション、クレジットの管理 | [SaaS アプリ](examples/saas-app.json) |
+
+[制作ツールの例（英語 UI）](docs/studio.md) · [リリース前の確認](templates/shared/docs/deployment.md)
 
 3 種類の静的テンプレートは、[A7s Builder](https://github.com/A7s-AI/a7s-builder) のデザイントークン、フォント、ビルドスクリプトを再利用しています。SaaS テンプレートでは、A7s Builder v1.8.0 の生成ツールを実行し、Commerce モジュールを有効にします。[再利用したファイルと変更点（中国語）](UPSTREAM.md)
 

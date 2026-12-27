@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 站点配置、预渲染页面与 React 入口。
+ * [OUTPUT]: 多入口开发预览与 Vite 资源清单。
+ * [POS]: 工具和创作站共用。App 本地接口走独立预览服务。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
+ */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
@@ -55,7 +61,7 @@ export default defineConfig({
             return
           }
 
-          if (page.route === '/') {
+          if (page.html.includes('/src/main.tsx')) {
             server.transformIndexHtml(req.url ?? '/', page.html).then((transformed) => {
               res.statusCode = 200
               res.setHeader('Content-Type', 'text/html; charset=utf-8')

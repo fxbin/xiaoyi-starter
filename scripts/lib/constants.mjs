@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 主工程版本、固定的 A7s 提交与用户主目录。
- * [OUTPUT]: 提供版本、缓存目录与静态站统一验收命令。
+ * [OUTPUT]: 提供版本、缓存目录与轻量站验收和发布核对命令。
  * [POS]: 建站和升级共享版本约束，不跟随上游分支浮动。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -8,7 +8,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 export const STARTER_NAME = 'xiaoyi-starter'
-export const STARTER_VERSION = '0.15.0'
+export const STARTER_VERSION = '0.16.0'
 export const PREVIOUS_A7S = { tag: 'v1.7.1', commit: '2ccced65ad15c97893a10dc23f6fb96a271747d0' }
 
 export const UPSTREAM_A7S = {
@@ -39,7 +39,7 @@ export const DEFAULT_A7S_CACHE_DIR = join(
   `a7s-builder-${UPSTREAM_A7S.commit.slice(0, 12)}`,
 )
 
-export const SUPPORTED_TEMPLATES = new Set(['lite', 'wiki', 'tool', 'saas'])
+export const SUPPORTED_TEMPLATES = new Set(['lite', 'wiki', 'tool', 'app', 'saas'])
 export const SUPPORTED_PRESETS = new Set([
   'vercel',
   'apple',
@@ -74,6 +74,8 @@ export const REQUIRED_SITE_SCRIPTS = {
   'design:use': 'node scripts/design.mjs use',
   'design:compile': 'node scripts/design.mjs compile',
   'brand:assets': 'node scripts/generate-brand-assets.mjs',
+  'release:prepare': 'node scripts/release.mjs',
+  'release:check': 'node scripts/release.mjs --check',
   'verify:live': 'node scripts/verify-live.mjs',
   'indexnow:init': 'node scripts/init-indexnow.mjs',
   'seo:indexnow': 'node scripts/submit-indexnow.mjs',

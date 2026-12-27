@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 站点选项与静态构建产物。
- * [OUTPUT]: 保存预览指纹并检查许可、支付、广告与统计。
+ * [OUTPUT]: 注入产品事件，记录预览指纹，检查许可、支付、广告与统计。
  * [POS]: 只检查本机文件，服务状态另由线上检查核对。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -21,6 +21,11 @@ const pages = files.map(path => [path,readFileSync(join(dir,path),'utf8')])
 const has = rel => existsSync(join(dir,rel))
 const home = pages.find(([path]) => path === 'index.html')?.[1]
 requireCheck(home, 'Build the site first')
+if(site.studio){
+  requireCheck(site.template==='app' ? site.privacy.dataStaysLocal===false : site.privacy.dataStaysLocal===true,'Check studio privacy boundary')
+  requireCheck(!ads && !site.features.payments && !site.features.login && !site.features.ai,'Studio requires a separate integration for these features')
+  requireCheck(/^[a-z0-9][a-z0-9._-]{0,60}\.(png|jpe?g|webp)$/i.test(site.studio.downloadFilename),'Invalid studio export name')
+}
 const selected = check => mode === check || mode === 'launch'
 if (mode==='build' && metrics && live) requireCheck(site.environment==='production' && !site.noindex &&
   site.allowIndexingInProduction===true && new URL(site.site.url).protocol==='https:', 'Metrics require public production')
@@ -34,10 +39,13 @@ if (mode === 'build' && enabled) {
 if (metrics) requireCheck(typeof site.metrics.revision === 'string' && /^[\w.-]{1,64}$/.test(site.metrics.revision), 'Invalid metrics revision')
 if (enabled) requireCheck(has(consent) && readFileSync(join(dir,consent),'utf8').trim(), 'Missing consent adapter')
 if (mode === 'build' && enabled) {
+  const events=[...new Set(Object.values(site.studio?.events ?? {}))]
+  requireCheck(events.every(v=>typeof v==='string' && /^product_[a-z0-9_]{1,32}$/.test(v)), 'Invalid outcome event')
+  const profile=site.template==='tool' && !site.studio ? 'list' : 'other'
   if (metrics) copyFileSync('scripts/outcomes.js',join(dir,'outcomes.js'))
   for (const [path,html] of pages) {
     const scripts = '<script defer src="/consent-bridge.js"></script><script defer src="/consent.js"></script>' + (metrics ?
-      '<script defer src="/outcomes.js" data-origin="'+new URL(site.site.url).origin+'"></script>' : '')
+      '<script defer src="/outcomes.js" data-profile="'+profile+'" data-events="'+events.join(',')+'" data-origin="'+new URL(site.site.url).origin+'"></script>' : '')
     const lang = html.match(/<html lang="([a-z]+)/i)?.[1]
     const label = lang === 'zh' ? '隐私偏好' : lang === 'ja' ? 'プライバシー設定' : 'Privacy choices'
     const button = '<button disabled class="btn btn-secondary" type="button" data-privacy-choices>'+label+'</button>'

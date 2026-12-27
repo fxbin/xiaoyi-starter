@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: pnpm 子命令、版本范围、站点路径和本地验收资料。
- * [OUTPUT]: 输出 JSON 或中文周报，独立执行预演、演练和站点登记。
+ * [OUTPUT]: 输出 JSON 或中文周报，独立执行预演、站点登记、接续和归档。
  * [POS]: 不改版本锁，不部署，不为现有站执行 A7s 升级或数据库写入。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -20,6 +20,9 @@ const commands = {
   'upstream:verify': ['from', 'to', 'source', 'mock'],
   'upstream:weekly': ['root', 'source', 'verify-new'],
   'sites:status': ['root'],
+  'sites:adopt': ['target','host','environment','revision','manifest','apply'],
+  'sites:promote': ['target','to','apply'],
+  'sites:archive': ['target','apply'],
   'sites:start': ['target', 'goal'],
   'sites:ready': ['target', 'evidence'],
   'sites:feedback': ['target', 'input'],

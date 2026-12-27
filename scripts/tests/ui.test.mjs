@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 设计目录、任务检索 CLI、构建指纹与临时报告。
- * [OUTPUT]: 验证双语匹配、源码存在、无匹配退出码与评分降级。
+ * [OUTPUT]: 验证双语匹配、应用与图片示例源码存在、无匹配退出码与评分降级。
  * [POS]: 只验证离线证据契约。视觉与交互由真实 Chrome 验收。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -19,14 +19,14 @@ function run(args,status=0){
 }
 test('设计示例按站型和中英文任务检索，空结果不推荐无关界面',()=>{
   const entries=run(['find'])
-  assert.equal(new Set(entries.map(e=>e.id)).size,8)
+  assert.equal(new Set(entries.map(e=>e.id)).size,10)
   for(const entry of entries){
-    const folder=['game','farm'].includes(entry.requires)?'wiki-'+entry.requires:entry.requires==='waffo'?'one-time':entry.template==='saas'?'saas-overlay':entry.template
+    const folder=entry.requires==='image'?'tool-image':['game','farm'].includes(entry.requires)?'wiki-'+entry.requires:entry.requires==='waffo'?'one-time':entry.template==='saas'?'saas-overlay':entry.template
     const src=entry.template==='saas'?entry.source.replace(/^src\//,''):entry.source
     assert.ok(existsSync(resolve(root,'templates',folder,src)),src)
     assert.ok(entry.avoid && entry.example && entry.verify && entry.states.length>=4)
   }
-  for (const [query,id] of [['模拟经营','farm-wiki'],['种植日历','farm-wiki'],['游戏 Wiki','game-wiki'],['知识库搜索','search'],['恢复购买','restore'],['去重','clean'],['quote','quote'],['gallery','directory'],['profile','account']]) {
+  for (const [query,id] of [['邀请函','invitation'],['海报','image'],['模拟经营','farm-wiki'],['种植日历','farm-wiki'],['游戏 Wiki','game-wiki'],['知识库搜索','search'],['恢复购买','restore'],['去重','clean'],['quote','quote'],['gallery','directory'],['profile','account']]) {
     assert.equal(run(['find',query])[0].id,id)
   }
   assert.deepEqual(run(['find','文章搜索','--template','lite'],1),[])

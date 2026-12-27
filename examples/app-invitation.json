@@ -1,0 +1,70 @@
+{
+  "template": "app",
+  "slug": "fieldnote",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "Fieldnote",
+    "shortName": "FN",
+    "tagline": "Make an invitation.",
+    "accentColor": "#234f42",
+    "contactEmail": "hello@fieldnote.example"
+  },
+  "site": {
+    "url": "https://fieldnote.example",
+    "defaultLocale": "en",
+    "supportedLocales": [
+      "en"
+    ]
+  },
+  "theme": {
+    "direction": "editorial",
+    "mode": "light",
+    "preset": "apple"
+  },
+  "seo": {
+    "titleTemplate": "%s | Fieldnote",
+    "defaultDescription": "Make a private invitation for your next get-together, collect personal notes and print your design.",
+    "twitterCard": "summary_large_image",
+    "indexNow": {
+      "enabled": false
+    }
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "app": {
+    "history": true,
+    "collaboration": true,
+    "scheduledUnlock": true,
+    "events": {
+      "created": "product_created",
+      "opened": "product_opened",
+      "shared": "product_link_copied",
+      "revoked": "product_revoked"
+    },
+    "pages": [
+      {
+        "slug": "dinner",
+        "title": "Dinner invitation",
+        "description": "Invite friends to a supper together. Add the time and place, then send a private link or print your card.",
+        "sample": "Dinner in the garden",
+        "detail": "Saturday, 6 pm  ·  15 Willow Lane",
+        "format": "portrait"
+      },
+      {
+        "slug": "picnic",
+        "title": "Picnic invitation",
+        "description": "Plan a picnic and collect notes from your friends. Share the details on a square invitation.",
+        "sample": "A day at the lake",
+        "detail": "Sunday, noon  ·  The old pier",
+        "format": "square"
+      }
+    ]
+  }
+}

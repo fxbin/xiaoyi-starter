@@ -12,4 +12,6 @@
 
 - directory-studio.md 给出八语建站与目录运营步骤。
 
+- studio.md 说明轻量应用、图片工具与站主验收。
+
 [PROTOCOL]: Update this header on change, then check AGENTS.md

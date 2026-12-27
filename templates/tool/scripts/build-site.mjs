@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /**
+ * [INPUT]: Vite 清单、配置和站型预渲染函数。
+ * [OUTPUT]: 独立页面、静态资源与索引文件。
+ * [POS]: 文本工具、图片工具和 App 共用构建入口。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  * Static build emitter for the Tool template.
  * - `/` ships pre-rendered HTML fallback + React interactive workbench
  * - `/privacy/` and `/404.html` ship ZERO JavaScript

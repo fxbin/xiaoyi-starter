@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /**
+ * [INPUT]: 站点配置、公开资源、构建目录与入口图。
+ * [OUTPUT]: 验证预览隔离、页面可达性和私有路由收录边界。
+ * [POS]: 构建后本机检查，线上响应另由 verify-live 验收。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  * Release & build integrity checker (adapted from A7s Builder v1.8.0 first-draft-check.mjs).
  * Validates site.config.json, starter.json, PNG OG / icon binaries, manifest.webmanifest,
  * HTML headings/metadata/alt/readable-text-floor, JSON-LD brand entities,
@@ -448,6 +452,7 @@ function stripLocalePrefix(route) {
 }
 
 function isPrivateAppRoute(route) {
+  if (site.template === 'app') return route === '/open/'
   if (site.template !== 'saas') return false
   const stripped = stripLocalePrefix(route)
   return stripped === '/login/' || stripped === '/app/'
@@ -636,6 +641,13 @@ for (const file of htmlFiles) {
   }
 }
 
+if(site.template==='app'){
+  if(!allNon404Routes.has('/open/')) errors.push('Missing private delivery page')
+  for(const name of ['sitemap.xml','llms.txt']){
+    const file=join(outDir,name)
+    if(existsSync(file) && /\/open(?:\/|[?#<])|\/api\/works/.test(readFileSync(file,'utf8'))) errors.push('Private link in '+name)
+  }
+}
 // Ensure SaaS private app routes stay excluded from live sitemap.xml
 if (mode === 'live' && site.template === 'saas' && existsSync(sitemapPath)) {
   const sitemapXml = readFileSync(sitemapPath, 'utf8')
@@ -706,6 +718,7 @@ while (queue.length > 0) {
   }
 }
 for (const route of [...allNon404Routes].sort()) {
+  if (site.template==='app' && route==='/open/') continue
   if (!depths.has(route)) {
     errors.push(`Orphan page unreachable from /: "${route}".`)
   } else if ((depths.get(route) ?? 0) > 3) {
