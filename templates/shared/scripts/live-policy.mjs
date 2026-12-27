@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 验收参数、响应头、静态首页与指定的发布版本。
- * [OUTPUT]: 检查索引指令与版本一致性。区分健康探测和发布验收。
+ * [OUTPUT]: 区分全站和指定爬虫的索引指令，检查版本一致性。区分健康探测和发布验收。
  * [POS]: 静态站与 Commerce 共用。无网络、无写入。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -28,6 +28,12 @@ export function livePolicy(args, local, dry, saas=false) {
   if(expected!==null && !/^(?:[\da-f]{40}|[\da-f]{64})$/.test(expected)) throw Error('Expected full lowercase Git SHA')
   if(!expected && !local && !dry && !checkOnly) throw Error('Missing --revision=<SHA>. Use --health-only for endpoint checks.')
   return {expected, scope:expected ? 'revision' : 'health-only', requireHome:!saas}
+}
+
+export function privateNoIndex(text,headers) {
+  const blocked = value => /(?:^|[\s,])(?:noindex|none)(?:$|[\s,])/i.test(value)
+  const general = (headers.get('x-robots-tag') ?? '').split(/(?:^|,)\s*[\w*-]+\s*:/,1)[0]
+  return blocked(general) || metadata(text).some(t=>/^robots$/i.test(t.name) && blocked(t.content))
 }
 
 export function checkHome(text,headers,policy) {

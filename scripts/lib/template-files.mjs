@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 读取静态模板与 SaaS 叠加目录、路径与文件内容。
  * [OUTPUT]: 提供版本核对脚本、商业文件与迁移清单、叠加文件、目录判断和基线摘要。
- * [POS]: 建站与站点同步共用一份排除规则，避免误发内部文件。
+ * [POS]: 建站与站点同步共用一份排除规则，排除内部资料、数据库和凭证。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { createHash } from 'node:crypto'
@@ -24,7 +24,10 @@ export async function listTemplateFiles(dir, prefix = '') {
   const entries = await readdir(dir, { withFileTypes: true })
   const results = []
   for (const entry of entries) {
+    const rel = prefix ? posix.join(prefix, entry.name) : entry.name
     if (
+      /(?:^|[\\/])docs[\\/]internal(?:[\\/]|$)/i.test(rel) ||
+      /\.(?:secrets\.json|pem|p12|pfx|key|(?:sqlite3?|db)(?:-wal|-shm|-journal)?)$/i.test(entry.name) ||
       entry.name === 'node_modules' ||
       entry.name === 'dist' ||
       entry.name === 'dist-live' ||
@@ -32,13 +35,10 @@ export async function listTemplateFiles(dir, prefix = '') {
       entry.name === '.git' ||
       entry.name === 'AGENTS.md' ||
       (entry.isDirectory() && entry.name.startsWith('.') && !ALLOWED_DOT_DIRS.has(entry.name)) ||
-      entry.name.startsWith('.env') ||
-      entry.name.startsWith('.dev.vars') ||
-      entry.name.endsWith('.secrets.json')
+      /^\.(?:env|dev\.vars)/i.test(entry.name)
     ) {
       continue
     }
-    const rel = prefix ? posix.join(prefix, entry.name) : entry.name
     const full = join(dir, entry.name)
     if (entry.isDirectory()) {
       results.push(...(await listTemplateFiles(full, rel)))

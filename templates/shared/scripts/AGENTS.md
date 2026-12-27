@@ -27,7 +27,7 @@
 - ux-evidence.mjs 提供站点输入摘要、预览指纹和任务评分。
 - ux-check.mjs 执行隔离浏览器测试、游戏清单、季末收益、礼物反查、搜索遮挡、主题抽检和视觉基线比对。
 
-- live-policy.mjs 解析 HTML 索引指令与部署版本要求。
+- live-policy.mjs 区分通用与指定爬虫索引指令，核对部署版本。
 - release.mjs 只读核对远端分支、构建标识和产物摘要。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md

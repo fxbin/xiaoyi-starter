@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 回环 HTTP、临时 Git 仓库与隔离的静态构建。
- * [OUTPUT]: 检查索引指令、版本混用、未同步提交和产物漂移。
+ * [OUTPUT]: 检查公开页与私有页索引指令、版本混用、未同步提交和产物漂移。
  * [POS]: 使用本地 bare 仓库，不推送、不访问生产环境。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -85,4 +85,30 @@ test('local release rejects dirty files, changed artifact and stale remote',t=>{
   git('add','new.txt')
   git('commit','-qm','local')
   assert.throws(()=>run('--check'),/Remote branch differs/)
+})
+
+test('私有入口要求通用禁止收录指令，不能仅屏蔽单个爬虫',async t=>{
+  const dir=scratch(t)
+  writeFileSync(join(dir,'site.config.json'),JSON.stringify({...config,template:'app'}))
+  let html='',header=''
+  const server=createServer((req,res)=>{
+    if(req.url==='/open/' && header)res.setHeader('X-Robots-Tag',header)
+    res.end(({'/':'<head></head>','/open/':html,'/api/works/health':'{"ok":true}',
+      '/sitemap.xml':'<urlset></urlset>','/robots.txt':'User-agent: *\nAllow: /'})[req.url])
+  })
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
+  t.after(()=>server.close())
+  const run=()=>promisify(execFile)(process.execPath,[join(scripts,'verify-live.mjs'),'--allow-local-test',
+    '--origin=http://127.0.0.1:'+server.address().port,'--health-only','--json'],{cwd:dir})
+  const privateResult=out=>JSON.parse(out).results.find(r=>r.id==='private')
+  for(const [body,directive,ok] of [
+    ['<meta name="googlebot" content="noindex">','',false],
+    ['','bingbot: noindex',false],['','',false],
+    ['<meta content="noindex, nofollow" name="ROBOTS">','',true],['','noindex, nofollow',true],
+  ]){
+    html=body
+    header=directive
+    if(ok)assert.deepEqual(privateResult((await run()).stdout).issues,[])
+    else await assert.rejects(run,e=>e.code===1 && privateResult(e.stdout).issues.join()==='Private page indexable')
+  }
 })

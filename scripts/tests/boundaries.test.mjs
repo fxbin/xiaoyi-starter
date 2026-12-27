@@ -1,16 +1,17 @@
 /**
  * [INPUT]: 临时站点、隔离缓存与四种静态依赖组合。
- * [OUTPUT]: 检查依赖冻结、目标路径、同步语义与冷缓存预演。
+ * [OUTPUT]: 检查模板资料隔离、依赖冻结、目标路径、同步语义与冷缓存预演。
  * [POS]: 用临时目录复现首次建站及跨站同步边界。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import test from 'node:test'
 import { planOrCreateSite } from '../lib/generator.mjs'
+import { listTemplateFiles } from '../lib/template-files.mjs'
 import { syncOrPlanSite } from '../lib/sync.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -89,4 +90,30 @@ test('同步保留本地删除，拒绝无归属清单、文件链接和父目�
   symlinkSync(external, join(targetPath, 'scripts'), 'dir')
   await assert.rejects(apply(), /Unsafe sync directory/)
   assert.equal(readFileSync(other, 'utf8'), 'keep')
+})
+
+test('模板预演与实际生成均排除内部资料、凭证和数据库', async t => {
+  const dir = scratch(t)
+  const repo = join(dir, 'fixture')
+  const target = join(dir, 'site')
+  mkdirSync(repo)
+  for (const folder of ['scripts','templates']) {
+    cpSync(join(root,folder),join(repo,folder),{recursive:true,filter:path=>!/[\\/]docs[\\/]internal$/i.test(path)})
+  }
+  symlinkSync(join(root,'node_modules'),join(repo,'node_modules'),'junction')
+  const layer = join(repo,'templates','app')
+  for (const file of ['docs/internal/item.json','nested/Docs/Internal/item.json','private.PEM','data.sqlite-wal','local.db','DEV.Secrets.JSON','.ENV.local','docs/internal-guide.md']) {
+    mkdirSync(dirname(join(layer,file)),{recursive:true})
+    writeFileSync(join(layer,file),'fixture')
+  }
+  for(const prefix of ['Docs/Internal','nested/docs/internal','Docs\\Internal','nested\\docs\\internal']){
+    assert.deepEqual(await listTemplateFiles(layer,prefix),[])
+  }
+  const run=(...extra)=>JSON.parse(execFileSync(process.execPath,[join(repo,'scripts/create-site.mjs'),
+    '--config',config('app-invitation'),'--target',target,...extra],{encoding:'utf8'}))
+  const plan=run('--plan')
+  assert.equal(existsSync(target),false)
+  assert.deepEqual(plan.files.filter(f=>/item\.json|private\.PEM|data\.sqlite-wal|local\.db|DEV\.Secrets\.JSON|\.ENV\.local|internal-guide/.test(f)),['docs/internal-guide.md'])
+  assert.equal(run().writtenCount,plan.files.length)
+  for(const f of plan.files)assert(existsSync(join(target,f)),f)
 })

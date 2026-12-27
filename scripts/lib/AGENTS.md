@@ -14,7 +14,7 @@
 - sites.mjs 接管外部项目，接续或归档原型，校验证据并统计四类改动、交付耗时与站点状态。
 - weekly.mjs 将发布、站点分层改动与演练结果写入内部周报。
 - sync.mjs 输出未变叠加路径，分别快进静态共享文件、商业模块或 SaaS 叠加文件。
-- template-files.mjs 统一生成和同步的文件筛选，标出商业模块与人工迁移。
+- template-files.mjs 生成和同步时排除内部资料、凭证及数据库，标出商业模块与人工迁移。
 
 - directory-import.mjs 限制网页读取目标和本机模型输入。
 - directory-review.mjs 校验草稿和版本，批准才写站点数据。

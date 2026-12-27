@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 发布域名及已启用的商业模块。
- * [OUTPUT]: 检查版本、首页、索引、收款健康、广告及汇总服务。
+ * [OUTPUT]: 检查版本、首页、私有页通用禁止收录指令、收款健康、广告及汇总服务。
  * [POS]: 发布后只读检查，预演模式不发请求。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  * Post-deploy production smoke & IndexNow verification helper.
  * Verifies /, /robots.txt, /sitemap.xml, and /<32-hex>.txt (when IndexNow is enabled).
  * Supports --dry-run (zero network requests) and --json.
  */
-import { checkHome, livePolicy, disallowsSite } from './live-policy.mjs'
+import { checkHome, livePolicy, disallowsSite, privateNoIndex } from './live-policy.mjs'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -138,7 +138,7 @@ for (const check of checks) {
     const expected = check.id === 'metrics' ? 204 : 200
     if (res.status !== expected) issues.push('Expected HTTP ' + expected + ', got ' + res.status)
     if(check.id==='works' && JSON.parse(text).ok!==true) issues.push('Works API unavailable')
-    if(check.id==='private' && !checkHome(text,res.headers,{expected:null}).length) issues.push('Private page indexable')
+    if(check.id==='private' && !privateNoIndex(text,res.headers)) issues.push('Private page indexable')
     if(check.id==='sitemap' && site.template==='app' && /\/open\/|\/api\/works/.test(text)) issues.push('Private page in sitemap')
     if (check.id === 'payment') {
       const info = JSON.parse(text)
