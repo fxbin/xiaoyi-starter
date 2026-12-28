@@ -1,7 +1,7 @@
 ---
 name: xiaoyi-site-launch
 archetype: general
-description: 使用 xiaoyi-starter（v0.16.0）一句话开新站：从立项前七问收敛需求、选定模板（lite 目录站 / wiki 知识库 / tool 纯浏览器工具 / app 匿名分享 / saas 官方 A7s Builder v1.8.0 Commerce 桥接），生成配置 JSON、--plan 预演、建站、跑完本地门禁并交付。用户说「帮我开一个新站」「用 xiaoyi-starter 建站」「做成海外目录站/Wiki站/工具站/轻量应用/SaaS站」时触发；纯市场验证或判断是否值得做时先独立调研，已有站点的单文件修 bug 不自动触发。
+description: 使用 xiaoyi-starter（v0.17.0）一句话开新站：从立项前七问收敛需求、选定模板（lite 目录站 / wiki 知识库 / tool 纯浏览器工具 / app 匿名分享 / saas 官方 A7s Builder v1.8.0 Commerce 桥接），生成配置 JSON、--plan 预演、建站、跑完本地门禁并交付。用户说「帮我开一个新站」「用 xiaoyi-starter 建站」「做成海外目录站/Wiki站/工具站/轻量应用/SaaS站」时触发；纯市场验证或判断是否值得做时先独立调研，已有站点的单文件修 bug 不自动触发。
 ---
 
 # 一键建站（xiaoyi-site-launch）
@@ -41,6 +41,11 @@ description: 使用 xiaoyi-starter（v0.16.0）一句话开新站：从立项前
 | **`app`** | 无账号创作和跨设备收件 | examples/app-invitation.json，按需留言、定时和撤销。SQLite 本机，Worker + D1 另验。 |
 | **`saas`** | 全栈 SaaS（账号、订阅、积分、拒付/退款） | **桥接官方 A7s Builder v1.8.0 `modules/commerce`**（15 个不可变迁移 + 三渠道支付 + Admin）+ 无侵入 XiaoYi 叠加层 |
 
+新站需要多项独立能力时优先走 preset + capabilities。先读 docs/capabilities.md。按需从 examples/composed-access.json 或 examples/composed-tool.json 复制所需字段。默认不选支付。明确账户还是匿名项目、读写格式、存储位置和交付条件。预演检查 composition.nodes、commands、backend。生成后执行 pnpm install --frozen-lockfile，有 commerce-server 再执行 pnpm capabilities:install，最后执行 pnpm verify:capabilities。接入时读生成站 docs/capabilities.md。样站验收不替代产品交付验证。
+
+仅在明确要求收款时组合支付。五类模板都可选 commerce.enabled。参考 examples/tool-commerce.json 和 examples/saas-commerce.json。只选明确要求的渠道，默认 Waffo。不要叠加 --with-payments 或旧 payments。账户模式支持订阅与积分。匿名模式按项目买断与恢复。差价升级需要原单。
+
+完整支付按 templates/commerce/guide.md 验收。轻量站单独进入 commerce-server/，SaaS 留在根目录。运行 pnpm test:commerce、pnpm test:xy-commerce 和 pnpm test:e2e:commerce:mock。交接时列明同源路由、商户测试、迁移和受保护交付的实测范围。
 图片工具使用 examples/tool-image.json。创作示例只含英文。换任务时修改 studio.task 与 tests/primary.mjs。创作站不接收默认买断套件。参见 docs/studio.md。
 
 模拟经营、种植日历、作物收益或礼物攻略选 wiki.profile=farm。以 examples/wiki-farm.json 预演，读 templates/wiki-farm/docs/farm-wiki.md。核对成熟计时、再生和补种。无商业功能的 Wiki 本地预览构建后可运行 pnpm wiki:offline。

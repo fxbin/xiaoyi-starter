@@ -62,6 +62,8 @@ pnpm preview
 - **多语言**　三种静态模板内置英语、简体中文、日语、韩语、德语、西班牙语、法语和巴西葡萄牙语。见[八语示例](examples/tool-eight.json)。示例可在 `/`、`/zh-CN/` 和 `/ja/` 之间切换。用 `site.defaultLocale` 和 `site.supportedLocales` 设置默认语言和语言列表，在 `locales` 填写译文。新增路由不会自动翻译内容。参考[双语目录配置](examples/directory-i18n.json)和 [Wiki 翻译指南](templates/wiki/docs/content-guide.md)。
 - **本地验收**　按 Ctrl+C 停止预览。安装 Chrome 后，在新静态站运行 `pnpm verify:local`。检查母工程使用 `pnpm lint && pnpm test`。
 - [目录运营台](docs/directory-studio.md)支持网址导入、本地 AI 草稿、人工审核和专题。
+- **组合能力**　用[预设与能力清单](examples/composed-tool.json)建站。先用 `--plan` 核对依赖。参见[组合指南](docs/capabilities.md)和[无支付授权示例](examples/composed-access.json)。
+- **可选支付**　五类模板都可选[匿名买断](examples/tool-commerce.json)或[账户收费](examples/saas-commerce.json)。轻量站的支付后端随站生成。见[接入与验收](templates/commerce/guide.md)。
 - **SaaS**　开发和升级流程单独维护，见 [Commerce 操作指南](templates/saas-overlay/docs/xiaoyi-saas-guide.md)。
 
 ## 详细指南

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 站点配置、源码、公开资源和本地预览产物。
- * [OUTPUT]: Next 与轻量站源码摘要、预览指纹、任务要求与提供给评分器的证据。
+ * [OUTPUT]: 含能力清单、Commerce 后端与应用迁移的源码摘要、预览指纹、任务要求与提供给评分器的证据。
  * [POS]: 构建、浏览器和母工程共用。仅证明本机快照一致性。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -11,11 +11,13 @@ import { isDeepStrictEqual } from 'node:util'
 
 const digest = data => createHash('sha256').update(data).digest('hex')
 const json = path => JSON.parse(readFileSync(path,'utf8'))
-const folders = new Set(['src','public','content','scripts','integrations','commerce','media','migrations','tests','app','components','lib','neon-migrations','server','pages','styles'])
-const rootFiles = new Set(['site.config.json','product.config.json','package.json','pnpm-lock.yaml','tsconfig.json',
+const folders = new Set(['app-migrations','src','public','content','scripts','integrations','commerce','media','migrations','tests','app','components','lib','neon-migrations','server','pages','styles'])
+const rootFiles = new Set(['capabilities.json','site.config.json','product.config.json','package.json','pnpm-lock.yaml','tsconfig.json',
   'cloudflare.config.ts','vite.config.ts','index.html','DESIGN.md','next.config.ts','next.config.js','next.config.mjs','open-next.config.ts','wrangler.jsonc','wrangler.toml','wrangler.json','pnpm-workspace.yaml','neon.ts','eslint.config.mjs'])
 
 export function isSiteInput(key) {
+  if(key==='commerce-server') return true
+  if(key.startsWith('commerce-server/')) key=key.slice('commerce-server/'.length)
   const parts=key.split('/')
   return (rootFiles.has(key) || folders.has(parts[0])) &&
     !parts.some(p=>p.startsWith('.') || p==='node_modules' || p.endsWith('.secrets.json')) &&

@@ -23,7 +23,7 @@
 .xy-product h1 {font:normal clamp(3.6rem,6.9vw,6.8rem)/.99 Georgia,serif;letter-spacing:-.066em;text-wrap:balance;max-width:13ch;margin:1.6rem 0}
 .xy-product .xy-cover>div>small{color:var(--leaf);display:flex;align-items:center;gap:.75rem}
 .xy-product .xy-cover>div>small::before{content:"";width:1.1rem;height:1.1rem;background:repeating-conic-gradient(currentColor 0 10deg,transparent 10deg 20deg);border-radius:50%}
-.xy-product .xy-cover>div>a:not(.xy-action){color:var(--leaf);border-bottom:1px solid currentColor;font-size:1.1rem}
+.xy-product .xy-cover>div>.xy-customize{cursor:pointer;background:transparent;border:0;padding:0;color:var(--leaf);border-bottom:1px solid currentColor;font-size:1.1rem}
 .xy-product p {font-size:1.1rem;line-height:1.6;max-width:40ch;color:var(--fog);margin:1rem 0}
 .xy-product small {display:block;font:600 .78rem ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
 .xy-cover section {min-width:0;position:relative;padding:clamp(1.35rem,2.7vw,2.45rem);background:var(--sheet);display:grid;gap:1.4rem;box-shadow:0 26px 56px #04171445;color:var(--ink);border-radius:8px}
@@ -67,7 +67,7 @@
  .xy-product .xy-cover {grid-template-columns:100%;gap:1.8rem;padding:2rem 0}
  .xy-product h1 {font-size:clamp(2.65rem,10vw,4rem);margin:.75rem 0}
  .xy-product p{font-size:.97rem;margin:.65rem 0}
- .xy-product .xy-cover>div>a[href="#estimate"]{display:none}
+ .xy-product .xy-cover>div>.xy-customize{display:none}
  .xy-cover section {gap:1rem}
  .quote-buttons button {padding:.65rem .7rem;font-size:.85rem}
  .xy-product main>section+section {display:block}

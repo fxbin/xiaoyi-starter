@@ -2,7 +2,7 @@
 > L2 | Parent: ../AGENTS.md
 
 - pages.ts 渲染多语言页面、专题和元数据。
-- types.ts 定义目录条目、标签、专题与分类。
+- types.ts 定义目录条目、精选标记、标签、专题与分类。
 - layout.ts 提供导航与主题属性。
 
 - cover.ts 根据条目标识选择静态插图。

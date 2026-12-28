@@ -1,0 +1,66 @@
+{
+  "template": "tool",
+  "slug": "listtidy",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "ListTidy",
+    "shortName": "LT",
+    "tagline": "Clean text lists in your browser.",
+    "accentColor": "#3e55d9",
+    "contactEmail": "hello@listtidy.example"
+  },
+  "site": {
+    "url": "https://listtidy.example",
+    "defaultLocale": "en",
+    "supportedLocales": [
+      "en"
+    ]
+  },
+  "theme": {
+    "preset": "vercel",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | ListTidy",
+    "defaultDescription": "Clean messy text lists in your browser: trim leading and trailing spaces, remove blank lines, deduplicate in order, inspect the diff, and export UTF-8 .txt.",
+    "twitterCard": "summary_large_image",
+    "indexNow": {
+      "enabled": false
+    }
+  },
+  "privacy": {
+    "summary": "All text cleaning runs in your browser memory. Input text is never uploaded, stored on a server, logged, or sent to any analytics endpoint.",
+    "dataStaysLocal": true,
+    "analyticsNote": "Third-party analytics are disabled by default. Local test events record only line counts and toggle flags—never your text."
+  },
+  "features": {
+    "login": false,
+    "payments": false,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "tool": {
+    "heroEyebrow": "List cleaner",
+    "heroTitle": "Clean up your list",
+    "heroDescription": "Paste one item per line. Get a tidy list without changing the order.",
+    "privacyBadge": "Only on this device",
+    "downloadFilename": "listtidy-cleaned-list.txt"
+  },
+  "commerce": {
+    "enabled": true,
+    "identity": "anonymous",
+    "providers": [
+      "waffo",
+      "dodo"
+    ],
+    "primaryProvider": "waffo",
+    "oneTime": true,
+    "subscriptions": false,
+    "credits": false,
+    "entitlements": true,
+    "upgrades": true
+  }
+}

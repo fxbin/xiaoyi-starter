@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 /**
+ * [INPUT]: 站点域名、验证文件及 sitemap 或 URL 清单。
+ * [OUTPUT]: 预演或提交收录请求。
+ * [POS]: 轻量站与 SaaS 共用 XML 链接提取。
+ * [PROTOCOL]: Update this header on change, then check AGENTS.md
  * Generic IndexNow URL submission script (https://www.indexnow.org/documentation).
  *
  * Usage:
@@ -289,8 +293,7 @@ function decodeXmlEntities(value) {
 function extractLocEntries(xml) {
   const urls = [];
   const regex = /<loc>\s*([^<\s][^<]*?)\s*<\/loc>/gi;
-  let match;
-  while ((match = regex.exec(xml)) !== null) {
+  for (const match of xml.matchAll(regex)) {
     urls.push(decodeXmlEntities(match[1].trim()));
   }
   return urls;

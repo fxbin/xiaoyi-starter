@@ -1,0 +1,10 @@
+{
+  "defaultProvider": "waffo",
+  "products": [
+    {"sku":"basic","kind":"feature","feature":"basic","amount":500,"currency":"USD","units":0,"refs":{"waffo":"PROD_basic","dodo":"pdt_basic","stripe":"price_basic"}},
+    {"sku":"pro","kind":"feature","feature":"pro","amount":1200,"currency":"USD","units":0,"refs":{"waffo":"PROD_pro","dodo":"pdt_pro","stripe":"price_pro"}},
+    {"sku":"upgrade.basic.pro","kind":"feature","feature":"pro","amount":700,"currency":"USD","units":0,"refs":{"waffo":"PROD_delta","dodo":"pdt_delta","stripe":"price_delta"}},
+    {"sku":"units","kind":"pack","units":100,"amount":900,"currency":"USD","refs":{"waffo":"PROD_units","dodo":"pdt_units","stripe":"price_units"}},
+    {"sku":"monthly","kind":"subscription","interval":"monthly","units":50,"amount":1500,"currency":"USD","refs":{"waffo":"PROD_monthly","dodo":"pdt_monthly","stripe":"price_monthly"}}
+  ]
+}

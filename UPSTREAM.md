@@ -5,7 +5,8 @@
 - **上游仓库**：`https://github.com/A7s-AI/a7s-builder`
 - **此前基线**：`v1.4.1`（commit `ddb68a8481de28420d6924ce92cbcd31a6006758`）
 - **本次选定提交**：**`v1.8.0`（commit `88de6702858e4d7497622851ee4fbb059d715b75`，2026-12-24）**
-- **XiaoYi Starter 当前版本**：**`0.16.0`**（`lite` / `wiki` / `tool` 保留自研精简纯静态内核。`app` 复用创作界面，提供本机 SQLite 和 Worker + D1 两种运行入口。`--template saas` 移除自研精简后端，改为通过 `scripts/lib/a7s-saas.mjs` 直接编排锁定版本的官方 **A7s Builder v1.8.0 `modules/commerce`**，仅施加`templates/saas-overlay/` 叠加层，原字节保留 `starter.json` 与 `commerce/migrations/0001..0015`，按上游 `scripts/upgrade.mjs --plan` 逐版核对）
+- 新版组合入口支持不含 Commerce 的 A7s 内核。账户模式复用上游会话，关闭结账。支付模式叠加 Worker 入口、授权条件和独立迁移。升级核对见 [组合指南](docs/capabilities.md)。
+- **XiaoYi Starter 当前版本**：**`0.17.0`**（`lite` / `wiki` / `tool` 保留自研精简纯静态内核。`app` 复用创作界面，提供本机 SQLite 和 Worker + D1 两种运行入口。`--template saas` 移除自研精简后端，改为通过 `scripts/lib/a7s-saas.mjs` 直接编排锁定版本的官方 **A7s Builder v1.8.0 `modules/commerce`**，仅施加`templates/saas-overlay/` 叠加层，原字节保留 `starter.json` 与 `commerce/migrations/0001..0015`，按上游 `scripts/upgrade.mjs --plan` 逐版核对）
 
 > 本工程属于深度裁剪的派生结构（`mode: "trimmed-core"`），仅保留静态内容/目录站和纯浏览器工具站所需的最小底座。新生成的网站会**实体复制**所需的共享源码与字体文件，绝不依赖本机某份 `a7s-builder` 或 `xiaoyi-starter` 目录。
 

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 仅按显式路径读取资源或技能数据。默认返回示例。
- * [OUTPUT]: 去除本机路径的目录、译文、标签与有序专题。
+ * [OUTPUT]: 去除本机路径的目录、精选标记、译文、标签与有序专题。
  * [POS]: 把通用链接和技能卡片统一成稳定条目。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -189,6 +189,9 @@ export function validateCard(raw, index) {
       throw new Error(`Directory item at index ${index} is missing non-empty string field "${field}".`)
     }
   }
+  if (raw.featured !== undefined && typeof raw.featured !== 'boolean') {
+    throw new Error(`Directory item at index ${index} requires a boolean featured flag.`)
+  }
   const id = raw.id.trim()
   const tags = raw.tags ?? []
   if (!Array.isArray(tags) || tags.length>20 || !tags.every(tag=>typeof tag==='string' && tag.trim() && tag.length<=64)) throw new Error('Invalid tags')
@@ -212,6 +215,7 @@ export function validateCard(raw, index) {
     licenseSource,
     tested: raw.tested === true,
     ownerProject: raw.ownerProject === true,
+    ...(raw.featured === undefined ? {} : { featured: raw.featured }),
     category: raw.category.trim(),
     categorySlug: createCategorySlug(raw.category.trim()),
     title: raw.title.trim(),

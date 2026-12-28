@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 独立站版本清单、母工程文件指纹和站主确认的分期汇总。
+ * [INPUT]: 独立站版本清单、含 Commerce 的母工程文件指纹和站主确认的分期汇总。
  * [OUTPUT]: 登记外部站点、原型接续、归档、交付耗时、公共与站型改动、站点定制、广告及其他上线证据。
  * [POS]: 只读目标站；记录写入母工程的本机内部目录。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -17,7 +17,7 @@ import { isPlaceholderDomain } from '../../templates/shared/src/lib/site-config.
 
 export const root = resolve(import.meta.dirname, '../..')
 export const internal = join(root, 'docs/internal/maintenance')
-const codeRoots = ['scripts/lib', 'templates/shared', 'templates/payments', 'templates/ads', 'templates/one-time']
+const codeRoots = ['scripts/lib', 'templates/shared', 'templates/commerce', 'templates/payments', 'templates/ads', 'templates/one-time']
 
 function canonical(target) {
   if (!target) throw new Error('请传入 --target 站点目录')

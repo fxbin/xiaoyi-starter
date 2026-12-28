@@ -1,0 +1,15 @@
+{
+  "preset": "tool",
+  "capabilities": {
+    "auth": { "mode": "anonymous" },
+    "storage": { "database": "d1", "objects": "r2" },
+    "files": { "import": ["csv", "xlsx"], "export": ["pdf", "xlsx"] },
+    "commerce": {
+      "providers": ["waffo", "dodo"],
+      "oneTime": true,
+      "upgrades": true
+    },
+    "seo": { "enabled": true },
+    "analytics": { "enabled": true }
+  }
+}

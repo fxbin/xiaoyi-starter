@@ -1,6 +1,19 @@
 # SaaS 扩展说明（已切换为方案 A：编排官方 A7s Builder v1.8.0 `modules/commerce`）
 
-**XiaoYi Starter v0.16.0** 支持 [App 匿名分享](studio.md)。需要跨设备访问但不需账号时，先评估 App 的权限和保留期限。纯静态轻量站（**Lite** / **Wiki** / **Tool**）留在自研精简内核；一旦项目需要真正的全栈商业化能力，**`--template saas`** 直接调用锁定提交的官方 **A7s Builder v1.8.0**（`modules/commerce`，15 个不可变迁移 + 三渠道支付 + 争议/退款/Admin），再叠加XiaoYi Overlay（`xiaoyi.overlay.json`、PNG 品牌图、IndexNow、`motion.css`、`docs/internal/` 隔离），确保后续可直接使用官方 `A7s scripts/upgrade.mjs` 升级。
+**XiaoYi Starter v0.17.0** 支持 [App 匿名分享](studio.md)。需要跨设备访问但不需账号时，先评估 App 的权限和保留期限。纯静态轻量站（**Lite** / **Wiki** / **Tool**）留在自研精简内核；一旦项目需要真正的全栈商业化能力，**`--template saas`** 直接调用锁定提交的官方 **A7s Builder v1.8.0**（`modules/commerce`，15 个不可变迁移 + 三渠道支付 + 争议/退款/Admin），再叠加XiaoYi Overlay（`xiaoyi.overlay.json`、PNG 品牌图、IndexNow、`motion.css`、`docs/internal/` 隔离），确保后续可直接使用官方 `A7s scripts/upgrade.mjs` 升级。
+
+新组合入口见[按能力组合新站](capabilities.md)。可将登录和权益独立于付费功能启用。以下保留旧版站型配置的接入说明。
+
+## 按需组合完整支付
+
+五种站型都能声明 `commerce.enabled`。静态前端保留原构建。完整支付随轻量站生成在同仓库 `commerce-server/`。SaaS 直接接入生成站的 Commerce Worker。两者均需站内 D1 和独立渠道配置。现有 `--with-payments` 轻量套件继续可用，与完整策略互斥。
+
+```sh
+pnpm create:site --template tool --config examples/tool-commerce.json --target ../my-tool --plan
+pnpm create:site --template saas --config examples/saas-commerce.json --target ../my-app --plan
+```
+
+去掉 `--plan` 创建新站。先读[站内支付指南](../templates/commerce/guide.md)。匿名项目使用恢复码。订阅和积分使用账户模式。正式自测与客户实付分开统计。原有站点需先核对商品、历史订单、回调与权益映射。不要用静态同步直接替换账本。
 
 ## 1. 为什么静态模板（Lite/Wiki/Tool）默认不装账号、后台和支付？
 
@@ -35,7 +48,7 @@
 
 ## 4. 升级路径
 
-不要把 D1/R2/Commerce 硬塞进已生成的 `lite` 或 `tool` 静态目录。推荐做法：
+已有轻量站可先在空目录用同一站型预演完整支付。对照配置，独立接入 commerce-server 并复测同源路由。如需整体迁到全栈架构，再按下列步骤执行。
 
 1. 使用标准 **A7s Builder**（参考 `UPSTREAM.md` 记录的上游版本）在新仓库生成含 `commerce`（及所需 `marketing`/`media`）的项目。
 2. 将当前轻量站已经验证有效的**任务文案、数据 schema、品牌 Tokens（`tokens.css`）和核心工具纯函数（如 `text-cleaner.ts`）**迁移进去。

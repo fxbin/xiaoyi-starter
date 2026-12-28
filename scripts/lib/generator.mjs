@@ -1,15 +1,16 @@
 /**
  * [INPUT]: 读取站点配置、模板文件与依赖锁。
  * [OUTPUT]: 写入助手设计导航和目录审核入口。提供 planOrCreateSite，生成独立站点和初始文件基线，或仅预演。
- * [POS]: 按站注入创作工具、轻量应用、游戏图鉴、农场日历、内容广告、一次性工具交付或 SaaS 编排。
+ * [POS]: 按能力图生成前端、服务和验收命令，注入创作工具、轻量应用、游戏图鉴、农场日历、内容广告、一次性工具交付或 SaaS 编排。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
-import { isSiteInput } from '../../templates/shared/scripts/ux-evidence.mjs'
+import { isSiteInput, siteInputs } from '../../templates/shared/scripts/ux-evidence.mjs'
 import { commercialFiles, isInsideDir, listTemplateFiles, sha256Hex, UNMANAGED_SHARED_FILES } from './template-files.mjs'
 import { randomBytes } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { capabilityOutputs, capabilityScripts } from './assemble.mjs'
 import { planOrCreateA7sSaasSite } from './a7s-saas.mjs'
 import {
   REQUIRED_SITE_SCRIPTS,
@@ -162,7 +163,7 @@ ${privacyLine}
 `
 }
 
-function renderSitePackageJson({ packageSlug, template, templatePkg, payments, ads }) {
+function renderSitePackageJson({ packageSlug, template, templatePkg, payments, ads, composition }) {
   const dependencies = {
     ...(templatePkg.dependencies ?? {}),
     ...(payments?.provider === 'waffo' ? { '@waffo/pancake-ts': WAFFO_SDK_VERSION } : {}),
@@ -187,6 +188,7 @@ function renderSitePackageJson({ packageSlug, template, templatePkg, payments, a
     scripts['build:live'] += ' && node scripts/' + hook + '.mjs --live'
     if (oneTime) scripts['payment:preview'] = 'node scripts/preview.mjs --dir dist --local-payments'
   }
+  Object.assign(scripts, capabilityScripts(composition))
   scripts.build += ' && node scripts/operations.mjs build'
   scripts['build:live'] += ' && node scripts/operations.mjs build --live'
   scripts['deploy:check:live'] += ' && node scripts/operations.mjs launch --live'
@@ -215,6 +217,7 @@ function renderSitePackageJson({ packageSlug, template, templatePkg, payments, a
 }
 
 export async function planOrCreateSite({
+  preset=null,
   template,
   configPath,
   targetPath,
@@ -260,6 +263,7 @@ export async function planOrCreateSite({
   const rawConfig = JSON.parse(await readFile(resolvedConfigPath, 'utf8'))
   const { template: resolvedTemplate, packageSlug, siteConfig, localDataPath } =
     validateAndNormalizeConfig(rawConfig, template, {
+      preset,
       withPayments,
       withAds,
       localesOverride,
@@ -279,11 +283,19 @@ export async function planOrCreateSite({
     })
   }
 
+  // 轻量站保留原有前端构建。完整账本随站交付，独立冻结安装。
+  const composition=siteConfig.composition
+  const server = siteConfig.commerce || composition?.backend==='commerce-server' ? {
+    siteConfig: { ...siteConfig, composition:undefined, capabilityServer:Boolean(composition), accountOnly:composition?.access==='account', template:'saas', seo:{ ...siteConfig.seo,indexNow:{enabled:false} },
+      theme:{ ...siteConfig.theme, preset:'vercel', designSlug:null } },
+    packageSlug: 'commerce-server', targetPath: join(resolvedTarget,'commerce-server'), a7sSource,
+  } : null
+  const backendPlan = server ? await planOrCreateA7sSaasSite({...server,plan:true}) : null
   const templateDir = join(ROOT_DIR, 'templates', siteConfig.studio ? 'tool' : resolvedTemplate)
   const templatePkgPath = join(templateDir, 'template.package.json')
   const templatePkg = JSON.parse(await readFile(templatePkgPath, 'utf8'))
 
-  const outputs = new Map()
+  const outputs = await capabilityOutputs(composition,plan)
 
   // 1. Copy shared template files first and record baseline SHA-256 hashes for sync:plan
   const managedFiles = {}
@@ -408,7 +420,7 @@ export async function planOrCreateSite({
   }
 
   outputs.set('site.config.json', Buffer.from(JSON.stringify(siteConfig, null, 2) + '\n', 'utf8'))
-  outputs.set('package.json', Buffer.from(renderSitePackageJson({ packageSlug, template: resolvedTemplate, templatePkg, payments: siteConfig.payments, ads: siteConfig.ads }), 'utf8'))
+  outputs.set('package.json', Buffer.from(renderSitePackageJson({ packageSlug, template: resolvedTemplate, templatePkg, composition, payments: siteConfig.payments, ads: siteConfig.ads }), 'utf8'))
   // Lite 与 Wiki 共享依赖。只有 Waffo 启用额外 SDK。
   const family = ['tool','app'].includes(resolvedTemplate) ? 'tool' : 'lite'
   const variant = siteConfig.payments?.provider === 'waffo' ? 'waffo' : 'plain'
@@ -451,6 +463,19 @@ export async function planOrCreateSite({
     ),
   )
 
+  if (server) {
+    starterMeta.commerceServer='commerce-server'
+    outputs.set('.gitignore',Buffer.from(outputs.get('.gitignore').toString()+'commerce-server/.dev.vars*\n!commerce-server/.dev.vars.example\ncommerce-server/.env*\n'))
+    if(siteConfig.commerce) for (const name of ['AGENTS.md','README.md']) {
+      outputs.set(name,Buffer.from(outputs.get(name).toString()+'\n完整支付后端见 [Commerce](commerce-server/docs/commerce.md)。须独立安装并配置同源路由。\n'))
+    }
+  }
+  if (composition) {
+    starterMeta.composition=composition
+    for (const name of ['AGENTS.md','README.md']) {
+      outputs.set(name,Buffer.from(outputs.get(name).toString()+'\n能力清单见 capabilities.json。按 [接入指南](docs/capabilities.md) 执行 pnpm verify:capabilities。\n'))
+    }
+  }
   starterMeta.generatedFiles=Object.fromEntries([...outputs]
     .filter(([key])=>isSiteInput(key))
     .map(([key,content])=>[key,sha256Hex(content)]))
@@ -468,6 +493,8 @@ export async function planOrCreateSite({
       target: resolvedTarget,
       environment: siteConfig.environment,
       noindex: siteConfig.noindex,
+      ...(composition ? { composition } : {}),
+      ...(server ? {commerceServer: backendPlan} : {}),
       wouldWriteCount: fileList.length,
       files: fileList,
       dataset: datasetMeta,
@@ -485,6 +512,13 @@ export async function planOrCreateSite({
     throw new Error('Resolved target directory points inside the starter repository.')
   }
 
+  const commerceServer = server ? await planOrCreateA7sSaasSite({...server,plan:false}) : null
+  if (server) {
+    for (const [key,hash] of Object.entries(siteInputs(server.targetPath))) {
+      starterMeta.generatedFiles['commerce-server/'+key]=hash
+    }
+    outputs.set('starter.json',Buffer.from(JSON.stringify(starterMeta,null,2)+'\n'))
+  }
   let written = 0
   for (const rel of fileList) {
     const dest = join(physicalTarget, rel)
@@ -501,6 +535,8 @@ export async function planOrCreateSite({
     target: physicalTarget,
     environment: siteConfig.environment,
     noindex: siteConfig.noindex,
+    ...(composition ? { composition } : {}),
+    ...(server ? {commerceServer} : {}),
     writtenCount: written,
     dataset: datasetMeta,
     indexNow: indexNowMeta,

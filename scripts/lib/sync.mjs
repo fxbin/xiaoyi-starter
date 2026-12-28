@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 读取轻量站共享层、选配商业模块或 SaaS 叠加层基线。
+ * [INPUT]: 读取轻量站共享层、能力清单、选配商业模块或 A7s 叠加层基线。
  * [OUTPUT]: 提供 syncOrPlanSite，报告叠加层一致路径与差异并按需快进。
  * [POS]: 保留业务修改，禁止通过叠加同步改写 A7s 核心。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -61,8 +61,10 @@ export async function syncOrPlanSite({ targetPath, apply = false, overlay = fals
       `This project (${physicalTarget}) is an A7s Builder-backed SaaS site (generator: "a7s-builder"). Do NOT run xiaoyi-starter sync:site on it. Upgrade SaaS core using upstream A7s Builder scripts/upgrade.mjs (see docs/xiaoyi-saas-guide.md).`,
     )
   }
+  const bare = starter.backend === 'a7s-builder' && starter.composition?.a7sCommerce === false &&
+    Array.isArray(starter.a7sModules) && starter.a7sModules.length === 0
   if (overlay && (core.generator !== 'a7s-builder' || starter.overlay !== STARTER_NAME ||
-    starter.backend !== 'a7s-builder-commerce')) throw new Error('Expected XiaoYi overlay on A7s Commerce')
+    (!bare && starter.backend !== 'a7s-builder-commerce'))) throw new Error('Expected XiaoYi overlay on A7s Builder')
   const legacy = overlay && starter.managedFiles === undefined
   const baselineHashes = legacy ? {} : starter.managedFiles
   if (
@@ -179,7 +181,13 @@ export async function syncOrPlanSite({ targetPath, apply = false, overlay = fals
     ...(overlay ? { unchangedPaths: unchanged } : {}),
     legacy,
     modules,
-    manualReview: overlay ? ['tests/e2e-commerce/vite.e2e.config.ts', 'site.config.json', 'package.json'] : kit.modules.length ? [...manual, 'package.json', 'pnpm-lock.yaml', 'site.config.json'] : [],
+    manualReview: [...new Set([
+      ...(overlay ? [...(bare ? [] : ['tests/e2e-commerce/vite.e2e.config.ts']), 'site.config.json', 'package.json'] :
+        kit.modules.length ? [...manual, 'package.json', 'pnpm-lock.yaml', 'site.config.json'] : []),
+      ...(starter.composition ? ['capabilities.json', ...starter.composition.artifacts, 'package.json'] : []),
+      ...(starter.commerceServer ? ['commerce-server/xiaoyi.overlay.json'] : []),
+      ...(overlay ? (starter.overlayFiles ?? []).filter(path=>/^(src\/commerce|app-migrations|tests\/e2e-commerce)\//.test(path)) : []),
+    ])],
     toVersion: STARTER_VERSION,
     summary: {
       unchanged: unchanged.length,

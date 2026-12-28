@@ -62,6 +62,8 @@ pnpm preview
 - **多言語対応**　静的サイト用の 3 種類のテンプレートには英語、簡体字中国語、日本語、韓国語、ドイツ語、スペイン語、フランス語、ブラジルポルトガル語の UI 辞書があります。[8 言語の設定例](examples/tool-eight.json)も参照してください。サンプルでは `/`、`/zh-CN/`、`/ja/` を切り替えられます。`site.defaultLocale` と `site.supportedLocales` を設定し、`locales` に訳文を追加します。URL を増やしても本文は自動翻訳されません。[2 言語の設定例](examples/directory-i18n.json)と [Wiki の翻訳手順](templates/wiki/docs/content-guide.md)を参照してください。
 - **動作確認**　Ctrl+C でプレビューを停止します。Chrome をインストールし、生成した静的サイトで `pnpm verify:local` を実行します。生成ツール自体はリポジトリのルートで `pnpm lint && pnpm test` を実行して確認します。
 - [ローカル管理画面](docs/directory-studio.md)では URL の取り込み、ローカル AI での下書き、手動審査、特集の作成ができます。
+- **機能の組み合わせ**　[プリセットと機能一覧](examples/composed-tool.json)を選び、`--plan` で依存関係を確認します。[導入ガイド](docs/capabilities.md)と[決済を使わない例](examples/composed-access.json)も参照してください。
+- **決済の組み合わせ**　全テンプレートで[匿名購入](examples/tool-commerce.json)または[アカウント課金](examples/saas-commerce.json)を選べます。軽量サイトでは同じリポジトリに専用サーバーを生成します。[導入手順](templates/commerce/guide.md)を参照してください。
 - **SaaS**　開発とアップグレードには専用の手順があります。[Commerce ガイド](templates/saas-overlay/docs/xiaoyi-saas-guide.md)を参照してください。
 
 ## 関連資料

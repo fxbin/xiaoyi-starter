@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 读取生成站配置、叠加清单与本机文件。
- * [OUTPUT]: 报告首页占位、定价、收录策略、迁移文件、品牌资产和忽略规则的差异。
+ * [OUTPUT]: 报告首页占位、定价、收录策略、按选配核对迁移文件、品牌资产和忽略规则的差异。
  * [POS]: SaaS 本地预检，不请求生产服务。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -107,7 +107,9 @@ if (!existsSync(sitePath)) {
 
 // Verify all 15 immutable A7s commerce migrations exist
 const migrationsDir = resolve(root, 'commerce', 'migrations')
-if (!existsSync(migrationsDir)) {
+if (overlay.backend==='a7s-builder' && overlay.a7sModules?.length===0) {
+  if (existsSync(migrationsDir)) errors.push('Unexpected Commerce migrations in base site.')
+} else if (!existsSync(migrationsDir)) {
   errors.push('Missing commerce/migrations directory (expected A7s Commerce module).')
 } else {
   for (const filename of EXPECTED_MIGRATIONS) {
@@ -220,5 +222,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `[xiaoyi-geo-check] PASSED · A7s starter.json, 15 commerce migration filenames, indexing policy, PNG brand assets, .gitignore & IndexNow policy verified.`,
+  `[xiaoyi-geo-check] PASSED · A7s starter.json, selected module migrations, indexing policy, PNG brand assets, .gitignore & IndexNow policy verified.`,
 )

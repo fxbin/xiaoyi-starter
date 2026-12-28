@@ -7,6 +7,10 @@
 - directory-i18n.json 目录站，多语言示例。
 - directory-rebrand.json 目录站，重命名回归。
 - directory.json 目录站，默认列表。
+- composed-tool.json 匿名授权、D1、R2、表格、PDF、买断升级、SEO 和统计。
+- composed-access.json 独立授权与表格处理。不安装 Commerce。
+- tool-commerce.json 本地文本工具配匿名项目、双渠道和差价买断。
+- saas-commerce.json 账户站配三渠道、买断、差价、积分与订阅。
 - saas-app-live.json Commerce 应用，正式配置示例。
 - saas-app.json Commerce 应用，预览配置。
 - text-tool-rebrand.json 文本工具，重命名回归。

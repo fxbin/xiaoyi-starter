@@ -1,9 +1,11 @@
 /**
  * [INPUT]: 读取规范化站点配置与锁定版本的 A7s Git 检出。
- * [OUTPUT]: 写入三个助手的设计导航。生成 Commerce 站，分开记录叠加同步基线和站点初始文件。
- * [POS]: 保留上游 starter.json 与迁移，只在新站接管首页展示并叠加配置和检查。
+ * [OUTPUT]: 写入三个助手的设计导航。按能力图生成 A7s 站，分开记录叠加同步基线和站点初始文件。
+ * [POS]: 保留上游 starter.json 与迁移，只为新站接入选配支付策略、首页与检查。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
+import { capabilityOutputs, capabilityScripts, identityAdapter } from './assemble.mjs'
+import { commercePaths, installCommerce } from './commerce.mjs'
 import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs'
@@ -132,7 +134,15 @@ export async function planOrCreateA7sSaasSite({
 }) {
   const resolvedTarget = resolve(targetPath)
   const source = ensureA7sBuilderSource({ explicitSource: a7sSource, plan, commit: release.commit })
-  const a7sModules = siteConfig.saas?.a7sModules?.length ? siteConfig.saas.a7sModules : ['commerce']
+  const composition=siteConfig.composition
+  const a7sModules = siteConfig.saas?.a7sModules ?? ['commerce']
+  const hasCommerce=a7sModules.includes('commerce')
+  const accountOnly=siteConfig.accountOnly || composition?.access==='account'
+  const backend=hasCommerce ? 'a7s-builder-commerce' : 'a7s-builder'
+  const extras=await capabilityOutputs(composition,plan)
+  if(hasCommerce && (composition || siteConfig.capabilityServer)){
+    extras.set('src/commerce/xy-access.ts',await identityAdapter(siteConfig.commerce?.identity==='anonymous'))
+  }
   const requestedDesign = (designSlug?.trim() || siteConfig.theme.designSlug || '').trim()
   const isDesignBookmark = requestedDesign === 'designbookmark'
   const upstreamPreset =
@@ -160,7 +170,10 @@ export async function planOrCreateA7sSaasSite({
   const shouldEmitIndexNowKey = publicSite && siteConfig.seo.indexNow.enabled
 
   const overlayFilesPlanned = [
-    MOCK_VITE_CONFIG,
+    ...(hasCommerce?[MOCK_VITE_CONFIG]:[]),
+    ...(accountOnly?['src/commerce/entry.ts']:[]),
+    ...extras.keys(),
+    ...(composition?.enabled.files?['biome.json']:[]),
     'site.config.json (owner metadata patched)',
     'package.json (additive xiaoyi:* / verify:live / seo:indexnow scripts)',
     '.gitignore (append docs/internal/)',
@@ -173,6 +186,7 @@ export async function planOrCreateA7sSaasSite({
     'src/ProductHome.tsx', 'src/product-home.css', 'src/product-home.json', 'src/routes/index.tsx (owner page)',
     'AGENTS.md (append UI guide)', 'CLAUDE.md (append UI guide)', 'GEMINI.md (append UI guide)',
     ...overlayPaths,
+    ...(siteConfig.commerce ? commercePaths : []),
   ]
   if (isDesignBookmark) {
     overlayFilesPlanned.push('DESIGN.md (designbookmark)', 'src/styles/design-tokens.css (designbookmark)')
@@ -188,8 +202,7 @@ export async function planOrCreateA7sSaasSite({
       join(source.dir, 'scripts', 'create.mjs'),
       '--target',
       resolvedTarget,
-      '--modules',
-      a7sModules.join(','),
+      ...(a7sModules.length?['--modules',a7sModules.join(',')]:[]),
       '--name',
       packageSlug,
       '--product-config',
@@ -223,7 +236,7 @@ export async function planOrCreateA7sSaasSite({
     return {
       mode: 'plan',
       template: 'saas',
-      backend: 'a7s-builder-commerce',
+      backend, ...(composition?{composition}:{}),
       brand: siteConfig.brand.name,
       packageName: packageSlug,
       target: resolvedTarget,
@@ -246,8 +259,35 @@ export async function planOrCreateA7sSaasSite({
   }
 
   const physicalTarget = await realpath(resolvedTarget)
-  await configureCommerceMock(physicalTarget)
-  const overlayWritten = [MOCK_VITE_CONFIG]
+  if (hasCommerce) await configureCommerceMock(physicalTarget)
+  const overlayWritten = hasCommerce?[MOCK_VITE_CONFIG]:[]
+  for(const [path,data] of extras) {
+    const dest=join(physicalTarget,path)
+    await mkdir(dirname(dest),{recursive:true})
+    await writeFile(dest,data,{flag:'wx'})
+    overlayWritten.push(path)
+  }
+  if(composition?.enabled.files){
+    // 只排除编译后的第三方混合产物。母工程检查源码，站点检查摘要与浏览器行为。
+    const path=join(physicalTarget,'biome.json')
+    const biome=JSON.parse(await readFile(path,'utf8'))
+    biome.files.includes.push('!public/xy-files.mjs')
+    await writeFile(path,JSON.stringify(biome,null,2)+'\n')
+    overlayWritten.push('biome.json')
+  }
+  if(accountOnly) {
+    const file=join(physicalTarget,'src/commerce/entry.ts')
+    const source=await readFile(file,'utf8')
+    const marker="if (path.startsWith('/api/commerce/')) return commerce(request, reqEnv, undefined, waitUntil)"
+    if(source.split(marker).length!==2)throw new Error('Check the upstream identity adapter')
+    await writeFile(file,source.replace(marker,`if (path === '/api/commerce/checkout') return new Response(null, { status: 404 })
+  if (path.startsWith('/api/commerce/')) return commerce(request, { ...reqEnv, COMMERCE_CATALOG: '{"products":[]}' }, undefined, waitUntil)`))
+    overlayWritten.push('src/commerce/entry.ts')
+  }
+  if (siteConfig.commerce) {
+    await installCommerce(physicalTarget,siteConfig.commerce)
+    overlayWritten.push(...commercePaths)
+  }
 
   // 1. Generate deterministic raster PNG OG/touch brand assets & manifest
   const brandAssets = generateBrandAssets(siteConfig)
@@ -289,16 +329,17 @@ export async function planOrCreateA7sSaasSite({
   if (existsSync(route)) {
     const original = await readFile(route, 'utf8')
     const marker = "import { BuildingPlaceholder } from '../studio/BuildingPlaceholder'"
-    if (!original.includes(marker) || !original.includes('component: BuildingPlaceholder,')) throw new Error('请核对上游首页路由变化')
+    const component='component: BuildingPlaceholder,'
+    if (!original.includes(marker) || !original.includes(component)) throw new Error('请核对上游首页路由变化')
     for (const name of ['ProductHome.tsx', 'product-home.css']) {
       await writeFile(join(physicalTarget,'src',name), await readFile(join(ROOT_DIR,'templates/saas-overlay',name)), {flag:'wx'})
       overlayWritten.push('src/'+name)
     }
     const copy = { name: siteConfig.brand.name, title: siteConfig.brand.tagline, description: siteConfig.seo.defaultDescription,
       audience: siteConfig.saas?.audience ?? '', action: siteConfig.saas?.primaryAction ?? 'Get started',
-      demo: siteConfig.saas?.demo ?? '', pricing:'See available plans in your account.', direction: siteConfig.theme.direction }
+      demo: siteConfig.saas?.demo ?? '', access:siteConfig.commerce?.identity??(hasCommerce?'account':'none'), pricing:accountOnly?'No paid plans.':!hasCommerce?'Free access.':siteConfig.commerce?.identity==='anonymous'?'Check prices in Project access.':'See available plans in your account.', direction: siteConfig.theme.direction }
     await writeFile(join(physicalTarget,'src/product-home.json'), JSON.stringify(copy,null,2)+'\n', {flag:'wx'})
-    await writeFile(route,original.replace(marker, "import { ProductHome } from '../ProductHome'").replace('component: BuildingPlaceholder,','component: ProductHome,'))
+    await writeFile(route,original.replace(marker, "import { ProductHome } from '../ProductHome'").replace(component,'component: ProductHome,'))
     overlayWritten.push('src/product-home.json','src/routes/index.tsx')
   }
 
@@ -317,7 +358,7 @@ export async function planOrCreateA7sSaasSite({
     const dest=join(physicalTarget,name)
     const prior=existsSync(dest) ? await readFile(dest,'utf8') : name==='AGENTS.md' ? '' : '@AGENTS.md\n'
     const link='界面改动先读 [设计规范](docs/ui-system.md)，按站型查 [任务示例](docs/ui-patterns.json)。'
-    await writeFile(dest,prior+'\n'+link+'\n')
+    await writeFile(dest,prior+'\n'+link+(composition?'\n能力配置见 docs/capabilities.md。':'')+'\n'+(siteConfig.commerce?'支付扩展先读 docs/commerce.md。\n':''))
     overlayWritten.push(name)
   }
 
@@ -372,6 +413,8 @@ export async function planOrCreateA7sSaasSite({
     scripts['xiaoyi:check'] = 'node scripts/xiaoyi-geo-check.mjs'
     scripts['verify:live'] = 'node scripts/xiaoyi-verify-live.mjs'
     scripts['seo:indexnow'] = 'node scripts/xiaoyi-indexnow.mjs'
+    if (siteConfig.commerce) scripts['test:xy-commerce']='node --test tests/xy-commerce.test.ts'
+    Object.assign(scripts, capabilityScripts(composition))
     pkg.scripts = scripts
     await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8')
     overlayWritten.push('package.json (additive scripts)')
@@ -392,13 +435,14 @@ export async function planOrCreateA7sSaasSite({
     generatedFiles: siteInputs(physicalTarget),
     managedFiles,
     xiaoyiStarterVersion: STARTER_VERSION,
-    backend: 'a7s-builder-commerce',
+    backend, ...(composition?{composition}:{}),
     upstream: release,
     a7sModules,
     environment: siteConfig.environment,
     noindex: !publicSite,
     allowIndexingInProduction: siteConfig.allowIndexingInProduction,
-    paymentsProvider: siteConfig.payments?.provider ?? 'waffo',
+    ...(siteConfig.commerce ? { commerce: siteConfig.commerce } : {}),
+    ...(hasCommerce && !accountOnly ? {paymentsProvider: siteConfig.commerce?.primaryProvider ?? siteConfig.payments?.provider ?? 'waffo'} : {}),
     aiCrawlers: siteConfig.seo.aiCrawlers ?? 'allow',
     sameAs: siteConfig.brand.sameAs ?? [],
     indexNow: {
@@ -428,7 +472,7 @@ export async function planOrCreateA7sSaasSite({
   return {
     mode: 'create',
     template: 'saas',
-    backend: 'a7s-builder-commerce',
+    backend, ...(composition?{composition}:{}),
     brand: siteConfig.brand.name,
     packageName: packageSlug,
     target: physicalTarget,

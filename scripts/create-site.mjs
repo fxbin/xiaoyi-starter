@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 读取建站参数、显式目录数据路径与生成器结果。
- * [OUTPUT]: 输出 JSON 清单及下一步命令。
+ * [OUTPUT]: 输出能力图、选配后端和下一步命令。
  * [POS]: App 与其他站型共用 CLI。入口 将广告和支付选项独立传给生成器。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -24,11 +24,12 @@ function printHelp() {
       'XiaoYi Starter — generate a standalone Lite directory, Wiki knowledge base, Tool utility, shareable App, or SaaS web app.',
       '',
       'Usage:',
-      '  pnpm create:site --template <lite|wiki|tool|app|saas> --config <path> --target <path> [--design <slug>] [--locales <csv>] [--with-ads <adsense|adsterra>] [--with-payments <waffo|dodo|stripe>] [--a7s-modules <csv>] [--a7s-source <path>] [--plan] [--data <path>] [--sample-only]',
+      '  pnpm create:site [--template <type> | --preset <type>] --config <path> --target <path> [--design <slug>] [--locales <csv>] [--with-ads <adsense|adsterra>] [--with-payments <waffo|dodo|stripe>] [--a7s-modules <csv>] [--a7s-source <path>] [--plan] [--data <path>] [--sample-only]',
       '',
       'Options:',
+      '  --preset <lite|wiki|tool|app|saas>    Select a capability preset. Must agree with the site JSON.',
       '  --template <lite|wiki|tool|app|saas>  Template to scaffold (saas delegates to pinned A7s Builder v1.8.0 Commerce)',
-      '  --config <path>                   Path to site configuration JSON',
+      '  --config <path>                   Site JSON with template or preset + capabilities',
       '  --target <path>                   Empty or non-existent directory outside this repo',
       '  --design <slug>                   Optional MIT DESIGN.md slug (11 offline curated incl. designbookmark, vercel, apple, claude, ibm...)',
       '  --locales <csv>                   Optional comma-separated BCP 47 locales (e.g. en,zh-CN,ja)',
@@ -51,6 +52,7 @@ async function main() {
     args: rawArgs,
     options: {
       template: { type: 'string' },
+      preset: { type: 'string' },
       config: { type: 'string' },
       target: { type: 'string' },
       design: { type: 'string' },
@@ -73,6 +75,7 @@ async function main() {
 
   const result = await planOrCreateSite({
     template: values.template,
+    preset: values.preset,
     configPath: values.config,
     targetPath: values.target,
     plan: Boolean(values.plan),
@@ -123,6 +126,15 @@ async function main() {
         ? `[next] cd "${result.target}" && pnpm install && pnpm typecheck && pnpm security:scan && pnpm xiaoyi:check && pnpm dev`
         : `[next] cd "${result.target}" && pnpm install && pnpm test && pnpm security:scan && pnpm build && pnpm budget:check && pnpm preview`,
     )
+  }
+  if(result.composition) {
+    console.error('[capabilities] '+result.composition.nodes.map(node=>node.id).join(', '))
+    if (!values.plan) console.error('[checks] '+(result.commerceServer?'pnpm capabilities:install && ':'')+'pnpm verify:capabilities · docs/capabilities.md')
+  }
+  if (result.commerceServer) {
+    const backend=result.commerceServer
+    console.error(`[commerce] ${backend.target} · ${backend.planScope ?? 'generated'} · see ${result.composition?'docs/capabilities.md':'commerce-server/docs/commerce.md'}`)
+    if (!values.plan && result.composition?.access!=='account') console.error(`[next] cd "${backend.target}" && pnpm install --frozen-lockfile && pnpm test:xy-commerce`)
   }
   process.stdout.write(JSON.stringify(result, null, 2) + '\n')
 }

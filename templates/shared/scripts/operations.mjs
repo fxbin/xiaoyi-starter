@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 站点选项与静态构建产物。
- * [OUTPUT]: 注入产品事件，记录预览指纹，检查许可、支付、广告与统计。
+ * [OUTPUT]: 注入产品事件，记录预览指纹，检查 Commerce 后端、许可、支付、广告与统计。
  * [POS]: 只检查本机文件，服务状态另由线上检查核对。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -54,6 +54,17 @@ if (mode === 'build' && enabled) {
     writeFileSync(join(dir,path),html.replace('</head>',scripts+'</head>').replace('</body>',notice+button+'</body>'))
   }
 }
+if (site.commerce?.enabled && (mode==='build' || selected('payment'))) {
+  const server='commerce-server/'
+  for (const path of ['src/commerce/xy-policy.ts','app-migrations/0001_xy_commerce.sql','src/commerce/xy-checkout.ts']) {
+    requireCheck(existsSync(server+path),'Missing Commerce backend file '+path)
+  }
+  const worker = readFileSync(server+'src/commerce/entry.ts','utf8')
+  requireCheck(worker.includes('undefined, waitUntil, xyPolicy)'), 'Commerce policy hook missing')
+  requireCheck(!has('commerce-server') && !has('.dev.vars'),'Private backend in static output')
+  if (live) requireCheck(JSON.parse(readFileSync(server+'site.config.json')).testProtection===false,
+    'Commerce backend is still protected for preview')
+}
 if (selected('payment') && site.features.payments) {
   requireCheck(paid || !live, 'Base payment kit only. Add and verify the product delivery handler first.')
   if (paid) requireCheck(home.includes('data-pass=') && has('tool-pass.js') && existsSync('src/server/pass-worker.ts') &&
@@ -87,4 +98,4 @@ if (mode==='launch' && live) {
   }
 }
 if(mode==='build' && !live) recordBuild(process.cwd())
-if (mode!=='build') console.log(JSON.stringify({mode,live,paid,ads,metrics,scope:'local artifacts only'}))
+if (mode!=='build') console.log(JSON.stringify({mode,live,paid,ads,metrics,...(site.commerce?.enabled?{commerceServer:site.commerce.identity}:{}),scope:'local artifacts only'}))

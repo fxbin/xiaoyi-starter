@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 目录 JSON。
- * [OUTPUT]: 资源与技能条目、标签、专题和分类汇总。
+ * [OUTPUT]: 资源与技能条目、精选标记、标签、专题和分类汇总。
  * [POS]: 供静态目录渲染器复用。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -22,6 +22,7 @@ export interface DirectoryItem {
   licenseSource: string | null
   tested: boolean
   ownerProject: boolean
+  featured?: boolean
   category: string
   categorySlug: string
   title: string

@@ -62,6 +62,8 @@ Open the local URL printed by the terminal. Paste a few duplicate lines, compare
 - **Languages** — The static templates include English, Simplified Chinese, Japanese, Korean, German, Spanish, French and Brazilian Portuguese. See the [eight-language example](examples/tool-eight.json). In this example, switch between `/`, `/zh-CN/` and `/ja/`. Set `site.defaultLocale` and `site.supportedLocales`, then add translated copy under `locales`. Adding a route does not translate content. See the [bilingual directory](examples/directory-i18n.json) and [Wiki translation guide](templates/wiki/docs/content-guide.md).
 - **Checks** — Stop the preview with Ctrl+C. In the generated static site, run `pnpm verify:local` with Chrome installed. In the starter repository, run `pnpm lint && pnpm test`.
 - [Local directory studio](docs/directory-studio.md) supports URL import, optional local AI drafts, editorial review and collections.
+- **Compose capabilities** — Start with a [preset and capability list](examples/composed-tool.json). Preview the dependency graph with `--plan`. See the [composition guide](docs/capabilities.md) and the [standalone access example](examples/composed-access.json).
+- **Optional Commerce** — Use [anonymous purchases](examples/tool-commerce.json) or [account billing](examples/saas-commerce.json) with any template. Lightweight sites include a separate server in the same repository. See the [integration guide](templates/commerce/guide.md).
 - **SaaS** — Follow the [Commerce setup guide](templates/saas-overlay/docs/xiaoyi-saas-guide.md) for its separate development and upgrade workflow.
 
 ## Reference

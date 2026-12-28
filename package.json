@@ -1,7 +1,7 @@
 {
   "name": "xiaoyi-starter",
   "private": true,
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "Generate a standalone directory, wiki, browser tool, link-sharing app or SaaS app from one JSON file.",
   "license": "MIT",
   "type": "module",
@@ -18,7 +18,7 @@
     "sync:plan": "node scripts/sync-site.mjs --plan",
     "sync:site": "node scripts/sync-site.mjs",
     "test": "node --test scripts/tests/*.test.mjs",
-    "lint": "biome check scripts templates/shared/scripts templates/lite/src templates/lite/scripts templates/wiki/src templates/wiki/scripts templates/wiki-game/src templates/wiki-game/tests templates/wiki-farm/src templates/wiki-farm/tests templates/tool/src templates/tool/scripts templates/saas-overlay/scripts templates/payments/src templates/payments/scripts templates/ads/scripts templates/one-time/scripts templates/one-time/src templates/one-time/tests templates/studio templates/tool-image templates/app",
+    "lint": "biome check scripts templates/shared/scripts templates/lite/src templates/lite/scripts templates/wiki/src templates/wiki/scripts templates/wiki-game/src templates/wiki-game/tests templates/wiki-farm/src templates/wiki-farm/tests templates/tool/src templates/tool/scripts templates/saas-overlay/scripts templates/payments/src templates/payments/scripts templates/ads/scripts templates/one-time/scripts templates/one-time/src templates/one-time/tests templates/studio templates/tool-image templates/app templates/commerce templates/capabilities",
     "upstream:check": "node scripts/maintain.mjs upstream:check",
     "upstream:diff": "node scripts/maintain.mjs upstream:diff",
     "upstream:verify": "node scripts/maintain.mjs upstream:verify",
@@ -36,6 +36,10 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@resvg/resvg-js": "^2.6.2",
+    "esbuild-wasm": "0.27.4",
+    "fflate": "0.8.2",
+    "papaparse": "5.5.3",
+    "pdf-lib": "1.17.1",
     "playwright": "1.62.0"
   }
 }

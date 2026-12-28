@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 读取规范化站点配置。
  * [OUTPUT]: 提供静态站类型和 URL 判断。
- * [POS]: 静态模板共用契约，声明创作页、Wiki 行业选项、收款与内容广告。
+ * [POS]: 静态模板共用契约，声明创作页、Wiki 行业选项、组合清单、站内 Commerce、轻量收款与内容广告。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  * Centralized brand, locale, domain, theme, SEO, privacy, and feature switches.
  */
@@ -87,10 +87,33 @@ export interface SiteConfig {
     dataStaysLocal: boolean
     analyticsNote: string
   }
+  composition?: {
+    schema: 1
+    preset: 'lite' | 'wiki' | 'tool' | 'app' | 'saas'
+    backend: 'embedded' | 'commerce-server' | null
+    access: 'none' | 'anonymous' | 'account' | 'commerce'
+    enabled: Record<string, { enabled: true } & Record<string, unknown>>
+    nodes: Array<{ id: string; source: string; requires: string[]; check: string }>
+    checks: string[]
+    commands: Array<{ dir: '.' | 'commerce-server'; task: string }>
+    artifacts: string[]
+    a7sCommerce: boolean
+  }
   features: SiteFeatures
   metrics?: { enabled: boolean; revision: string }
   ads?: { provider: 'adsense'; approved: boolean; client: string; slot: string }
     | { provider: 'adsterra'; approved: boolean; scriptUrl: string; sellers: string[] }
+  commerce?: {
+    enabled: true
+    identity: 'anonymous' | 'account'
+    providers: Array<'waffo' | 'dodo' | 'stripe'>
+    primaryProvider: 'waffo' | 'dodo' | 'stripe'
+    oneTime: boolean
+    subscriptions: boolean
+    credits: boolean
+    entitlements: true
+    upgrades: boolean
+  }
   payments?: {
     provider: 'waffo' | 'dodo' | 'stripe'
     currency: string

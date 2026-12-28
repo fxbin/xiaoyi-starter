@@ -1,9 +1,11 @@
 /**
- * [INPUT]: 读取站点 JSON 和命令行覆盖项。
+ * [INPUT]: 读取预设、能力图和 Commerce 策略、站点 JSON 和命令行覆盖项。
  * [OUTPUT]: 产出已校验的模板、站点配置和数据位置。
- * [POS]: 校验创作页、App、Wiki 行业选项、设计方向、统计版本、一次性计费和内容广告，SaaS 保留 Commerce。
+ * [POS]: 校验创作页、App、Wiki 行业选项、设计方向、统计版本、一次性计费和内容广告，SaaS 按需保留 Commerce。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
+import { resolveCapabilities } from './capabilities.mjs'
+import { normalizeCommerce } from './commerce.mjs'
 import { products } from './products.mjs'
 import { normalizeAds } from '../../templates/ads/scripts/ads.mjs'
 import {
@@ -129,6 +131,9 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     throw new Error('Config JSON must be an object.')
   }
 
+  const resolved = resolveCapabilities(rawConfig,templateOverride,options)
+  const composition = resolved.graph
+  rawConfig=resolved.raw
   const template = (templateOverride ?? rawConfig.template ?? '').toString().trim()
   if (!SUPPORTED_TEMPLATES.has(template)) {
     errors.push(`Template must be one of: ${[...SUPPORTED_TEMPLATES].join(', ')} (got "${template}").`)
@@ -294,6 +299,8 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
 
   const rawFeatures = isRecord(rawConfig.features) ? rawConfig.features : {}
   const requestedPaymentProvider = withPayments ? String(withPayments).trim().toLowerCase() : null
+  const commerce = normalizeCommerce(rawConfig.commerce, requestedPaymentProvider || rawConfig.payments ||
+    (template !== 'saas' && rawFeatures.payments) || (template === 'saas' && rawFeatures.payments === false))
   const validPaymentProviders =
     template === 'saas' ? new Set(['waffo', 'dodo', 'stripe']) : new Set(['waffo', 'dodo'])
   if (requestedPaymentProvider && !validPaymentProviders.has(requestedPaymentProvider)) {
@@ -315,7 +322,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     thirdPartyAnalytics: Boolean(rawFeatures.thirdPartyAnalytics ?? false),
   }
   if (template === 'saas') {
-    if (!features.login) {
+    if (!features.login && !composition) {
       errors.push('SaaS template requires features.login to be true.')
     }
   } else if (features.login || features.ai) {
@@ -329,14 +336,14 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     const input = isRecord(rawConfig.ads) ? rawConfig.ads : {}
     ads = normalizeAds({ ...input, provider: withAds ?? input.provider }, template)
     const label = ads.provider === 'adsense' ? 'Google AdSense' : 'Adsterra'
-    if (features.payments) errors.push('Separate ad-supported content from payment pages.')
+    if (features.payments || commerce) errors.push('Separate ad-supported content from payment pages.')
     normalizedPrivacy.summary = 'Content pages may display ads from ' + label + ' after permission. Search runs locally.'
     normalizedPrivacy.analyticsNote = 'The advertising provider may process cookies and device information after permission.'
     normalizedPrivacy.dataStaysLocal = false
   }
 
   let paymentsConfig
-  if (features.payments) {
+  if (features.payments && !commerce) {
     const rawPayments = isRecord(rawConfig.payments) ? rawConfig.payments : {}
     const provider = String(
       requestedPaymentProvider ?? rawPayments.provider ?? 'waffo',
@@ -566,7 +573,7 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
         : Array.isArray(rawSaas.a7sModules) && rawSaas.a7sModules.length > 0
           ? rawSaas.a7sModules.map((m) => String(m).trim()).filter(Boolean)
           : ['commerce']
-    const uniqueModules = [...new Set(['commerce', ...rawModules])]
+    const uniqueModules = composition && !composition.a7sCommerce ? [] : [...new Set(['commerce', ...rawModules])]
     for (const mod of uniqueModules) {
       if (!A7S_ALLOWED_MODULES.has(mod)) {
         errors.push(
@@ -643,6 +650,8 @@ export function validateAndNormalizeConfig(rawConfig, templateOverride, options 
     ...(metrics ? { metrics: { enabled: true, revision: rawConfig.metrics.revision } } : {}),
     features,
     ...(ads ? { ads } : {}),
+    ...(composition ? { composition } : {}),
+    ...(commerce ? { commerce } : {}),
     ...(paymentsConfig ? { payments: paymentsConfig } : {}),
     ...(directory ? { directory } : {}),
     ...(wiki ? { wiki } : {}),

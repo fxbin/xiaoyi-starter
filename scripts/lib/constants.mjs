@@ -8,7 +8,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 export const STARTER_NAME = 'xiaoyi-starter'
-export const STARTER_VERSION = '0.16.0'
+export const STARTER_VERSION = '0.17.0'
 export const PREVIOUS_A7S = { tag: 'v1.7.1', commit: '2ccced65ad15c97893a10dc23f6fb96a271747d0' }
 
 export const UPSTREAM_A7S = {

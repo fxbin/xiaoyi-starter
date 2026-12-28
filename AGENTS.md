@@ -1,9 +1,9 @@
-# AGENTS.md — XiaoYi Starter（自持建站模板母工程 · v0.16.0）
+# AGENTS.md — XiaoYi Starter（自持建站模板母工程 · v0.17.0）
 
 本工程是面向海外独立开发产品的统一建站生成器：
 - **轻量静态三站（`lite` / `wiki` / `tool`）**：留在自研精简内核（基础站无后端，首页静态依赖预算为 35 或 140 KiB gzip）。
 - **匿名轻量应用（`app`）**：分享时写库。独立角色和撤销。与图片工具共用创作页。
-- **全栈 SaaS 站（`saas`）**：直接编排锁定版本的官方 **A7s Builder v1.8.0**（`88de6702858e4d7497622851ee4fbb059d715b75`，`modules/commerce`）+ XiaoYi 叠加层（`templates/saas-overlay/`），逐版核对上游 `scripts/upgrade.mjs --plan`。
+- **全栈 SaaS 站（`saas`）**：旧入口默认编排锁定版本的官方 **A7s Builder v1.8.0**（`88de6702858e4d7497622851ee4fbb059d715b75`，`modules/commerce`）+ XiaoYi 叠加层（`templates/saas-overlay/`），逐版核对上游 `scripts/upgrade.mjs --plan`。
 
 ## 贡献与安全
 
@@ -19,6 +19,13 @@
 
 - README.md 为英文入口。README.zh-CN.md 与 README.ja.md 分别提供简中和日文。
 - 更新三版时保持命令一致。示例截图见 docs/readme/。
+
+## v0.17.0 能力组合
+
+- [组合设计](docs/capabilities.md)说明 preset 和 capabilities。旧 template 沿用原路径。
+- scripts/lib/capabilities.mjs 统一声明八项能力与五个默认预设。scripts/lib/assemble.mjs 装配通用接口与验证命令。
+- templates/capabilities/ 保留通用实现。站主定义业务、商品和受保护交付。通用服务不内置真实产品数据。
+- 先 --plan 核对 composition。新站查看 capabilities.json 并运行 pnpm verify:capabilities。SaaS 显式关闭购买且不需要账户时可用无 Commerce 的上游内核。
 
 ## v0.16.0 创作与交付
 
@@ -73,7 +80,7 @@
 - [website/](website/AGENTS.md) 是基于 Lite v0.14.0 定制的官网。只在此目录维护官网，独立安装和构建。生成器不复制官网，测试站仍须建在仓库外。
 
 - `.agents/skills/xiaoyi-site-launch/SKILL.md`：一句话开新站工作流技能。
-- `scripts/create-site.mjs`：命令行建站入口（支持 `--template <lite|wiki|tool|app|saas>`、`--design`、`--locales`、`--with-payments`、`--a7s-modules`、`--a7s-source`、`--plan`）。
+- `scripts/create-site.mjs`：命令行建站入口（支持 `--preset`、`--template <lite|wiki|tool|app|saas>`、`--design`、`--locales`、`--with-payments`、`--a7s-modules`、`--a7s-source`、`--plan`）。
 - `scripts/sync-site.mjs`：轻量静态站（`lite`/`wiki`/`tool`）共享层增量同步（自动拦截 `generator: "a7s-builder"` 的 SaaS 站）。
 - `scripts/lib/`：配置校验、`a7s-saas.mjs`（A7s v1.8.0 Commerce 编排与缓存）、SVG/PNG 品牌资产生成、技能目录读取、净室生成器与镜像加速提示。
 - `scripts/tests/`：母工程自动化测试（含 `--plan` 零写入、非空目录保护、`--design` 编译、`wiki` / `saas` 桥接与本地 HTTP 实测）。
@@ -84,6 +91,7 @@
 - `templates/wiki-game/` 按 wiki.profile=game 生成游戏图鉴、材料清单和版本检查。复用 Wiki 入口。
 - `templates/wiki/`：Markdown 知识库模板（安全编译、`[[slug]]` 双向/反向链接、三栏 TOC、离线搜索、RSS、无 JS 移动导航）。
 - `templates/tool/`：纯浏览器工具站模板（React 19 + A7s Base UI 原语组件 + 零 JS 隐私/404 页）。
+- `templates/commerce/` 由 scripts/lib/commerce.mjs 按 commerce.enabled 装配。SaaS 原位接入，轻量站使用同仓库 commerce-server/。保留 A7s starter.json 和上游迁移。站主负责凭证、商品与交付。见 [站内支付](templates/commerce/guide.md)。
 - `templates/payments/`：供 `lite`/`wiki`/`tool` 按需启用的可选支付套件（Waffo Pancake 默认 / Dodo Payments 备选，四态隔离）。
 - `templates/saas-overlay/`：叠加在官方 A7s Builder v1.8.0 Commerce 之上的站点与测试配置（`xiaoyi-geo-check.mjs`、`xiaoyi-verify-live.mjs`、`xiaoyi-indexnow.mjs`、`xiaoyi-saas-guide.md`）。
 - `examples/`：可直接复制修改的站点配置示例（`directory*.json`、`wiki*.json`、`text-tool*.json`、`tool-*.json`、`saas-app*.json`）。
@@ -124,4 +132,4 @@ pnpm create:site --template saas --config examples/saas-app.json --target ../xia
 
 - Tool 买断使用 examples/tool-paid-waffo.json 或 --with-payments waffo。先 pnpm build，再 pnpm payment:preview。详见 [一次性购买](templates/one-time/docs/one-time.md)。Dodo 保留原基础套件。
 - Wiki 和 Lite 可选 --with-ads adsense 或 --with-ads adsterra。示例为 examples/wiki-adsense.json 和 examples/wiki-adsterra.json。详见 [广告与同意管理](templates/ads/docs/ads.md)。预览仅占位。按站二选一。
-- 默认关闭。轻量站不接受订阅。真实商户、广告账户和发布单独授权。
+- 默认关闭。旧轻量套件不接受订阅。完整 Commerce 账户模式支持订阅。真实商户、广告账户和发布单独授权。

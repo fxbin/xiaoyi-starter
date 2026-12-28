@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 使用临时输出与静态站配置。
- * [OUTPUT]: 验证数据隔离、授权声明、行业隔离、静态模板、同步、资源和预演约定。
+ * [OUTPUT]: 验证精选标记、数据隔离、授权声明、行业隔离、静态模板、同步、资源和预演约定。
  * [POS]: 母工程回归测试，SaaS 用例另见 saas.test.mjs。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { planOrCreateSite } from '../lib/generator.mjs'
 import { syncOrPlanSite } from '../lib/sync.mjs'
 
@@ -349,7 +349,7 @@ test('generates valid raster PNG OG/touch icons, manifest, CI workflow, and mana
     assert.equal(siteCfg.seo.ogImage, '/og-card.png')
 
     const starter = JSON.parse(readFileSync(join(target, 'starter.json'), 'utf8'))
-    assert.equal(starter.xiaoyiStarterVersion, '0.16.0')
+    assert.equal(starter.xiaoyiStarterVersion, '0.17.0')
     assert.ok(starter.managedFiles['src/lib/seo.ts'])
     assert.ok(starter.managedFiles['scripts/verify-live.mjs'])
     assert.equal('src/styles/design-tokens.css' in starter.managedFiles, false)
@@ -733,4 +733,35 @@ test('按需生成图鉴和农场站，三种 Wiki 不混入其他行业的内�
     }
     assert.equal(existsSync(join(targetPath,'content/articles/02-information-architecture.md')),!game && !farm)
   }
+})
+
+test('目录 CLI 保留精选标记，且拒绝把字符串当作布尔值', t => {
+  const base = makeTempDir()
+  t.after(() => rmSync(base, { recursive: true, force: true }))
+  const cli=join(ROOT,'scripts/create-site.mjs')
+  const input=join(base,'items.json')
+  const config=join(base,'config.json')
+  const items=[true,false,undefined].map((featured,i)=>({id:'item-'+i,name:'pdf',repository:'demo/files',
+    path:'src',title:'PDF',category:'Files',summary:'Check',check:'Open it',featured}))
+  writeFileSync(input,JSON.stringify({items}))
+  function run(name,inConfig,flag) {
+    const target=join(base,name)
+    writeFileSync(config,JSON.stringify({preset:'lite',...(inConfig?{dataSource:{localPath:input}}:{})}))
+    const args=[cli,'--config',config,'--target',target,...(flag?['--data',input]:[])]
+    const result=spawnSync(process.execPath,args,{encoding:'utf8'})
+    return {target,...result}
+  }
+  for(const [name,a,b] of [['cli',false,true],['config',true,false],['both',true,true]]){
+    const r=run(name,a,b)
+    assert.equal(r.status,0,r.stderr)
+    assert.deepEqual(JSON.parse(r.stdout).dataset,{count:3,isSampleDataset:false,originLabel:'Local JSON import (3 entries)',asOf:'local-import'})
+    const data=JSON.parse(readFileSync(join(r.target,'src/data/items.json'),'utf8'))
+    assert.deepEqual(data.items.map(i=>[i.featured,i.tested]),[[true,false],[false,false],[undefined,false]])
+  }
+  writeFileSync(input,JSON.stringify({items:[{...items[0],featured:'false'}]}))
+  const r=run('invalid',true,true)
+  assert.equal(r.status,1)
+  assert.equal(r.stdout,'')
+  assert.equal(r.stderr,'[create:site] Directory item at index 0 requires a boolean featured flag.\n')
+  assert.equal(existsSync(r.target),false)
 })

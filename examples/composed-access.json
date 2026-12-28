@@ -1,0 +1,9 @@
+{
+  "preset": "lite",
+  "capabilities": {
+    "auth": { "mode": "anonymous" },
+    "entitlements": true,
+    "storage": { "objects": "r2" },
+    "files": { "import": ["csv", "xlsx"], "export": ["csv", "xlsx", "pdf"] }
+  }
+}

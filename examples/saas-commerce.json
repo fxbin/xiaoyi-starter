@@ -1,0 +1,64 @@
+{
+  "template": "saas",
+  "slug": "ledgercraft",
+  "environment": "preview",
+  "noindex": true,
+  "allowIndexingInProduction": false,
+  "brand": {
+    "name": "LedgerCraft",
+    "shortName": "LC",
+    "tagline": "Turn hours into a project quote.",
+    "accentColor": "#111827",
+    "contactEmail": "hello@ledgercraft.example"
+  },
+  "site": {
+    "url": "https://ledgercraft.example",
+    "defaultLocale": "en",
+    "supportedLocales": [
+      "en"
+    ]
+  },
+  "theme": {
+    "preset": "designbookmark",
+    "mode": "light"
+  },
+  "seo": {
+    "titleTemplate": "%s | LedgerCraft",
+    "defaultDescription": "Enter your hours and rate. Get a clean, printable quote without a spreadsheet.",
+    "ogImage": "/og-card.png",
+    "twitterCard": "summary_large_image"
+  },
+  "a7s": {
+    "modules": [
+      "commerce"
+    ]
+  },
+  "saas": {
+    "audience": "Freelancers & small studios",
+    "primaryAction": "Print quote",
+    "layout": "studio",
+    "demo": "quote"
+  },
+  "features": {
+    "login": true,
+    "payments": true,
+    "ai": false,
+    "ads": false,
+    "thirdPartyAnalytics": false
+  },
+  "commerce": {
+    "enabled": true,
+    "identity": "account",
+    "providers": [
+      "waffo",
+      "dodo",
+      "stripe"
+    ],
+    "primaryProvider": "waffo",
+    "oneTime": true,
+    "subscriptions": true,
+    "credits": true,
+    "entitlements": true,
+    "upgrades": true
+  }
+}
