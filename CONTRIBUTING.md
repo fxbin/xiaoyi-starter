@@ -33,7 +33,7 @@ The [official website](website/) is maintained in this repository. Run its comma
 ## Before opening a pull request
 
 - Describe the problem, expected behavior, test commands and remaining gaps. Add a regression test for a bug fix.
-- Keep template-specific behavior in its own template. Update the relevant module map, local guides and all three README files when their instructions change.
+- Keep template-specific behavior in its own template. Update the relevant module map, local guides and all eight root README files when their instructions change. Keep the CLI commands identical and point each README to the matching language on the website. Use the live demo in place of UI screenshots.
 - Check the staged diff. Exclude credentials, local reports, real customer data and generated projects. Directory imports become site content.
 - Keep copyright notices and document new dependencies, asset sources and licenses in [third-party notices](THIRD_PARTY_NOTICES.md). Submit only work you have the right to share under the applicable license.
 

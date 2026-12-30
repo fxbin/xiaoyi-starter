@@ -17,8 +17,9 @@
 
 ## 文档入口
 
-- README.md 为英文入口。README.zh-CN.md 与 README.ja.md 分别提供简中和日文。
-- 更新三版时保持命令一致。示例截图见 docs/readme/。
+- README.md 为英文入口。另有 zh-CN、ja、ko、de、es、fr 和 pt-BR 七种译本。
+- 八版共用 examples/tool-eight.json 和相同的命令。在线演示和入门教程按官网语言链接。
+- 首页保留状态徽章。用可操作的在线示例代替界面截图。详细技术指南以中文为主。
 
 ## v0.17.0 能力组合
 
