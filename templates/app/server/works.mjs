@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 服务端配置、限定来源的 JSON 与 SQLite 或 D1 存储。
+ * [INPUT]: 服务端配置、限定来源的 UTF-8 JSON 与 SQLite 或 D1 存储。
  * [OUTPUT]: 作品创建、定时读取、独立留言、持有者撤销。
  * [POS]: 不接受 URL 凭证。只存随机凭证的摘要。静态资源由宿主提供。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
@@ -16,10 +16,10 @@ const key=prefix=>prefix+'_'+crypto.randomUUID().replaceAll('-','')
 const limit=4096
 async function body(request){
   if(!request.body || Number(request.headers.get('content-length'))>limit ||
-     request.headers.get('content-type')?.split(';')[0]!=='application/json') return null
+     request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json') return null
   const reader=request.body.getReader()
   let size=0,text=''
-  const decoder=new TextDecoder()
+  const decoder=new TextDecoder('utf-8',{fatal:true})
   while(true){
     const {value,done}=await reader.read()
     if(done)break

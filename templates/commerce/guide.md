@@ -24,7 +24,7 @@ pnpm security:scan
 
 ## 接入站点
 
-1. 核对 `src/commerce/xy-policy.ts`。它是生成后站内的开关来源。账户模式使用 `/account`、登录和原生账本。匿名模式访问 [项目购买页](/api/commerce/project)。匿名恢复码由项目编号和密钥组成，只显示在当前页面。持有者可恢复权益。丢失后须人工核对支付凭证。
+1. 核对 `src/commerce/xy-policy.ts`。它是生成后站内的开关来源。账户模式使用 `/account`、登录和原生账本。匿名模式访问 [项目购买页](/api/commerce/project)。匿名恢复码由项目编号和密钥组成，只显示在当前页面。恢复时完整粘贴编号、分隔点和密钥。持有者可恢复权益。下单结果不确定时，页面移除旧报价。如遇限流，按页面提示等待。先重新查权并核对订单，避免重复支付。丢失后须人工核对支付凭证。
 2. 轻量站照常构建前端。将同一域名的 `/api/commerce/*` 路由给本站 Commerce Worker。在导航或需要付费的位置链接购买页。账户模式还需路由 A7s 账户、登录、管理路径及其静态资源。保留原始 Host、Origin、请求体、签名头和 Cookie。按站点资产冲突检查路由。禁止把后端目录放进前端 dist。只发布静态资源不能收款。
 3. 按 `commerce/setup.zh-CN.md` 配置 D1 和站点来源。测试库与正式库分开。先应用上游 0001 至 0015，再应用 `app-migrations/0001_xy_commerce.sql`，后者使用 app_migrations 表。核实 starter_environment 绑定的来源和模式。域名、商户与渠道 Webhook 逐站核验。
 4. 用独立商户商品替换 `commerce/catalog.example.json` 中的虚构引用。目录通过 A7s 的 COMMERCE_CATALOG 提供，示例不会自动上线。私钥、Webhook 密钥使用本机受限配置或 Worker Secrets。不要写入站点 JSON、代码和构建产物。

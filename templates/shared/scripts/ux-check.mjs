@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 本机预览指纹、独立站产物、Chrome 与 Playwright。
- * [OUTPUT]: 创作任务、跨会话交付、六档视口截图、纯色对比度、游戏合成、农场收成、送礼与基线比对。
+ * [OUTPUT]: 剪贴板并发、创作任务、跨会话交付、六档视口截图、纯色对比度、游戏合成、农场收成、送礼与基线比对。
  * [POS]: 隔离浏览器禁止外部请求，付费仅使用本地模拟。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -54,7 +54,44 @@ async function capture(page,name) {
   if(values.baseline) pending.push([file,base])
   else if(existsSync(base) && hash(readFileSync(base))!==hash(png)) report.changed.push(name)
 }
+// 只在独立测试页模拟延迟。不要读取系统剪贴板。
+async function checkClipboard(page,width) {
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+      readText:()=>new Promise(resolve=>{window.finishPaste=resolve}),
+      writeText:()=>new Promise(resolve=>{window.finishCopy=resolve}),
+    }})
+  })
+  try {
+    await page.fill('#list-input','Original')
+    await page.click('[data-action=paste]')
+    await page.fill('#list-input','Edited')
+    await page.evaluate(()=>window.finishPaste('Earlier'))
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    assert.equal(await page.inputValue('#list-input'),'Edited')
+    if(width<861) await page.click('.jump-result')
+    await page.click('.pane-actions [data-action=copy]')
+    if(width<861) await page.locator('.pane-switch button').first().click()
+    await page.fill('#list-input','Changed')
+    await page.evaluate(()=>window.finishCopy())
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    assert.equal(await page.locator('.pane-actions [data-action=copy]').getAttribute('data-copied'),'false')
+    await page.click('[data-action=paste]')
+    await page.evaluate(()=>window.finishPaste('Fresh'))
+    await page.waitForFunction(()=>document.querySelector('#list-input').value==='Fresh')
+    await page.click('[data-undo]')
+    assert.equal(await page.inputValue('#list-input'),'Changed')
+  } finally {
+    await page.evaluate(()=>{
+      delete navigator.clipboard
+      delete window.finishPaste
+      delete window.finishCopy
+    })
+  }
+}
+
 async function tool(page,width) {
+  await checkClipboard(page,width)
   const result=page.locator('#list-output')
   const sample='Ada\nAda\n李'
   await page.fill('#list-input',sample)

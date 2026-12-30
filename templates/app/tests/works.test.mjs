@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 生成器下发的应用服务、临时内存 SQLite 与虚构内容。
- * [OUTPUT]: 验证凭证隔离、定时封存、限长、撤销与关闭协作的行为。
+ * [OUTPUT]: 验证 UTF-8 JSON、凭证隔离、定时封存、限长、撤销与关闭协作的行为。
  * [POS]: 不依赖浏览器或真实云端数据库。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -15,14 +15,21 @@ test('separate read, note and revocation capabilities',async t=>{
   t.after(()=>db.close())
   const origin='http://127.0.0.1:5000'
   const flags={...config.studio,collaboration:true,scheduledUnlock:true}
-  const post=(path,data,host=origin)=>handleWork(new Request(origin+'/api/works'+path,{
-    method:'POST',headers:{origin:host,'content-type':'application/json'},body:JSON.stringify(data)
+  const post=(path,data,host=origin,type='application/json')=>handleWork(new Request(origin+'/api/works'+path,{
+    method:'POST',headers:{origin:host,'content-type':type},body:data instanceof Uint8Array?data:JSON.stringify(data)
   }),db,flags,origin)
   const work={title:'Example title',detail:'Private address',slug:flags.pages[0].slug,palette:'iris'}
   for(const invalid of [{...work,title:' '},{...work,opens:1},{...work,role:'owner'},{...work,detail:'x'.repeat(6000)}]){
     assert.equal((await post('',invalid)).status,400)
   }
   assert.equal((await post('',work,'https://other.invalid')).status,400)
+  for(const type of ['Application/JSON','application/json ; charset=utf-8']){
+    assert.equal((await post('',work,origin,type)).status,201)
+  }
+  assert.equal((await post('',work,origin,'text/plain')).status,400)
+  const invalidBytes=new TextEncoder().encode(JSON.stringify(work))
+  invalidBytes[invalidBytes.indexOf('E'.charCodeAt(0))]=255
+  assert.equal((await post('',invalidBytes)).status,400)
   const result=await post('',{...work,opens:Date.now()+60000})
   assert.equal(result.status,201)
   const {path,owner,invite}=await result.json()

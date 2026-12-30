@@ -1,7 +1,7 @@
 ---
 name: xiaoyi-site-launch
 archetype: general
-description: 使用 xiaoyi-starter（v0.17.0）一句话开新站：从立项前七问收敛需求、选定模板（lite 目录站 / wiki 知识库 / tool 纯浏览器工具 / app 匿名分享 / saas 官方 A7s Builder v1.8.0 Commerce 桥接），生成配置 JSON、--plan 预演、建站、跑完本地门禁并交付。用户说「帮我开一个新站」「用 xiaoyi-starter 建站」「做成海外目录站/Wiki站/工具站/轻量应用/SaaS站」时触发；纯市场验证或判断是否值得做时先独立调研，已有站点的单文件修 bug 不自动触发。
+description: 使用 xiaoyi-starter（v0.17.1）一句话开新站：从立项前七问收敛需求、选定模板（lite 目录站 / wiki 知识库 / tool 纯浏览器工具 / app 匿名分享 / saas 官方 A7s Builder v1.8.0 Commerce 桥接），生成配置 JSON、--plan 预演、建站、跑完本地门禁并交付。用户说「帮我开一个新站」「用 xiaoyi-starter 建站」「做成海外目录站/Wiki站/工具站/轻量应用/SaaS站」时触发；纯市场验证或判断是否值得做时先独立调研，已有站点的单文件修 bug 不自动触发。
 ---
 
 # 一键建站（xiaoyi-site-launch）

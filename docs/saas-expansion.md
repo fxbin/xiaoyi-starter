@@ -1,6 +1,6 @@
 # SaaS 扩展说明（已切换为方案 A：编排官方 A7s Builder v1.8.0 `modules/commerce`）
 
-**XiaoYi Starter v0.17.0** 支持 [App 匿名分享](studio.md)。需要跨设备访问但不需账号时，先评估 App 的权限和保留期限。纯静态轻量站（**Lite** / **Wiki** / **Tool**）留在自研精简内核；一旦项目需要真正的全栈商业化能力，**`--template saas`** 直接调用锁定提交的官方 **A7s Builder v1.8.0**（`modules/commerce`，15 个不可变迁移 + 三渠道支付 + 争议/退款/Admin），再叠加XiaoYi Overlay（`xiaoyi.overlay.json`、PNG 品牌图、IndexNow、`motion.css`、`docs/internal/` 隔离），确保后续可直接使用官方 `A7s scripts/upgrade.mjs` 升级。
+**XiaoYi Starter v0.17.1** 支持 [App 匿名分享](studio.md)。需要跨设备访问但不需账号时，先评估 App 的权限和保留期限。纯静态轻量站（**Lite** / **Wiki** / **Tool**）留在自研精简内核；一旦项目需要真正的全栈商业化能力，**`--template saas`** 直接调用锁定提交的官方 **A7s Builder v1.8.0**（`modules/commerce`，15 个不可变迁移 + 三渠道支付 + 争议/退款/Admin），再叠加XiaoYi Overlay（`xiaoyi.overlay.json`、PNG 品牌图、IndexNow、`motion.css`、`docs/internal/` 隔离），确保后续可直接使用官方 `A7s scripts/upgrade.mjs` 升级。
 
 新组合入口见[按能力组合新站](capabilities.md)。可将登录和权益独立于付费功能启用。以下保留旧版站型配置的接入说明。
 

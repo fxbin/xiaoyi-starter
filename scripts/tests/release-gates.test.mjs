@@ -1,12 +1,12 @@
 /**
  * [INPUT]: 回环 HTTP、临时 Git 仓库与隔离的静态构建。
- * [OUTPUT]: 检查公开页与私有页索引指令、版本混用、未同步提交和产物漂移。
+ * [OUTPUT]: 检查公开页与私有页索引指令、版本混用、未同步提交、组合检查与产物漂移。
  * [POS]: 使用本地 bare 仓库，不推送、不访问生产环境。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import assert from 'node:assert/strict'
 import {execFile,execFileSync} from 'node:child_process'
-import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
@@ -111,4 +111,38 @@ test('私有入口要求通用禁止收录指令，不能仅屏蔽单个爬虫',
     if(ok)assert.deepEqual(privateResult((await run()).stdout).issues,[])
     else await assert.rejects(run,e=>e.code===1 && privateResult(e.stdout).issues.join()==='Private page indexable')
   }
+})
+
+test('组合站能力检查失败时中止正式构建，修好后允许重新验收',t=>{
+  const dir=scratch(t)
+  const env={...process.env,RELEASE_BRANCH:'main',GIT_ALLOW_PROTOCOL:'file',GIT_CONFIG_GLOBAL:'/dev/null'}
+  const git=(...args)=>execFileSync('git',args,{cwd:dir,env,stdio:'pipe'})
+  mkdirSync(join(dir,'scripts'))
+  for(const file of ['release','ux-evidence'])copyFileSync(join(scripts,file+'.mjs'),join(dir,'scripts',file+'.mjs'))
+  writeFileSync(join(dir,'starter.json'),'{"composition":{"preset":"tool"}}')
+  writeFileSync(join(dir,'capabilities.json'),'{"preset":"tool"}')
+  writeFileSync(join(dir,'.gitignore'),'node_modules/\ndist-live/\ndocs/internal/\n')
+  writeFileSync(join(dir,'package.json'),JSON.stringify({name:'composed-local',private:true,scripts:{
+    'verify:local':'node --version',
+    'verify:capabilities':'node guard.mjs',
+    'build:live':'node runner.mjs',
+    'deploy:check:live':'node --version'
+  }}))
+  writeFileSync(join(dir,'runner.mjs'),"import fs from 'node:fs';fs.mkdirSync('dist-live');fs.writeFileSync('dist-live/index.html','<html><head></head></html>')")
+  writeFileSync(join(dir,'guard.mjs'),"if(!process.env.XY_TEST_RECOVERY){console.error('test-capability-rejected');process.exit(1)}")
+  git('init','-q','-b','main')
+  execFileSync('pnpm',['install','--offline','--no-frozen-lockfile'],{cwd:dir,env,stdio:'pipe'})
+  git('add','--','package.json','pnpm-lock.yaml','.gitignore','scripts','site.config.json','capabilities.json','starter.json','guard.mjs','runner.mjs')
+  git('-c','user.email=qa@example.invalid','-c','user.name=Fixture','commit','-qm','local gate fixture')
+  const origin=join(scratch(t),'bare')
+  git('clone','--bare','-q',dir,origin)
+  git('remote','add','origin',origin)
+  const run=(state,...args)=>execFileSync(process.execPath,['scripts/release.mjs',...args],{
+    cwd:dir,env:{...env,XY_TEST_RECOVERY:state},stdio:'pipe',encoding:'utf8'
+  })
+  assert.throws(()=>run(''),e=>e.status===1 && e.stderr.includes('test-capability-rejected'))
+  assert.equal(existsSync(join(dir,'dist-live')),false)
+  assert.equal(existsSync(join(dir,'docs/internal/release.json')),false)
+  run('ok')
+  assert.equal(JSON.parse(run('ok','--check')).scope,'build only')
 })

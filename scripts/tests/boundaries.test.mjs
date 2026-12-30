@@ -1,11 +1,12 @@
 /**
  * [INPUT]: 临时站点、隔离缓存与四种静态依赖组合。
- * [OUTPUT]: 检查模板资料隔离、依赖冻结、目标路径、同步语义与冷缓存预演。
+ * [OUTPUT]: 检查模板资料隔离、依赖冻结、目录参数、首次预览、同步语义与冷缓存预演。
  * [POS]: 用临时目录复现首次建站及跨站同步边界。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -116,4 +117,51 @@ test('模板预演与实际生成均排除内部资料、凭证和数据库', as
   assert.deepEqual(plan.files.filter(f=>/item\.json|private\.PEM|data\.sqlite-wal|local\.db|DEV\.Secrets\.JSON|\.ENV\.local|internal-guide/.test(f)),['docs/internal-guide.md'])
   assert.equal(run().writtenCount,plan.files.length)
   for(const f of plan.files)assert(existsSync(join(target,f)),f)
+})
+
+test('CLI 拒绝忽略用户指定的数据，预演和创建均不写入', (t) => {
+  const dir = scratch(t)
+  const target = join(dir, 'site')
+  for (const [sample, args, reason] of [
+    ['tool-eight', ['--data', 'items.json'], '--data is only supported by the lite template.'],
+    ['directory', ['--data', 'items.json', '--sample-only'], 'Choose either --data or --sample-only.'],
+  ]) {
+    for (const mode of [['--plan'], []]) {
+      assert.throws(() => execFileSync(process.execPath, [
+        join(root, 'scripts/create-site.mjs'), '--config', config(sample), '--target', target, ...args, ...mode,
+      ], { encoding:'utf8', stdio:'pipe' }), e =>
+        e.status === 1 && e.stdout === '' && e.stderr === '[create:site] ' + reason + '\n')
+      assert.equal(existsSync(target), false)
+    }
+  }
+})
+
+test('生成站 README 的第一个命令块能直接预览，部署检查另列', async (t) => {
+  for (const name of ['tool-eight', 'app-invitation', 'composed-access']) {
+    const targetPath = join(scratch(t), 'new site')
+    await planOrCreateSite({ configPath: config(name), targetPath })
+    const doc = readFileSync(join(targetPath, 'README.md'),'utf8')
+    const quick = doc.split('```sh\n')[1].split('```')[0]
+    assert.equal(quick, 'pnpm install --frozen-lockfile\npnpm build\npnpm preview\n')
+    assert.ok(doc.includes('Ctrl+C'))
+    assert.ok(doc.includes(name === 'composed-access' ? 'pnpm verify:capabilities' : 'pnpm verify:local'))
+  }
+})
+
+test('本机预览遇到不可解码的链接仍能继续访问首页', async (t) => {
+  const dist = scratch(t)
+  writeFileSync(join(dist,'index.html'), 'preview ready')
+  const child = spawn(process.execPath, [
+    join(root,'templates/shared/scripts/preview.mjs'), '--dir', dist, '--port', '0',
+  ], { stdio:['ignore','pipe','inherit'] })
+  t.after(() => child.kill())
+  const [line] = await once(child.stdout, 'data', { signal: AbortSignal.timeout(10000) })
+  const base = line.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0]
+  for (const path of ['/invalid%', '/invalid%00', '/missing/']) {
+    const res = await fetch(base + path)
+    assert.equal(res.status,404)
+    assert.match(res.headers.get('x-robots-tag'),/noindex/)
+    await res.text()
+  }
+  assert.equal(await (await fetch(base + '/')).text(), 'preview ready')
 })

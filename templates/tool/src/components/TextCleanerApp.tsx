@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 本机文本、八语控件和清洗选项。
- * [OUTPUT]: 撤销、结果切换、分页差异表、导出与交付插槽。
+ * [OUTPUT]: 撤销、分页、导出与交付。剪贴板只更新发起时的编辑状态。
  * [POS]: 免费工具独立运行，付费区只读本机结果。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -83,6 +83,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
   const [pulseActive, setPulseActive] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const outputRef = useRef<HTMLTextAreaElement>(null)
+  const clipboardRevision = useRef(0)
   const copyTimerRef = useRef<number | null>(null)
   const pulseTimerRef = useRef<number | null>(null)
   const prevSigRef = useRef<string>('')
@@ -129,6 +130,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
   }, [result.stats.hasInput, statsSignature])
 
   function resetCopied() {
+    clipboardRevision.current++
     setPage(0)
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current)
@@ -197,11 +199,13 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
   }
 
   async function handlePaste() {
+    const request = ++clipboardRevision.current
     try {
       if (!navigator.clipboard?.readText) {
         throw new Error('Clipboard read unavailable')
       }
       const pasted = await navigator.clipboard.readText()
+      if (request !== clipboardRevision.current) return
       if (!pasted.trim()) {
         setFeedback({tone:'warning',message:msg['feedback.clipboardEmpty']})
         return
@@ -209,13 +213,10 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
       if (inputText) setUndo(inputText)
       setInputText(pasted)
       resetCopied()
-      setFeedback(
-        pasted.trim().length > 0
-          ? { tone: 'success', message: msg['feedback.pasted'] }
-          : { tone: 'warning', message: msg['feedback.clipboardEmpty'] },
-      )
+      setFeedback({ tone: 'success', message: msg['feedback.pasted'] })
       emitProcessed(pasted, options)
     } catch {
+      if (request !== clipboardRevision.current) return
       setFeedback({ tone: 'warning', message: msg['feedback.pasteBlocked'] })
       inputRef.current?.focus()
     }
@@ -230,6 +231,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
   }
 
   async function handleCopy() {
+    const request = ++clipboardRevision.current
     if (!result.stats.hasInput || !result.stats.hasOutput) {
       resetCopied()
       setFeedback({ tone: 'error', message: msg['feedback.nothingToCopy'] })
@@ -240,6 +242,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
         throw new Error('Clipboard write unavailable')
       }
       await navigator.clipboard.writeText(result.outputText)
+      if (request !== clipboardRevision.current) return
       setCopied(true)
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
       copyTimerRef.current = window.setTimeout(() => setCopied(false), 1600)
@@ -255,6 +258,7 @@ export function TextCleanerApp({ site, locale }: { site: SiteConfig; locale?: st
         inputLines: result.stats.inputLines,
       })
     } catch {
+      if (request !== clipboardRevision.current) return
       resetCopied()
       selectResultManually()
       setFeedback({

@@ -28,7 +28,7 @@ To check the site, install Chrome and run `pnpm verify:local` from `website/`. W
 | [Static pages](src/render/pages.ts) and [layout](src/render/layout.ts) | Gallery, collections, navigation, metadata and feeds |
 | [Demo markup](src/render/show.ts) and [interactions](src/client/detail.ts) | In-browser examples and copyable commands |
 | [Interface copy](src/render/copy.ts) and [styles](src/styles/collection.css) | Translated guidance and website styling |
-| [Downloads](public/) | Six preview configurations pinned to [v0.17.0](https://github.com/fxbin/xiaoyi-starter/tree/v0.17.0/examples) and a sample dataset |
+| [Downloads](public/) | Six preview configurations pinned to [v0.17.1](https://github.com/fxbin/xiaoyi-starter/tree/v0.17.1/examples) and a sample dataset |
 
 The homepage also links to two JSON examples on GitHub. The invitation app needs a database for sharing. The image studio processes photos locally. Both examples have an English interface.
 

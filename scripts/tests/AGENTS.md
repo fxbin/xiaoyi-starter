@@ -1,7 +1,7 @@
 # scripts/tests/
 > L2 | Parent: ../AGENTS.md
 
-- boundaries.test.mjs 用临时站检查冻结安装、内部资料隔离、同步和预演边界。
+- boundaries.test.mjs 验证冻结安装、输入冲突、目录隔离、首次预览与异常路径恢复。
 - create-site.test.mjs 校验命令行精选标记、显式数据导入、许可下发、农场、游戏图鉴与普通知识库隔离、静态模板、主题、数据与可选套件。
 - live-scripts.test.mjs 用本地 HTTP 服务模拟上线核对。
 - maintenance.test.mjs 检查叠加集合、数据库目标、同步和改动归属。
@@ -17,6 +17,6 @@
 - directory.test.mjs 验证八语生成、专题、导入和审核边界。
 
 - products.test.mjs 检查图片任务、App 生成、冻结安装和接管。
-- release-gates.test.mjs 使用本机 HTTP 与 Git 验证版本及公开页与私有页索引边界。
+- release-gates.test.mjs 通过回环 HTTP 和本地 Git 检查版本、组合验收、构建中止与恢复。
 
 [PROTOCOL]: Update this header on change, then check AGENTS.md

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 读取建站参数、显式目录数据路径与生成器结果。
- * [OUTPUT]: 输出能力图、选配后端和下一步命令。
+ * [OUTPUT]: 输出 JSON 清单，并在终端末尾显示预览与验收步骤。
  * [POS]: App 与其他站型共用 CLI。入口 将广告和支付选项独立传给生成器。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -38,7 +38,7 @@ function printHelp() {
       '  --a7s-modules <csv>               A7s Builder modules for --template saas (default: commerce)',
       '  --a7s-source <path>               Optional local A7s Builder v1.8.0 checkout (else pinned cache/clone)',
       '  --plan                       Dry-run only (lists files and checks config without writing)',
-      '  --data <path>           Explicit Lite JSON input (default: built-in examples)',
+      '  --data <path>           Lite JSON only. Cannot combine with --sample-only.',
       '  --sample-only           Force built-in 6-entry sample dataset for Lite template',
       '  -h, --help              Show this help message',
     ].join('\n'),
@@ -121,22 +121,27 @@ async function main() {
         `[tip] Faster install in mainland China: pnpm install --registry=${result.installRegistry}`,
       )
     }
-    console.error(
-      result.template === 'saas'
-        ? `[next] cd "${result.target}" && pnpm install && pnpm typecheck && pnpm security:scan && pnpm xiaoyi:check && pnpm dev`
-        : `[next] cd "${result.target}" && pnpm install && pnpm test && pnpm security:scan && pnpm build && pnpm budget:check && pnpm preview`,
-    )
   }
   if(result.composition) {
     console.error('[capabilities] '+result.composition.nodes.map(node=>node.id).join(', '))
-    if (!values.plan) console.error('[checks] '+(result.commerceServer?'pnpm capabilities:install && ':'')+'pnpm verify:capabilities · docs/capabilities.md')
   }
   if (result.commerceServer) {
     const backend=result.commerceServer
     console.error(`[commerce] ${backend.target} · ${backend.planScope ?? 'generated'} · see ${result.composition?'docs/capabilities.md':'commerce-server/docs/commerce.md'}`)
-    if (!values.plan && result.composition?.access!=='account') console.error(`[next] cd "${backend.target}" && pnpm install --frozen-lockfile && pnpm test:xy-commerce`)
   }
   process.stdout.write(JSON.stringify(result, null, 2) + '\n')
+  if (values.plan) return
+  const launch = result.template === 'saas'
+    ? 'pnpm typecheck && pnpm security:scan && pnpm xiaoyi:check && pnpm dev'
+    : 'pnpm build && pnpm preview'
+  console.error(`[next] cd "${result.target}" && pnpm install --frozen-lockfile && ${launch}`)
+  if (result.composition) {
+    const install = result.commerceServer ? 'pnpm capabilities:install && ' : ''
+    console.error(`[checks] After Ctrl+C: ${install}pnpm verify:capabilities · docs/capabilities.md`)
+  } else if (result.template !== 'saas') {
+    console.error('[checks] After Ctrl+C: pnpm verify:local')
+    if (result.commerceServer) console.error('[commerce] Verify the backend separately: commerce-server/docs/commerce.md')
+  }
 }
 
 main().catch((error) => {

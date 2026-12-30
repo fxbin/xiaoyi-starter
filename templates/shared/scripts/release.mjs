@@ -1,11 +1,11 @@
 /**
  * [INPUT]: 独立站 Git HEAD、远端分支与正式站配置。
- * [OUTPUT]: 只读核对远端，先复验，再构建带提交标识的产物，冻结源码和静态文件摘要。
+ * [OUTPUT]: 只读核对远端，按能力清单复验，再构建带提交标识的产物，冻结源码和静态文件摘要。
  * [POS]: 不代替授权的推送、迁移或部署。验收前可重查同一次构建。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import { fingerprintFiles, siteInputs } from './ux-evidence.mjs'
 
@@ -32,7 +32,14 @@ if(process.argv.includes('--check')){
   const saved=JSON.parse(readFileSync(file,'utf8'))
   if(!isDeepStrictEqual(saved,{...source,files:fingerprintFiles(out,false)})) throw Error('Release snapshot differs from source or output')
 }else{
-  run('verify:local')
+  const baseline = existsSync('starter.json') && JSON.parse(readFileSync('starter.json', 'utf8'))
+  // 组合检查已包含 verify:local，不能在清单缺失时降级。
+  if (baseline?.composition || existsSync('capabilities.json')) {
+    if (!existsSync('capabilities.json')) throw Error('Missing capabilities.json. Restore the site manifest before release.')
+    run('verify:capabilities')
+  } else {
+    run('verify:local')
+  }
   run('build:live')
   const path=out+'/index.html'
   const html=readFileSync(path,'utf8')

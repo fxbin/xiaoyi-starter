@@ -1,4 +1,4 @@
-# AGENTS.md — XiaoYi Starter（自持建站模板母工程 · v0.17.0）
+# AGENTS.md — XiaoYi Starter（自持建站模板母工程 · v0.17.1）
 
 本工程是面向海外独立开发产品的统一建站生成器：
 - **轻量静态三站（`lite` / `wiki` / `tool`）**：留在自研精简内核（基础站无后端，首页静态依赖预算为 35 或 140 KiB gzip）。

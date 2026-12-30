@@ -2,7 +2,7 @@
 
 能力组合站先核对 capabilities.json 和生成基线。若启用账号或支付，单独核对生成后端中的应用迁移与入口。执行 pnpm verify:capabilities 后再记录实测。
 
-v0.17.0 · 从母工程根目录执行以下命令。需要 Node 24、pnpm 10 或更新版、Git 和 curl。维护结果存入本机 `docs/internal/maintenance/`，不要提交或随站分发。
+v0.17.1 · 从母工程根目录执行以下命令。需要 Node 24、pnpm 10 或更新版、Git 和 curl。维护结果存入本机 `docs/internal/maintenance/`，不要提交或随站分发。
 
 ## 每周先读报告
 

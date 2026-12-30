@@ -4,11 +4,11 @@
 - a7s-saas.mjs 登记初始基线，校验 A7s 源码、区分基础内核、账户和 Commerce，并叠加站内配置。
 - capabilities.mjs 展开预设和传递依赖。记录声明来源，拒绝未知能力与冲突。
 - assemble.mjs 编译选配文件格式，生成服务、能力清单与独立验收命令。
-- commerce.mjs 校验支付能力组合，按锁定源码锚点接入新站与模拟测试。
+- commerce.mjs 校验支付能力组合，按锁定源码锚点接入新站，模拟测试区分匿名与账户买家。
 - config-schema.mjs 限制 Wiki 行业选项为 game 或 farm。核验配置、JSON 和 CLI 覆盖项。
 - constants.mjs 固定上游版本、目录与静态站验收入口。
 - favicon.mjs 复用静态模板的品牌图生成函数。
-- generator.mjs 校验建站目录，分发模板和选配后端，记录同仓库的源码基线。
+- generator.mjs 校验建站目录和数据参数，分发模板与选配后端，生成预览指引和文件基线。
 - install-source.mjs 根据现有配置给出镜像建议。
 - node-version-guard.mjs 复用 Node 版本检查。
 - skills-loader.mjs 导入条目、精选标记、标签、译文和专题。默认使用六条示例。

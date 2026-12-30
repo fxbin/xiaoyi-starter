@@ -73,7 +73,7 @@ pnpm deploy:check:live
 
 在独立项目 Git 根目录运行。提交、推送和生产部署各自按授权执行。避免把密钥放入构建目录。没有远端或尚未同步时，仍可执行本地验收与 `pnpm build:live`。
 
-1. `pnpm release:prepare` 要求 Git 工作区干净、可跟踪的源码输入、HEAD 与 origin/main 一致。分支可用 RELEASE_BRANCH 指定。它先运行 `verify:local`，再构建正式产物并核对页面。写入首页版本标记和 `dist-live/revision.txt`。源码及产物摘要只保存在 `docs/internal/release.json`。
+1. `pnpm release:prepare` 要求 Git 工作区干净、可跟踪的源码输入、HEAD 与 origin/main 一致。分支可用 RELEASE_BRANCH 指定。普通站先运行 `verify:local`。带 capabilities.json 的组合站先运行 `verify:capabilities`，其中包括前端基础检查。若生成了嵌套后端，先执行 `pnpm capabilities:install`。检查失败即停止，不生成新的正式构建。通过后再构建正式产物并核对页面。写入首页版本标记和 `dist-live/revision.txt`。源码及产物摘要只保存在 `docs/internal/release.json`。
 2. `pnpm release:check` 重读远端，比较 HEAD、源码与正式产物摘要。任一变化都应重新准备。不要在此后重新构建未打标记的产物。保留上一部署、数据库迁移前备份和回退约束。App 需单独核对 Worker、迁移与 DB 绑定，详见生成站 docs/app.md。
 3. 明确获准后发布本次核对的构建。`pnpm verify:live` 比对本次构建的标识、线上 revision.txt 及首页 meta。也可显式传 `--revision=<完整提交SHA>`。`--health-only` 只探测健康，不证明版本。`--dry-run` 不发请求。`--allow-local-test` 只能使用 `--origin=http://127.0.0.1:端口`。检查失败先定位，不提交收录。
 4. 用独立会话试走主任务，清除虚构样例。确认索引边界和密钥文件。再按原流程预演并提交 IndexNow。只记录响应和公开地址。

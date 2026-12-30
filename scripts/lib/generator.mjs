@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 读取站点配置、模板文件与依赖锁。
- * [OUTPUT]: 写入助手设计导航和目录审核入口。提供 planOrCreateSite，生成独立站点和初始文件基线，或仅预演。
+ * [OUTPUT]: 生成本机预览与独立验收说明。提供 planOrCreateSite，生成独立站点和初始文件基线，或仅预演。
  * [POS]: 按能力图生成前端、服务和验收命令，注入创作工具、轻量应用、游戏图鉴、农场日历、内容广告、一次性工具交付或 SaaS 编排。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -61,11 +61,35 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
     '',
     '> 由 `xiaoyi-starter`（基于 A7s Builder v1.8.0 深度裁剪）生成的独立网站工程。可脱离母工程单独安装、构建、测试与上线。',
     '',
-    '## 快速运行',
+    '## Local preview · 本机预览',
+    '',
+    'Use Node.js 24+ and pnpm 10+. Run these commands in this directory. Open the local URL printed by the last command.',
+    '准备 Node.js 24+ 和 pnpm 10+。在本站根目录执行以下命令，打开终端打印的本地网址。',
     '',
     '```sh',
     'pnpm install --frozen-lockfile',
-    'pnpm dev              # 本地开发预览',
+    'pnpm build',
+    'pnpm preview',
+    '```',
+    '',
+    'Stop the server with Ctrl+C before running checks. Preview uses noindex. It does not deploy your site.',
+    '按 Ctrl+C 停止预览再运行检查。预览使用 noindex，不会部署站点。',
+    '',
+    '## Checks · 本机检查',
+    '',
+    'Install Chrome for browser checks. Run the following before release. 浏览器检查需要 Chrome。',
+    '',
+    '```sh',
+    ...(siteConfig.composition?.backend === 'commerce-server' ? ['pnpm capabilities:install'] : []),
+    siteConfig.composition ? 'pnpm verify:capabilities' : 'pnpm verify:local',
+    '```',
+    '',
+    ...(siteConfig.composition ? ['See [capabilities](docs/capabilities.md) for backend dependencies and browser setup.', ''] : []),
+    ...(siteConfig.commerce ? ['The static preview cannot process payments. Check the [separate Commerce server](commerce-server/docs/commerce.md) before configuring routes.', ''] : []),
+    '## 常用命令（按需单独运行）',
+    '',
+    '```sh',
+    'pnpm dev              # 开发预览，用 Ctrl+C 停止',
     'pnpm build            # 预览构建（dist/，默认 noindex）',
     'pnpm lint             # Biome 静态检查',
     'pnpm typecheck        # TypeScript 类型检查',
@@ -76,7 +100,6 @@ function renderSiteReadme({ siteConfig, packageSlug, datasetMeta }) {
     'pnpm ux:check         # Chrome 六档视口和任务检查。创作站使用 tests/primary.mjs',
     '# 也可用 pnpm verify:local 串行执行静态检查、测试、构建、体积、安全及浏览器验收',
     '# 设计方向和上线边界见 docs/experience.md',
-    'pnpm preview          # 本地预览（端口占用自动顺延）',
     ...(siteConfig.template === 'tool' && siteConfig.payments?.provider === 'waffo'
       ? ['pnpm payment:preview  # 构建后本机模拟一次性购买，见 docs/one-time.md'] : []),
     ...(siteConfig.ads ? ['# 广告接入和同意信号见 docs/ads.md'] : []),
@@ -269,6 +292,12 @@ export async function planOrCreateSite({
       localesOverride,
       a7sModulesOverride: a7sModules,
     })
+
+  if (dataPath !== null) {
+    if (sampleOnly) throw new Error('Choose either --data or --sample-only.')
+    if (resolvedTemplate !== 'lite') throw new Error('--data is only supported by the lite template.')
+    if (!dataPath.trim()) throw new Error('Expected a JSON file path after --data.')
+  }
 
   // Scheme A: Delegate full-stack SaaS directly to pinned official A7s Builder v1.8.0 (modules/commerce)
   // and apply only an additive, upgrade-safe XiaoYi Overlay.

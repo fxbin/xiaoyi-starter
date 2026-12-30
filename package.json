@@ -1,7 +1,7 @@
 {
   "name": "xiaoyi-starter",
   "private": true,
-  "version": "0.17.0",
+  "version": "0.17.1",
   "description": "Generate a standalone directory, wiki, browser tool, link-sharing app or SaaS app from one JSON file.",
   "license": "MIT",
   "type": "module",

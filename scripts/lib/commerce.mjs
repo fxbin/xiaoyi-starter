@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 站点 commerce 声明与锁定的 A7s 源码。
  * [OUTPUT]: 校验能力组合。生成站内策略、迁移、测试与接入点。
- * [POS]: 只在新建时连接上游。升级时交给站主合并。
+ * [POS]: 新站连接上游，匿名模拟测试独立计入限流。升级时由站主合并。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -83,7 +83,10 @@ const hooks = {
     [
       "      if (url.pathname.startsWith('/api/commerce/')) {",
       `      if (url.pathname.startsWith('/api/commerce/project')) {
-        return commerce(request,{ ...reqEnv,COMMERCE_CATALOG:JSON.stringify(xyCatalog) },
+        // 仅在本地模拟入口区分匿名与账户买家，保留各自的完整限流。
+        const buyer = new Request(request)
+        buyer.headers.set('CF-Connecting-IP', '192.0.2.17')
+        return commerce(buyer,{ ...reqEnv,COMMERCE_CATALOG:JSON.stringify(xyCatalog) },
           (e)=>e2eMakeAdapters(e as MockEnv),waitUntil,{
             enabled:true,identity:'anonymous',providers:['waffo','dodo'],primaryProvider:'waffo',
             oneTime:true,subscriptions:false,credits:false,entitlements:true,upgrades:true,

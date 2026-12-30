@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 启用匿名购买的同源 Worker。
  * [OUTPUT]: 创建、保存恢复码、查询权益和选择商品的独立页面。
- * [POS]: 不接收业务数据。刷新后从账本复查，凭证仅留在当前页面。
+ * [POS]: 不接收业务数据。支付不确定时清空报价，按限流响应提示等待。凭证仅留本页。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
 export function projectPage() {
@@ -35,18 +35,43 @@ async function run(action){
   if(pending)return
   pending=true
   code.readOnly=true
+  el('create').disabled=true
+  el('restore').disabled=true
   statusLine.textContent='Checking…'
-  try{await action()}catch{statusLine.textContent='Unable to confirm. Check access again before paying.'}
-  finally{pending=false;code.readOnly=false}
+  try{
+    await action()
+  }catch(error){
+    products.replaceChildren()
+    statusLine.textContent=error instanceof RateLimited
+      ? error.message
+      : 'Unable to confirm. Check access again before paying.'
+  }finally{
+    pending=false
+    code.readOnly=false
+    el('create').disabled=false
+    el('restore').disabled=false
+  }
 }
+class RateLimited extends Error {}
 async function post(path,body){
   const res=await fetch('/api/commerce/project/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  if(res.status===429){
+    const seconds=Number(res.headers.get('Retry-After'))
+    const wait=Number.isSafeInteger(seconds)&&seconds>0?'in '+seconds+' seconds':'later'
+    throw new RateLimited('Too many requests. Try again '+wait+'. Check access before paying.')
+  }
   if(!res.ok)throw Error()
   return res.json()
 }
 async function restore(){
   products.replaceChildren()
-  const [project,recovery]=code.value.trim().split('.')
+  const parts=code.value.trim().split('.')
+  const [project,recovery]=parts
+  if(parts.length!==2 || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(project) || !/^[a-f0-9]{64}$/.test(recovery)){
+    statusLine.textContent='Enter the complete recovery code, including the dot.'
+    code.focus()
+    return
+  }
   const credentials={project,recovery}
   const data=await post('restore',credentials)
   statusLine.textContent=data.features.length?'Access granted · '+data.features.join(', '):'No active purchases'
@@ -58,6 +83,7 @@ async function restore(){
     button.textContent=item.sku+' · '+item.provider
     button.append(amount)
     button.onclick=()=>run(async()=>{
+      products.replaceChildren()
       const result=await post('checkout',{...credentials,sku:item.sku,key:crypto.randomUUID()})
       location.assign(result.url)
     })

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 静态目录、本地作品库或模拟付款选项。
- * [OUTPUT]: 端口 0 自动分配，提供静态 HTTP 预览、404 和可选本地模拟接口。
+ * [OUTPUT]: 端口 0 自动分配，提供静态 HTTP 预览、错误路径响应 和可选本地模拟接口。
  * [POS]: 模拟接口仅绑定回环地址，默认不加载支付代码。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -54,7 +54,13 @@ if (!existsSync(rootDir) || !statSync(rootDir).isDirectory()) {
 }
 
 function resolveCandidate(pathname) {
-  const decoded = decodeURIComponent(pathname.split('?')[0])
+  let decoded
+  try {
+    decoded = decodeURIComponent(pathname.split('?')[0])
+  } catch {
+    return null
+  }
+  if (decoded.includes('\0')) return null
   const cleaned = normalize(decoded).replace(/^(\.\.(\/|\\|$))+/, '')
   const relative = cleaned.replace(/^[/\\]+/, '')
   const direct = resolve(rootDir, relative)

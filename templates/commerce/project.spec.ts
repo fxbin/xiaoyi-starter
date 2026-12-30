@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 隔离 D1、上游模拟收银台与验签流程。
- * [OUTPUT]: 浏览器验证匿名买断、恢复与补差。
+ * [OUTPUT]: 验证匿名买断、恢复码格式、限流提示、失败后复查与补差。
  * [POS]: 固定虚构目录，不读取部署凭证。
  * [PROTOCOL]: Update this header on change, then check AGENTS.md
  */
@@ -18,7 +18,26 @@ test('anonymous project checkout, recovery and upgrade', async ({ context, page 
   const code = page.getByLabel('Recovery code')
   await expect(code).toHaveValue(/^[\da-f-]+\.[\da-f]{64}$/)
   const recovery = await code.inputValue()
-  await page.getByRole('button', { name: 'Check access' }).click()
+  const restore = page.getByRole('button', { name: 'Check access' })
+  await code.fill(recovery + '.extra')
+  await restore.click()
+  await expect(page.getByRole('status')).toContainText('complete recovery code')
+  await expect(page.locator('#products button')).toHaveCount(0)
+  await code.fill(recovery)
+  await page.route('**/api/commerce/project/restore', route => route.fulfill({
+    status: 429, headers: { 'Retry-After': '52' }, json: {},
+  }), { times: 1 })
+  await restore.click()
+  await expect(page.getByRole('status')).toContainText('Try again in 52 seconds')
+  await expect(page.locator('#products button')).toHaveCount(0)
+  await expect(code).toHaveValue(recovery)
+  await restore.click()
+  await page.route('**/api/commerce/project/checkout', route => route.fulfill({status:503, json:{}}), {times:1})
+  await page.getByRole('button', { name: /^basic / }).click()
+  await expect(page.getByRole('status')).toContainText('Check access again')
+  await expect(page.locator('#products button')).toHaveCount(0)
+  await expect(code).toHaveValue(recovery)
+  await restore.click()
   for (const sku of ['basic', 'upgrade.basic.pro']) {
     const button = page.getByRole('button', { name: new RegExp('^' + sku + ' ') })
     await expect(button).toContainText(sku === 'basic' ? '$5.00' : '$7.00')
